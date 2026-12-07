@@ -517,7 +517,7 @@ async function requireAuthenticatedSession(
   let tokenPayload: { sub: string };
   try {
     token = extractPortalSessionToken(authHeader);
-    tokenPayload = verifyPortalSessionToken(token, portalSessionSecret);
+    tokenPayload = verifyPortalSessionToken(token, portalSessionSecret, undefined, clientFor(config).tokens);
   } catch (err) {
     request.observability.recordSecurityEvent({
       name: "portal_auth_failed",

@@ -100,6 +100,16 @@ export const kalawalaClient: ClientConfig = {
     }),
   },
 
+  reservationPrefix: "KWL",
+
+  // Fixed for good: changing any of these logs every guest out of the portal
+  // and voids every deposit and staff link already sent.
+  tokens: {
+    portalType: "KWL-portal",
+    signedType: "KWL-signed",
+    signedKeyLabel: "kwl-signed-token-v1",
+  },
+
   cancellation: {
     // 15:00 in Costa Rica, UTC-6 year round (no DST since 1992).
     checkInHourLocal: 15,

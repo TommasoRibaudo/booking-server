@@ -25,13 +25,17 @@
 
 import { createHmac, randomUUID, timingSafeEqual } from "crypto";
 import { ApiError } from "./http/errors";
+import { defaultClient } from "./clients";
+import type { ClientTokenScheme } from "./clients/types";
 
 export type SignedTokenPurpose = "deposit_access" | "deposit_confirm" | "deposit_reject";
 
-const HEADER_B64 = b64url(JSON.stringify({ alg: "HS256", typ: "KWL-signed" }));
+type SignedTokenScheme = Pick<ClientTokenScheme, "signedType" | "signedKeyLabel">;
 
-/** Domain separation string — changing it invalidates every outstanding token. */
-const KEY_DERIVATION_LABEL = "kwl-signed-token-v1";
+/** `typ` is per client (Kalawala: "KWL-signed"); see ClientTokenScheme. */
+function signedHeader(tokens: SignedTokenScheme): string {
+  return b64url(JSON.stringify({ alg: "HS256", typ: tokens.signedType }));
+}
 
 export interface SignedTokenPayload {
   /** Booking session id the token acts on. */
@@ -46,8 +50,15 @@ export interface SignedTokenPayload {
   exp: number;
 }
 
-export function deriveSigningKey(portalSessionSecret: string): string {
-  return createHmac("sha256", portalSessionSecret).update(KEY_DERIVATION_LABEL).digest("base64url");
+/**
+ * The key label is a domain separation string (Kalawala: "kwl-signed-token-v1").
+ * Changing it invalidates every outstanding token.
+ */
+export function deriveSigningKey(
+  portalSessionSecret: string,
+  tokens: SignedTokenScheme = defaultClient.tokens
+): string {
+  return createHmac("sha256", portalSessionSecret).update(tokens.signedKeyLabel).digest("base64url");
 }
 
 export function issueSignedToken(
@@ -58,7 +69,8 @@ export function issueSignedToken(
     ttlSeconds: number;
   },
   portalSessionSecret: string,
-  nowSeconds: number = Math.floor(Date.now() / 1000)
+  nowSeconds: number = Math.floor(Date.now() / 1000),
+  tokens: SignedTokenScheme = defaultClient.tokens
 ): string {
   const payload: SignedTokenPayload = {
     sub: input.bookingSessionId,
@@ -70,8 +82,8 @@ export function issueSignedToken(
   };
 
   const payloadB64 = b64url(JSON.stringify(payload));
-  const signingInput = `${HEADER_B64}.${payloadB64}`;
-  const signature = hmacSha256(signingInput, deriveSigningKey(portalSessionSecret));
+  const signingInput = `${signedHeader(tokens)}.${payloadB64}`;
+  const signature = hmacSha256(signingInput, deriveSigningKey(portalSessionSecret, tokens));
 
   return `${signingInput}.${signature}`;
 }
@@ -84,7 +96,8 @@ export function verifySignedToken(
   token: string,
   portalSessionSecret: string,
   allowedPurposes: readonly SignedTokenPurpose[],
-  nowSeconds: number = Math.floor(Date.now() / 1000)
+  nowSeconds: number = Math.floor(Date.now() / 1000),
+  tokens: SignedTokenScheme = defaultClient.tokens
 ): SignedTokenPayload {
   const parts = token.split(".");
   if (parts.length !== 3) {
@@ -94,11 +107,11 @@ export function verifySignedToken(
   const [headerB64, payloadB64, providedSignature] = parts;
 
   // Rejects tokens from the portal-session family before any signature work.
-  if (headerB64 !== HEADER_B64) {
+  if (headerB64 !== signedHeader(tokens)) {
     throw invalidToken();
   }
 
-  const expected = hmacSha256(`${headerB64}.${payloadB64}`, deriveSigningKey(portalSessionSecret));
+  const expected = hmacSha256(`${headerB64}.${payloadB64}`, deriveSigningKey(portalSessionSecret, tokens));
   const expectedBuf = Buffer.from(expected, "utf8");
   const providedBuf = Buffer.from(providedSignature ?? "", "utf8");
   if (expectedBuf.length !== providedBuf.length || !timingSafeEqual(expectedBuf, providedBuf)) {

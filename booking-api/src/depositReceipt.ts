@@ -36,7 +36,7 @@ export async function requireDepositAccess(
   }
 
   const { portalSessionSecret } = await config.secrets.getSecrets();
-  const payload = verifySignedToken(token, portalSessionSecret, ["deposit_access"]);
+  const payload = verifySignedToken(token, portalSessionSecret, ["deposit_access"], undefined, clientFor(config).tokens);
 
   if (payload.sub !== bookingSessionId) {
     throw new ApiError(403, "forbidden", "This token is not valid for that booking.");
@@ -344,8 +344,8 @@ export async function handleDepositReceiptConfirm(
     const deposit = config.deposit;
     if (property && deposit) {
       const { portalSessionSecret } = await config.secrets.getSecrets();
-      const confirmUrl = buildStaffActionUrl(deposit.staffConfirmBaseUrl, "confirm", updatedSession, portalSessionSecret, deposit.confirmTokenTtlHours);
-      const rejectUrl = buildStaffActionUrl(deposit.staffConfirmBaseUrl, "reject", updatedSession, portalSessionSecret, deposit.confirmTokenTtlHours);
+      const confirmUrl = buildStaffActionUrl(deposit.staffConfirmBaseUrl, "confirm", updatedSession, portalSessionSecret, deposit.confirmTokenTtlHours, clientFor(config).tokens);
+      const rejectUrl = buildStaffActionUrl(deposit.staffConfirmBaseUrl, "reject", updatedSession, portalSessionSecret, deposit.confirmTokenTtlHours, clientFor(config).tokens);
       const emailClient = createEmailClient(config.email, observability.logger, clientFor(config));
       await emailClient.sendStaffDepositReview(updatedSession, property.name, {
         confirmUrl,

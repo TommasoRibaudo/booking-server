@@ -152,7 +152,13 @@ export interface BookingApiConfig {
   client?: ClientConfig;
   allowedOrigins: string[];
   maxBodyBytes: number;
+  /** The default client's secrets, plus the server-wide database and encryption values. */
   secrets: BookingSecretProvider;
+  /**
+   * Secrets Manager id prefix for other clients' entries (`<prefix><client id>`),
+   * e.g. "booking-server/prod/client/". See clientSecrets.ts.
+   */
+  clientSecretsIdPrefix?: string;
   /**
    * Fallback frontend origin for guest-facing resume links (payment-pending /
    * deposit-instructions emails), used only when a request has no `Origin`
