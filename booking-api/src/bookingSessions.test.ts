@@ -258,7 +258,7 @@ test("RdsBookingSessionRepository.markPaypalOrderCreated rejects non-hold_active
   expect(query).toHaveBeenNthCalledWith(
     1,
     expect.stringContaining("where id = $1 and status = 'hold_active'"),
-    [BASE_ROW.id, "PAYPAL-ORDER-1"]
+    [BASE_ROW.id, "PAYPAL-ORDER-1", "kalawala"]
   );
 });
 
@@ -308,7 +308,7 @@ test("RdsBookingSessionRepository.markHoldActive guards on hold_creating status"
   expect(query).toHaveBeenNthCalledWith(
     1,
     expect.stringContaining("where id = $1 and status = 'hold_creating'"),
-    [BASE_ROW.id, "2026-04-18T13:00:00.000Z"]
+    [BASE_ROW.id, "2026-04-18T13:00:00.000Z", "kalawala"]
   );
 });
 
@@ -385,7 +385,7 @@ test("RdsBookingSessionRepository.getByQuoteId returns undefined when not found"
   expect(result).toBeUndefined();
   expect(query).toHaveBeenCalledWith(
     expect.stringContaining("where quote_id = $1"),
-    ["qt_NOTEXIST"]
+    ["qt_NOTEXIST", "kalawala"]
   );
 });
 
@@ -398,7 +398,7 @@ test("RdsBookingSessionRepository.getByReservationPublicId returns the mapped re
   expect(result?.reservationPublicId).toBe("KWL-ABCDEFGH");
   expect(query).toHaveBeenCalledWith(
     expect.stringContaining("where reservation_public_id = $1"),
-    ["KWL-ABCDEFGH"]
+    ["KWL-ABCDEFGH", "kalawala"]
   );
 });
 
@@ -417,7 +417,7 @@ test("RdsBookingSessionRepository.listByStatus returns all matching rows", async
   expect(results[1].id).toBe(rows[1].id);
   expect(query).toHaveBeenCalledWith(
     expect.stringContaining("where status = $1"),
-    ["quoted"]
+    ["quoted", "kalawala"]
   );
 });
 

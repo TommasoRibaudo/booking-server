@@ -393,22 +393,25 @@ export class RdsBookingSessionRepository implements BookingSessionRepository {
   }
 
   async getById(id: string): Promise<BookingSessionRecord | undefined> {
-    const result = await this.pool.query<BookingSessionRow>(`${BOOKING_SESSION_SELECT} where id = $1 limit 1`, [id]);
+    const result = await this.pool.query<BookingSessionRow>(
+      `${BOOKING_SESSION_SELECT} where id = $1 and client_id = $2 limit 1`,
+      [id, this.clientId]
+    );
     return mapOptionalBookingSessionRow(result.rows[0]);
   }
 
   async getByQuoteId(quoteId: string): Promise<BookingSessionRecord | undefined> {
     const result = await this.pool.query<BookingSessionRow>(
-      `${BOOKING_SESSION_SELECT} where quote_id = $1 limit 1`,
-      [quoteId]
+      `${BOOKING_SESSION_SELECT} where quote_id = $1 and client_id = $2 limit 1`,
+      [quoteId, this.clientId]
     );
     return mapOptionalBookingSessionRow(result.rows[0]);
   }
 
   async getByReservationPublicId(reservationPublicId: string): Promise<BookingSessionRecord | undefined> {
     const result = await this.pool.query<BookingSessionRow>(
-      `${BOOKING_SESSION_SELECT} where reservation_public_id = $1 limit 1`,
-      [reservationPublicId]
+      `${BOOKING_SESSION_SELECT} where reservation_public_id = $1 and client_id = $2 limit 1`,
+      [reservationPublicId, this.clientId]
     );
     return mapOptionalBookingSessionRow(result.rows[0]);
   }
@@ -459,6 +462,7 @@ export class RdsBookingSessionRepository implements BookingSessionRepository {
           marketing_consent = coalesce($21, marketing_consent),
           updated_at = now()
         where id = $1 and status = 'quoted'
+          and client_id = $22
         returning ${BOOKING_SESSION_COLUMNS}
       `,
       [
@@ -484,6 +488,7 @@ export class RdsBookingSessionRepository implements BookingSessionRepository {
         input.tracking?.fbc ?? null,
         input.tracking?.gclid ?? null,
         input.marketingConsent === true ? true : null,
+        this.clientId,
       ]
     );
 
@@ -503,9 +508,10 @@ export class RdsBookingSessionRepository implements BookingSessionRepository {
           expires_at = $2,
           updated_at = now()
         where id = $1 and status = 'hold_creating'
+          and client_id = $3
         returning ${BOOKING_SESSION_COLUMNS}
       `,
-      [input.bookingSessionId, input.expiresAt]
+      [input.bookingSessionId, input.expiresAt, this.clientId]
     );
 
     if (result.rows[0]) {
@@ -527,9 +533,10 @@ export class RdsBookingSessionRepository implements BookingSessionRepository {
           paypal_order_id = $2,
           updated_at = now()
         where id = $1 and status = 'hold_active'
+          and client_id = $3
         returning ${BOOKING_SESSION_COLUMNS}
       `,
-      [input.bookingSessionId, input.paypalOrderId]
+      [input.bookingSessionId, input.paypalOrderId, this.clientId]
     );
 
     if (result.rows[0]) {
@@ -555,9 +562,10 @@ export class RdsBookingSessionRepository implements BookingSessionRepository {
           confirmed_at = $2,
           updated_at = now()
         where id = $1 and status = 'paypal_order_created'
+          and client_id = $3
         returning ${BOOKING_SESSION_COLUMNS}
       `,
-      [input.bookingSessionId, input.confirmedAt]
+      [input.bookingSessionId, input.confirmedAt, this.clientId]
     );
 
     if (result.rows[0]) {
@@ -581,9 +589,10 @@ export class RdsBookingSessionRepository implements BookingSessionRepository {
           updated_at = now()
         where id = $1
           and status not in ('booking_confirmed', 'hold_expired', 'expired', 'cancelled')
+          and client_id = $3
         returning ${BOOKING_SESSION_COLUMNS}
       `,
-      [input.bookingSessionId, input.reason]
+      [input.bookingSessionId, input.reason, this.clientId]
     );
 
     if (result.rows[0]) {
@@ -610,9 +619,10 @@ export class RdsBookingSessionRepository implements BookingSessionRepository {
           updated_at = now()
         where id = $1
           and status in ('hold_creating', 'hold_active', 'paypal_pending', 'paypal_order_created')
+          and client_id = $2
         returning ${BOOKING_SESSION_COLUMNS}
       `,
-      [input.bookingSessionId]
+      [input.bookingSessionId, this.clientId]
     );
 
     if (result.rows[0]) {
@@ -649,9 +659,10 @@ export class RdsBookingSessionRepository implements BookingSessionRepository {
         where id = $1
           and status = 'hold_active'
           and payment_method = 'manual_deposit'
+          and client_id = $5
         returning ${BOOKING_SESSION_COLUMNS}
       `,
-      [input.bookingSessionId, input.confirmedAt, input.confirmedBy, input.tokenJti]
+      [input.bookingSessionId, input.confirmedAt, input.confirmedBy, input.tokenJti, this.clientId]
     );
 
     if (result.rows[0]) {
@@ -686,9 +697,10 @@ export class RdsBookingSessionRepository implements BookingSessionRepository {
           cancelled_by = coalesce(cancelled_by, $3),
           updated_at = now()
         where id = $1 and status in ('booking_confirmed', 'hold_active', 'cancelled')
+          and client_id = $5
         returning ${BOOKING_SESSION_COLUMNS}
       `,
-      [input.bookingSessionId, input.reason, input.cancelledBy, input.cancelledAt]
+      [input.bookingSessionId, input.reason, input.cancelledBy, input.cancelledAt, this.clientId]
     );
 
     if (result.rows[0]) {
@@ -715,9 +727,10 @@ export class RdsBookingSessionRepository implements BookingSessionRepository {
         where id = $1
           and status = 'hold_active'
           and payment_method = 'manual_deposit'
+          and client_id = $4
         returning ${BOOKING_SESSION_COLUMNS}
       `,
-      [input.bookingSessionId, input.reason, input.cancelledAt]
+      [input.bookingSessionId, input.reason, input.cancelledAt, this.clientId]
     );
 
     return result.rows[0] ? mapBookingSessionRow(result.rows[0]) : undefined;
@@ -731,9 +744,10 @@ export class RdsBookingSessionRepository implements BookingSessionRepository {
           deposit_receipt_s3_key = $2,
           updated_at = now()
         where id = $1
+          and client_id = $3
         returning ${BOOKING_SESSION_COLUMNS}
       `,
-      [input.bookingSessionId, input.s3Key]
+      [input.bookingSessionId, input.s3Key, this.clientId]
     );
 
     return mapRequiredBookingSessionRow(result.rows[0], input.bookingSessionId);
@@ -747,9 +761,10 @@ export class RdsBookingSessionRepository implements BookingSessionRepository {
           guests = $2,
           updated_at = now()
         where id = $1 and status = 'booking_confirmed'
+          and client_id = $3
         returning ${BOOKING_SESSION_COLUMNS}
       `,
-      [input.bookingSessionId, input.guests]
+      [input.bookingSessionId, input.guests, this.clientId]
     );
 
     if (result.rows[0]) {
@@ -761,8 +776,8 @@ export class RdsBookingSessionRepository implements BookingSessionRepository {
 
   async listByStatus(status: BookingSessionStatus): Promise<BookingSessionRecord[]> {
     const result = await this.pool.query<BookingSessionRow>(
-      `${BOOKING_SESSION_SELECT} where status = $1 order by created_at desc`,
-      [status]
+      `${BOOKING_SESSION_SELECT} where status = $1 and client_id = $2 order by created_at desc`,
+      [status, this.clientId]
     );
     return result.rows.map(mapBookingSessionRow);
   }

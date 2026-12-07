@@ -245,6 +245,7 @@ test("RdsHoldRepository.activateHold stores the Smoobu reservation id", async ()
   expect(query).toHaveBeenCalledWith(expect.stringContaining("smoobu_reservation_id = $2"), [
     BASE_HOLD_ROW.id,
     987654,
+    "kalawala",
   ]);
 });
 
@@ -262,6 +263,7 @@ test("RdsHoldRepository.activateHold guards on creating status", async () => {
   expect(query).toHaveBeenNthCalledWith(1, expect.stringContaining("and status = 'creating'"), [
     BASE_HOLD_ROW.id,
     987654,
+    "kalawala",
   ]);
 });
 
@@ -291,6 +293,7 @@ test("RdsHoldRepository.convertHold records converted_at", async () => {
     BASE_HOLD_ROW.id,
     5544332,
     70,
+    "kalawala",
   ]);
 });
 
@@ -344,6 +347,7 @@ test("RdsHoldRepository.failHold leaves terminal holds unchanged", async () => {
   expect(query).toHaveBeenNthCalledWith(1, expect.stringContaining("status not in ('converted', 'expired', 'cancelled')"), [
     BASE_HOLD_ROW.id,
     "late_smoobu_error",
+    "kalawala",
   ]);
 });
 
@@ -366,9 +370,11 @@ test("RdsHoldRepository.listExpiredHolds atomically claims rows with skip-locked
   expect(records[0]).toMatchObject({ status: "expired", smoobuReservationId: 987654 });
   expect(query).toHaveBeenCalledWith(expect.stringContaining("for update of h skip locked"), [
     "2026-04-15T19:01:00.000Z",
+    "kalawala",
   ]);
   expect(query).toHaveBeenCalledWith(expect.stringContaining("update holds"), [
     "2026-04-15T19:01:00.000Z",
+    "kalawala",
   ]);
 });
 
@@ -425,7 +431,7 @@ test("RdsHoldRepository reserves, completes, replays, and releases idempotency k
   expect(query).toHaveBeenNthCalledWith(
     2,
     expect.stringContaining("response_body = $5::jsonb"),
-    ["booking.hold.create", "idem-hold-0000000001", "hash-a", 200, JSON.stringify(completedBody)]
+    ["booking.hold.create", "idem-hold-0000000001", "hash-a", 200, JSON.stringify(completedBody), "kalawala"]
   );
 });
 

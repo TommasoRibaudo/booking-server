@@ -114,6 +114,7 @@ test("RdsPaymentRepository.markCaptured guards on order_created status", async (
     BASE_PAYMENT_ROW.booking_session_id,
     "CAPTURE-123",
     "2026-04-15T18:01:00.000Z",
+    "kalawala",
   ]);
 });
 
@@ -177,6 +178,7 @@ test("RdsPaymentRepository.markFailed leaves captured and already-failed payment
   expect(record.paypalCaptureId).toBe("CAPTURE-123");
   expect(query).toHaveBeenNthCalledWith(1, expect.stringContaining("status not in ('captured', 'failed')"), [
     BASE_PAYMENT_ROW.booking_session_id,
+    "kalawala",
   ]);
 });
 
@@ -241,6 +243,6 @@ test("RdsPaymentRepository.listByStatus returns matching PayPal payments", async
   expect(records[0].bookingSessionId).toBe(BASE_PAYMENT_ROW.booking_session_id);
   expect(query).toHaveBeenCalledWith(
     expect.stringContaining("where provider = 'paypal' and status = $1"),
-    ["order_created", 500]
+    ["order_created", 500, "kalawala"]
   );
 });

@@ -247,9 +247,10 @@ export class RdsHoldRepository implements HoldRepository {
         where scope = $1
           and idempotency_key = $2
           and expires_at > now()
+          and client_id = $3
         limit 1
       `,
-      [scope, key]
+      [scope, key, this.clientId]
     );
 
     return mapOptionalIdempotencyRow(result.rows[0]);
@@ -302,9 +303,10 @@ export class RdsHoldRepository implements HoldRepository {
             expires_at <= now()
             or (status = 'in_progress' and created_at < $5)
           )
+          and client_id = $6
         returning id
       `,
-      [input.scope, input.key, input.requestHash, input.expiresAt, input.staleBefore]
+      [input.scope, input.key, input.requestHash, input.expiresAt, input.staleBefore, this.clientId]
     );
 
     if (updateResult.rows[0]) {
@@ -338,6 +340,7 @@ export class RdsHoldRepository implements HoldRepository {
         where scope = $1
           and idempotency_key = $2
           and request_hash = $3
+          and client_id = $6
         returning id
       `,
       [
@@ -346,6 +349,7 @@ export class RdsHoldRepository implements HoldRepository {
         input.requestHash,
         input.response.statusCode,
         JSON.stringify(input.response.body),
+        this.clientId,
       ]
     );
 
@@ -362,8 +366,9 @@ export class RdsHoldRepository implements HoldRepository {
           and idempotency_key = $2
           and request_hash = $3
           and status = 'in_progress'
+          and client_id = $4
       `,
-      [scope, key, requestHash]
+      [scope, key, requestHash, this.clientId]
     );
   }
 
@@ -424,9 +429,10 @@ export class RdsHoldRepository implements HoldRepository {
           updated_at = now()
         where id = $1
           and status = 'creating'
+          and client_id = $3
         returning ${HOLD_COLUMNS}
       `,
-      [input.holdId, input.smoobuReservationId]
+      [input.holdId, input.smoobuReservationId, this.clientId]
     );
 
     if (result.rows[0]) {
@@ -446,9 +452,10 @@ export class RdsHoldRepository implements HoldRepository {
           updated_at = now()
         where id = $1
           and status not in ('converted', 'expired', 'cancelled')
+          and client_id = $3
         returning ${HOLD_COLUMNS}
       `,
-      [input.holdId, input.reason]
+      [input.holdId, input.reason, this.clientId]
     );
 
     if (result.rows[0]) {
@@ -465,16 +472,16 @@ export class RdsHoldRepository implements HoldRepository {
 
   async getByBookingSessionId(bookingSessionId: string): Promise<HoldRecord | undefined> {
     const result = await this.pool.query<HoldRow>(
-      `${HOLD_SELECT} where booking_session_id = $1 limit 1`,
-      [bookingSessionId]
+      `${HOLD_SELECT} where booking_session_id = $1 and client_id = $2 limit 1`,
+      [bookingSessionId, this.clientId]
     );
     return mapOptionalHoldRow(result.rows[0]);
   }
 
   async getBySmoobuReservationId(smoobuReservationId: number): Promise<HoldRecord | undefined> {
     const result = await this.pool.query<HoldRow>(
-      `${HOLD_SELECT} where smoobu_reservation_id = $1 limit 1`,
-      [smoobuReservationId]
+      `${HOLD_SELECT} where smoobu_reservation_id = $1 and client_id = $2 limit 1`,
+      [smoobuReservationId, this.clientId]
     );
     return mapOptionalHoldRow(result.rows[0]);
   }
@@ -488,9 +495,10 @@ export class RdsHoldRepository implements HoldRepository {
           expired_at = coalesce(expired_at, now()),
           updated_at = now()
         where id = $1
+          and client_id = $2
         returning ${HOLD_COLUMNS}
       `,
-      [holdId]
+      [holdId, this.clientId]
     );
 
     return mapRequiredHoldRow(result.rows[0], holdId);
@@ -505,9 +513,10 @@ export class RdsHoldRepository implements HoldRepository {
           cancelled_at = coalesce(cancelled_at, now()),
           updated_at = now()
         where id = $1
+          and client_id = $2
         returning ${HOLD_COLUMNS}
       `,
-      [holdId]
+      [holdId, this.clientId]
     );
 
     return mapRequiredHoldRow(result.rows[0], holdId);
@@ -529,9 +538,10 @@ export class RdsHoldRepository implements HoldRepository {
           updated_at = now()
         where id = $1
           and status in ('active', 'converted')
+          and client_id = $4
         returning ${HOLD_COLUMNS}
       `,
-      [input.holdId, input.newSmoobuReservationId, input.newSmoobuChannelId]
+      [input.holdId, input.newSmoobuReservationId, input.newSmoobuChannelId, this.clientId]
     );
 
     if (result.rows[0]) {
@@ -551,9 +561,10 @@ export class RdsHoldRepository implements HoldRepository {
           updated_at = now()
         where id = $1
           and status in ('active', 'converted')
+          and client_id = $2
         returning ${HOLD_COLUMNS}
       `,
-      [holdId]
+      [holdId, this.clientId]
     );
 
     if (result.rows[0]) {
@@ -585,9 +596,10 @@ export class RdsHoldRepository implements HoldRepository {
           and converted_at > $1
           and converted_at <= $2
           and departure_date > $3
+          and client_id = $4
         order by converted_at asc
       `,
-      [input.convertedAfter, input.convertedBefore, input.today]
+      [input.convertedAfter, input.convertedBefore, input.today, this.clientId]
     );
 
     return result.rows.map(mapHoldRow);
@@ -609,9 +621,16 @@ export class RdsHoldRepository implements HoldRepository {
           and arrival_date < $3
           and departure_date > $2
           and ($4::bigint is null or smoobu_reservation_id is distinct from $4)
+          and client_id = $5
         order by arrival_date asc
       `,
-      [input.propertyId, input.arrivalDate, input.departureDate, input.excludeSmoobuReservationId ?? null]
+      [
+        input.propertyId,
+        input.arrivalDate,
+        input.departureDate,
+        input.excludeSmoobuReservationId ?? null,
+        this.clientId,
+      ]
     );
 
     return result.rows.map(mapHoldRow);
@@ -629,9 +648,10 @@ export class RdsHoldRepository implements HoldRepository {
           -- departure, not arrival: a stay in progress can still be resold for
           -- its remaining nights if a channel reopened them.
           and h.departure_date > $1
+          and h.client_id = $2
         order by h.arrival_date asc
       `,
-      [today]
+      [today, this.clientId]
     );
 
     return result.rows.map(mapHoldRow);
@@ -657,6 +677,7 @@ export class RdsHoldRepository implements HoldRepository {
             -- review gets the reservation auto-cancelled out from under staff.
             -- Staff resolve it explicitly via the confirm/reject link instead.
             and not (bs.payment_method = 'manual_deposit' and bs.deposit_receipt_s3_key is not null)
+            and h.client_id = $2
           order by h.expires_at asc
           for update of h skip locked
         )
@@ -668,14 +689,17 @@ export class RdsHoldRepository implements HoldRepository {
         where id in (select id from expired_candidates)
         returning ${HOLD_COLUMNS}
       `,
-      [now]
+      [now, this.clientId]
     );
 
     return result.rows.map(mapHoldRow);
   }
 
   private async getById(holdId: string): Promise<HoldRecord | undefined> {
-    const result = await this.pool.query<HoldRow>(`${HOLD_SELECT} where id = $1 limit 1`, [holdId]);
+    const result = await this.pool.query<HoldRow>(`${HOLD_SELECT} where id = $1 and client_id = $2 limit 1`, [
+      holdId,
+      this.clientId,
+    ]);
     return mapOptionalHoldRow(result.rows[0]);
   }
 

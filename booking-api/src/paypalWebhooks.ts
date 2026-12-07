@@ -123,9 +123,10 @@ export class RdsWebhookEventRepository implements WebhookEventRepository {
         from webhook_events
         where provider = $1
           and (external_event_id = $2 or dedupe_key = $2)
+          and client_id = $3
         limit 1
       `,
-      [input.provider, input.externalEventId]
+      [input.provider, input.externalEventId, this.clientId]
     );
 
     if (!existing.rows[0]) {
@@ -145,8 +146,9 @@ export class RdsWebhookEventRepository implements WebhookEventRepository {
           updated_at = now()
         where provider = $1
           and (external_event_id = $2 or dedupe_key = $2)
+          and client_id = $4
       `,
-      [provider, externalEventId, status]
+      [provider, externalEventId, status, this.clientId]
     );
   }
 }

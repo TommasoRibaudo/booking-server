@@ -159,9 +159,10 @@ export class RdsPortalSessionRepository implements PortalSessionRepository {
           and reservation_public_id = $2
           and status = 'active'
           and expires_at > $3
+          and client_id = $4
         limit 1
       `,
-      [hashToken(input.token), input.reservationPublicId, input.now]
+      [hashToken(input.token), input.reservationPublicId, input.now, this.clientId]
     );
 
     return mapOptionalPortalSessionRow(result.rows[0]);
@@ -182,9 +183,10 @@ export class RdsPortalSessionRepository implements PortalSessionRepository {
           and reservation_public_id = $2
           and status = 'active'
           and expires_at > $3
+          and client_id = $4
         returning ${PORTAL_SESSION_COLUMNS}
       `,
-      [hashToken(input.token), input.reservationPublicId, input.seenAt]
+      [hashToken(input.token), input.reservationPublicId, input.seenAt, this.clientId]
     );
 
     return mapOptionalPortalSessionRow(result.rows[0]);
@@ -200,9 +202,10 @@ export class RdsPortalSessionRepository implements PortalSessionRepository {
           updated_at = now()
         where token_hash = $1
           and status = 'active'
+          and client_id = $3
         returning ${PORTAL_SESSION_COLUMNS}
       `,
-      [hashToken(input.token), input.revokedAt]
+      [hashToken(input.token), input.revokedAt, this.clientId]
     );
 
     return mapOptionalPortalSessionRow(result.rows[0]);

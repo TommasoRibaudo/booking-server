@@ -88,6 +88,7 @@ test("RdsWebhookEventRepository.insertIfNew returns the existing record when the
   expect(query).toHaveBeenNthCalledWith(2, expect.stringContaining("external_event_id = $2 or dedupe_key = $2"), [
     "paypal",
     "WH-EVT-123",
+    "kalawala",
   ]);
 });
 
@@ -101,6 +102,7 @@ test("RdsWebhookEventRepository.markProcessed is provider-scoped and updates pro
     "smoobu",
     "cancelReservation:987654:abc123",
     "processed",
+    "kalawala",
   ]);
   expect(query).toHaveBeenCalledWith(expect.stringContaining("provider = $1"), expect.any(Array));
   expect(query).toHaveBeenCalledWith(expect.stringContaining("external_event_id = $2 or dedupe_key = $2"), expect.any(Array));
