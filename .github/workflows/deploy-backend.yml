@@ -24,7 +24,6 @@ on:
 permissions:
   id-token: write   # Required for OIDC federation
   contents: read
-  pull-requests: write  # Required to post Terraform plan as PR comment
 
 env:
   TF_VERSION: '1.9.0'
@@ -156,7 +155,13 @@ jobs:
     name: Terraform Plan
     runs-on: ubuntu-latest
     needs: [setup, build-api]
-    environment: ${{ needs.setup.outputs.environment }}
+    # Approval happens once per deploy, at Terraform Apply. Plan and Lambda
+    # deploy use "<env>-auto", which has no reviewers but only accepts runs
+    # from main, so no other branch can use the AWS role without approval.
+    # Pull requests therefore get no plan; the plan runs on main and is shown
+    # in the run summary before you approve the apply.
+    if: github.event_name != 'pull_request'
+    environment: ${{ needs.setup.outputs.environment }}-auto
     defaults:
       run:
         working-directory: infra
@@ -217,49 +222,20 @@ jobs:
           echo "exitcode=$PLAN_EXIT" >> $GITHUB_OUTPUT
           exit $PLAN_EXIT
 
-      - name: Find existing plan PR comment
-        if: github.event_name == 'pull_request'
-        uses: actions/github-script@v7
-        id: find-comment
-        with:
-          script: |
-            const marker = '<!-- tf-plan-comment -->';
-            const comments = await github.rest.issues.listComments({
-              issue_number: context.issue.number,
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-            });
-            const existing = comments.data.find(c => c.body.includes(marker));
-            return existing ? existing.id : null;
-
-      - name: Post or update plan PR comment
-        if: github.event_name == 'pull_request'
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const fs = require('fs');
-            const marker = '<!-- tf-plan-comment -->';
-            const plan = fs.readFileSync('infra/plan_output.txt', 'utf8');
-            const truncated = plan.length > 60000
-              ? plan.slice(0, 60000) + '\n\n[...truncated — see full output in Actions log]'
-              : plan;
-            const body = `${marker}\n## Terraform Plan — \`${{ needs.setup.outputs.environment }}\`\n\n<details><summary>Show Plan</summary>\n\n\`\`\`hcl\n${truncated}\n\`\`\`\n</details>`;
-            const existingId = ${{ steps.find-comment.outputs.result }};
-            if (existingId) {
-              await github.rest.issues.updateComment({
-                comment_id: existingId,
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                body
-              });
-            } else {
-              await github.rest.issues.createComment({
-                issue_number: context.issue.number,
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                body
-              });
-            }
+      - name: Show plan in the run summary
+        run: |
+          {
+            echo "## Terraform Plan — \`${{ needs.setup.outputs.environment }}\`"
+            echo
+            grep -E '^Plan:|^No changes' plan_output.txt || true
+            echo
+            echo '<details><summary>Full plan</summary>'
+            echo
+            echo '```hcl'
+            head -c 60000 plan_output.txt
+            echo '```'
+            echo '</details>'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       # Also carries the archive_file placeholder zips (infra/lambda/*.zip):
       # `terraform apply` runs in a separate job on a fresh checkout, and for
@@ -366,7 +342,8 @@ jobs:
     runs-on: ubuntu-latest
     needs: [setup, build-api, terraform-apply]
     if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
-    environment: ${{ needs.setup.outputs.environment }}
+    # Runs only after the approved apply; see the note on terraform-plan.
+    environment: ${{ needs.setup.outputs.environment }}-auto
     steps:
       - name: Checkout
         uses: actions/checkout@v4
