@@ -104,6 +104,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): BookingApiConf
     allowedOrigins: splitCsv(env.BOOKING_API_ALLOWED_ORIGINS),
     maxBodyBytes: parseMaxBodyBytes(env.BOOKING_API_MAX_BODY_BYTES),
     secrets,
+    // Unset (as today in prod) means only Kalawala is served: no /api/c/:client routes, no extra job runs.
+    ...(splitCsv(env.BOOKING_API_ENABLED_CLIENTS).length > 0
+      ? { enabledClientIds: splitCsv(env.BOOKING_API_ENABLED_CLIENTS) }
+      : {}),
     // Unset (as today in prod) means only the default client can load secrets.
     ...(env.BOOKING_API_CLIENT_SECRETS_ID_PREFIX?.trim()
       ? { clientSecretsIdPrefix: env.BOOKING_API_CLIENT_SECRETS_ID_PREFIX.trim() }

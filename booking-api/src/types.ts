@@ -160,6 +160,12 @@ export interface BookingApiConfig {
    */
   clientSecretsIdPrefix?: string;
   /**
+   * Clients besides the default one that this server serves, from
+   * BOOKING_API_ENABLED_CLIENTS. Each must be in the client registry. Unset
+   * means Kalawala only. See enabledClients in clientConfig.ts.
+   */
+  enabledClientIds?: string[];
+  /**
    * Fallback frontend origin for guest-facing resume links (payment-pending /
    * deposit-instructions emails), used only when a request has no `Origin`
    * header to derive one from (see `buildBookingPageUrl` in frontendLinks.ts).

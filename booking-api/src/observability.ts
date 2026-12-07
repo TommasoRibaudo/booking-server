@@ -36,6 +36,11 @@ export interface HttpRequestObservation {
   awsRequestId?: string;
   abusePolicy?: string;
   error?: unknown;
+  /**
+   * Set only for clients other than the default one. Kalawala's log lines and
+   * metric series carry no client field, exactly as before multi-client support.
+   */
+  client?: string;
 }
 
 export type ObservabilityLogWriter = (level: Exclude<LogLevel, "silent">, entry: Record<string, unknown>) => void;
@@ -83,6 +88,7 @@ export function createObservability(
       errorCode,
       errorDetail: getErrorDetail(observation.error),
       retryable: isRetryableError(observation.error),
+      ...(observation.client ? { client: observation.client } : {}),
     };
 
     const level = getHttpLogLevel(observation.statusCode, errorCode);
@@ -122,6 +128,7 @@ export function createObservability(
       route,
       method: observation.method,
       statusCodeClass,
+      ...(observation.client ? { client: observation.client } : {}),
     });
 
     const alertName = getHttpAlertName(route, observation.statusCode, errorCode);

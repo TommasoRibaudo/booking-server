@@ -17,7 +17,7 @@
  * observability, S3 bucket, exchange rates and the API's own base URL.
  */
 
-import { DEFAULT_CLIENT_ID } from "./clients";
+import { DEFAULT_CLIENT_ID, registeredClients } from "./clients";
 import type { ClientConfig } from "./clients/types";
 import {
   AwsSdkClientSecretEntry,
@@ -26,6 +26,25 @@ import {
   MissingClientSecretEntry,
 } from "./clientSecrets";
 import type { BookingApiConfig } from "./types";
+
+/**
+ * The clients besides the default one that `base` should serve: the ids in
+ * BOOKING_API_ENABLED_CLIENTS that exist in the registry. An unknown id is
+ * ignored rather than fatal, so a typo in the environment can't take Kalawala
+ * down. `registry` is a test seam.
+ */
+export function enabledClients(
+  base: Pick<BookingApiConfig, "enabledClientIds">,
+  registry: readonly ClientConfig[] = registeredClients()
+): ClientConfig[] {
+  const wanted = new Set(base.enabledClientIds ?? []);
+  return registry.filter((client) => client.id !== DEFAULT_CLIENT_ID && wanted.has(client.id));
+}
+
+/** Path prefix of a client's routes: "/api" for the default client, "/api/c/<id>" for the others. */
+export function apiBasePath(client: Pick<ClientConfig, "id">): string {
+  return client.id === DEFAULT_CLIENT_ID ? "/api" : `/api/c/${client.id}`;
+}
 
 export interface ConfigForClientOptions {
   /** Tests only: replaces the Secrets Manager lookup for the client's entry. */

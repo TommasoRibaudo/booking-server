@@ -204,3 +204,31 @@ Until then, two clients can't reuse the same `Idempotency-Key` or count the same
 - The `AbuseProtection` instance and its CAPTCHA lookup are built once per Lambda; PR 6 makes them per client.
 - Staff deposit-review links point at `/api/staff/deposit-review/:token`, which verifies with Kalawala's keys. PR 6 needs a client-scoped staff route.
 - Receipt uploads share one S3 bucket (keys are by booking session uuid, and reads go through the client-scoped session lookup).
+
+### PR 6 status
+- **Routes:** every client other than Kalawala that is listed in `BOOKING_API_ENABLED_CLIENTS` is served on `/api/c/<id>/<same path as Kalawala>`.
+  - `app.ts` strips the prefix and matches the rest against that client's own router, built from `configForClient`. That gives it its own secrets, origins, properties, repositories, CAPTCHA and rate-limit buckets.
+  - Route patterns stay `/api/...`, so per-route logic and alarms are unchanged.
+- **When the prefix is ignored:** a `/api/c/...` path whose client isn't enabled goes to Kalawala's router exactly as before, which returns 404 `not_found`. Kalawala itself is never served under `/api/c/kalawala`.
+- **Webhooks and staff links:**
+  - Client webhooks are `/api/c/<id>/webhooks/smoobu` and `/api/c/<id>/webhooks/paypal`, verified with that client's secrets.
+  - Staff deposit-review links point at `/api/c/<id>/staff/deposit-review/<token>`. Kalawala's links are unchanged.
+- **No Terraform change (differs from the plan above).** `ANY /api/{proxy+}` already sends `/api/c/...` to the booking-api Lambda, which runs the same code with the same role as the webhooks Lambda. So no gateway resources are needed, and Kalawala's gateway isn't redeployed.
+- **Jobs:**
+  - Hold expiry, payment reconciliation and the availability watchdog run for Kalawala first, exactly as before, then once per enabled client (`src/clientJobs.ts`).
+  - A failing client is logged as `<worker>_client_failed` and never stops the others. A Kalawala failure is rethrown after the others have run.
+  - The shared DB pool always opens with the server's secrets.
+- **Caches:**
+  - The search baseline key becomes `stay-rates:<client>:<dates>` for other clients; Kalawala keeps `stay-rates:<dates>`.
+  - The calendar key stays `<smoobu apartment id>:<month>`. Smoobu apartment ids are unique across Smoobu accounts, so entries can't mix clients, and webhook invalidation by apartment keeps working.
+- **Logs and metrics:** another client's request logs carry `client`, and its request metrics get a `Client` dimension (a separate series). Kalawala's lines and series have no client field, as before.
+- **Tests:** `src/clientRoutes.test.ts` (18). Removing the per-client config or letting `/api/c/kalawala` through each fails tests.
+
+**For Phase 3 (Jaco):**
+1. Terraform, applied together with Jaco's secret entry:
+   - `BOOKING_API_CLIENT_SECRETS_ID_PREFIX`;
+   - IAM read on `booking-server/prod/client/*`;
+   - `BOOKING_API_ENABLED_CLIENTS=jaco` on the booking-api, hold-expiry, payment-reconciliation and watchdog Lambdas.
+2. Relax the slug rule for non-Kalawala clients, both in the `properties_slug_format` check and in `validateCalendarRequest`'s slug validation. Hyphenated slugs currently get a 422.
+3. Step 4b (`on conflict` targets, then drop the global uniques), and Jaco's `properties` rows.
+4. Per-client server-side conversions (GA4/Meta) if Jaco wants them. They are off for other clients for now.

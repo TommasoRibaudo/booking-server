@@ -344,8 +344,8 @@ export async function handleDepositReceiptConfirm(
     const deposit = config.deposit;
     if (property && deposit) {
       const { portalSessionSecret } = await config.secrets.getSecrets();
-      const confirmUrl = buildStaffActionUrl(deposit.staffConfirmBaseUrl, "confirm", updatedSession, portalSessionSecret, deposit.confirmTokenTtlHours, clientFor(config).tokens);
-      const rejectUrl = buildStaffActionUrl(deposit.staffConfirmBaseUrl, "reject", updatedSession, portalSessionSecret, deposit.confirmTokenTtlHours, clientFor(config).tokens);
+      const confirmUrl = buildStaffActionUrl(deposit.staffConfirmBaseUrl, "confirm", updatedSession, portalSessionSecret, deposit.confirmTokenTtlHours, clientFor(config));
+      const rejectUrl = buildStaffActionUrl(deposit.staffConfirmBaseUrl, "reject", updatedSession, portalSessionSecret, deposit.confirmTokenTtlHours, clientFor(config));
       const emailClient = createEmailClient(config.email, observability.logger, clientFor(config));
       await emailClient.sendStaffDepositReview(updatedSession, property.name, {
         confirmUrl,
