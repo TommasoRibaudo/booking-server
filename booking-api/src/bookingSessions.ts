@@ -1,3 +1,4 @@
+import { DEFAULT_CLIENT_ID } from "./clients";
 import { randomBytes, randomUUID } from "crypto";
 
 export const BOOKING_LANGUAGES = ["en", "es", "de", "fr", "it", "pt", "he", "hi", "nl"] as const;
@@ -318,7 +319,11 @@ const BOOKING_SESSION_STATUSES = new Set<BookingSessionStatus>([
 ]);
 
 export class RdsBookingSessionRepository implements BookingSessionRepository {
-  constructor(private readonly pool: Queryable) {}
+  /** `clientId` is written on every row this repository inserts. */
+  constructor(
+    private readonly pool: Queryable,
+    private readonly clientId: string = DEFAULT_CLIENT_ID
+  ) {}
 
   async createQuotedSession(input: CreateQuotedBookingSessionInput): Promise<BookingSessionRecord> {
     return this.createSearchSession(input, "quoted");
@@ -354,9 +359,10 @@ export class RdsBookingSessionRepository implements BookingSessionRepository {
           gclid,
           marketing_consent,
           created_at,
-          updated_at
+          updated_at,
+          client_id
         )
-        values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12, $13, $14, $15, $16, $17, $18, $19)
+        values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::jsonb, $12, $13, $14, $15, $16, $17, $18, $19, $20)
         returning ${BOOKING_SESSION_COLUMNS}
       `,
       [
@@ -379,6 +385,7 @@ export class RdsBookingSessionRepository implements BookingSessionRepository {
         record.marketingConsent,
         record.createdAt,
         record.updatedAt,
+        this.clientId,
       ]
     );
 

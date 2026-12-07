@@ -51,6 +51,7 @@ test("RdsPaymentRepository.createOrderPayment inserts and maps a PayPal order pa
     "PAY-ORDER-123",
     "order-request-id",
     "capture-request-id",
+    "kalawala",
   ]);
   expect(record).toMatchObject({
     bookingSessionId: BASE_PAYMENT_ROW.booking_session_id,

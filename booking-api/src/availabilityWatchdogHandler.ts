@@ -1,3 +1,4 @@
+import { clientFor } from "./clients";
 import { loadConfig } from "./config";
 import { getPool } from "./db";
 import { RdsHoldRepository } from "./holds";
@@ -81,5 +82,5 @@ async function ensureRepositories(config: BookingApiConfig): Promise<void> {
   }
 
   const pool = await getPool({ secretProvider: config.secrets });
-  config.holds = new RdsHoldRepository(pool);
+  config.holds = new RdsHoldRepository(pool, clientFor(config).id);
 }

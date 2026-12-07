@@ -1,3 +1,4 @@
+import { DEFAULT_CLIENT_ID } from "./clients";
 import { randomUUID } from "crypto";
 import { ApiError } from "./http/errors";
 
@@ -101,7 +102,11 @@ const PAYMENT_COLUMNS = `
 const PAYMENT_SELECT = `select ${PAYMENT_COLUMNS} from payments`;
 
 export class RdsPaymentRepository implements PaymentRepository {
-  constructor(private readonly pool: Queryable) {}
+  /** `clientId` is written on every row this repository inserts. */
+  constructor(
+    private readonly pool: Queryable,
+    private readonly clientId: string = DEFAULT_CLIENT_ID
+  ) {}
 
   async createOrderPayment(input: {
     bookingSessionId: string;
@@ -123,9 +128,10 @@ export class RdsPaymentRepository implements PaymentRepository {
             currency,
             paypal_order_id,
             paypal_order_request_id,
-            paypal_capture_request_id
+            paypal_capture_request_id,
+            client_id
           )
-          values ($1, 'paypal', 'paypal', 'order_created', $2, $3, $4, $5, $6)
+          values ($1, 'paypal', 'paypal', 'order_created', $2, $3, $4, $5, $6, $7)
           returning ${PAYMENT_COLUMNS}
         `,
         [
@@ -135,6 +141,7 @@ export class RdsPaymentRepository implements PaymentRepository {
           input.paypalOrderId,
           input.paypalRequestIdOrder,
           input.paypalRequestIdCapture,
+          this.clientId,
         ]
       );
 

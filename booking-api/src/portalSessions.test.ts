@@ -65,6 +65,7 @@ test("RdsPortalSessionRepository.createSession stores only hashed token and user
     "2026-04-16T18:00:00.000Z",
     "203.0.113.10",
     sha256("Mozilla/5.0"),
+    "kalawala",
   ]);
   expect(query.mock.calls[0][1]).not.toContain("portal-token");
   expect(query.mock.calls[0][1]).not.toContain("Mozilla/5.0");

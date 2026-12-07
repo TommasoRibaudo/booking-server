@@ -1,3 +1,4 @@
+import { DEFAULT_CLIENT_ID } from "./clients";
 import { clientFor } from "./clients";
 import type { ClientConfig } from "./clients/types";
 import { createHash, randomUUID, scrypt as scryptCallback, ScryptOptions } from "crypto";
@@ -223,7 +224,11 @@ export interface HoldRepository {
 }
 
 export class RdsHoldRepository implements HoldRepository {
-  constructor(private readonly pool: Queryable) {}
+  /** `clientId` is written on every row this repository inserts. */
+  constructor(
+    private readonly pool: Queryable,
+    private readonly clientId: string = DEFAULT_CLIENT_ID
+  ) {}
 
   async getIdempotencyRecord(scope: string, key: string): Promise<IdempotencyRecord | undefined> {
     const result = await this.pool.query<IdempotencyRow>(
@@ -266,13 +271,14 @@ export class RdsHoldRepository implements HoldRepository {
           status,
           expires_at,
           created_at,
-          updated_at
+          updated_at,
+          client_id
         )
-        values ($1, $2, $3, 'in_progress', $4, now(), now())
+        values ($1, $2, $3, 'in_progress', $4, now(), now(), $5)
         on conflict (scope, idempotency_key) do nothing
         returning id
       `,
-      [input.scope, input.key, input.requestHash, input.expiresAt]
+      [input.scope, input.key, input.requestHash, input.expiresAt, this.clientId]
     );
 
     if (insertResult.rows[0]) {
@@ -381,9 +387,10 @@ export class RdsHoldRepository implements HoldRepository {
             status,
             expires_at,
             smoobu_channel_id,
-            smoobu_create_payload_hash
+            smoobu_create_payload_hash,
+            client_id
           )
-          values ($1, $2, $3, $4, 'creating', $5, $6, $7)
+          values ($1, $2, $3, $4, 'creating', $5, $6, $7, $8)
           returning ${HOLD_COLUMNS}
         `,
         [
@@ -394,6 +401,7 @@ export class RdsHoldRepository implements HoldRepository {
           input.expiresAt,
           input.smoobuChannelId,
           input.smoobuCreatePayloadHash,
+          this.clientId,
         ]
       );
 

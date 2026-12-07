@@ -1,3 +1,4 @@
+import { DEFAULT_CLIENT_ID } from "./clients";
 import { clientFor } from "./clients";
 import { createHash, randomUUID } from "crypto";
 import { BookingSessionRepository } from "./bookingSessions";
@@ -70,7 +71,11 @@ const WEBHOOK_EVENT_COLUMNS = `
 `;
 
 export class RdsWebhookEventRepository implements WebhookEventRepository {
-  constructor(private readonly pool: Queryable) {}
+  /** `clientId` is written on every row this repository inserts. */
+  constructor(
+    private readonly pool: Queryable,
+    private readonly clientId: string = DEFAULT_CLIENT_ID
+  ) {}
 
   async insertIfNew(input: {
     provider: "paypal" | "smoobu";
@@ -91,9 +96,10 @@ export class RdsWebhookEventRepository implements WebhookEventRepository {
           payload,
           processing_status,
           received_at,
-          updated_at
+          updated_at,
+          client_id
         )
-        values ($1, $2, $2, $3, $4, $5::jsonb, 'pending', now(), now())
+        values ($1, $2, $2, $3, $4, $5::jsonb, 'pending', now(), now(), $6)
         on conflict do nothing
         returning ${WEBHOOK_EVENT_COLUMNS}
       `,
@@ -103,6 +109,7 @@ export class RdsWebhookEventRepository implements WebhookEventRepository {
         input.eventType,
         input.payloadHash,
         JSON.stringify(payload),
+        this.clientId,
       ]
     );
 

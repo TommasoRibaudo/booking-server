@@ -55,6 +55,7 @@ test("RdsWebhookEventRepository.insertIfNew inserts a pending event keyed by pro
     "PAYMENT.CAPTURE.COMPLETED",
     "payload-sha256",
     JSON.stringify({ id: "WH-EVT-123" }),
+    "kalawala",
   ]);
   expect(query).toHaveBeenCalledWith(expect.stringContaining("on conflict do nothing"), expect.any(Array));
 });

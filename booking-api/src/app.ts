@@ -1,3 +1,4 @@
+import { clientFor } from "./clients";
 import { loadConfig } from "./config";
 import { AbuseGuard } from "./abuseProtection";
 import { RdsBookingSessionRepository } from "./bookingSessions";
@@ -171,19 +172,19 @@ async function ensurePersistenceRepositories(
   if (!initPromise) {
     initPromise = getPool({ secretProvider: config.secrets }).then((pool) => {
       if (!config.bookingSessions) {
-        config.bookingSessions = new RdsBookingSessionRepository(pool);
+        config.bookingSessions = new RdsBookingSessionRepository(pool, clientFor(config).id);
       }
       if (!config.holds) {
-        config.holds = new RdsHoldRepository(pool);
+        config.holds = new RdsHoldRepository(pool, clientFor(config).id);
       }
       if (!config.payments) {
-        config.payments = new RdsPaymentRepository(pool);
+        config.payments = new RdsPaymentRepository(pool, clientFor(config).id);
       }
       if (!config.webhookEvents) {
-        config.webhookEvents = new RdsWebhookEventRepository(pool);
+        config.webhookEvents = new RdsWebhookEventRepository(pool, clientFor(config).id);
       }
       if (!config.portalSessions) {
-        config.portalSessions = new RdsPortalSessionRepository(pool);
+        config.portalSessions = new RdsPortalSessionRepository(pool, clientFor(config).id);
       }
     }).catch((err) => {
       // Remove the failed promise so the next request retries pool initialization.
