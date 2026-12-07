@@ -12,7 +12,8 @@
  */
 
 import { clientFor, defaultClient } from "./clients";
-import type { ClientTokenScheme } from "./clients/types";
+import type { ClientConfig } from "./clients/types";
+import { apiBasePath } from "./clientConfig";
 import { BookingSessionRecord } from "./bookingSessions";
 import type { DepositBankInfo } from "./depositHandoff";
 import { createEmailClient } from "./email";
@@ -147,8 +148,8 @@ async function sendDepositNotifications(input: {
   }
 
   try {
-    const confirmUrl = buildStaffActionUrl(deposit.staffConfirmBaseUrl, "confirm", session, portalSessionSecret, deposit.confirmTokenTtlHours, clientFor(config).tokens);
-    const rejectUrl = buildStaffActionUrl(deposit.staffConfirmBaseUrl, "reject", session, portalSessionSecret, deposit.confirmTokenTtlHours, clientFor(config).tokens);
+    const confirmUrl = buildStaffActionUrl(deposit.staffConfirmBaseUrl, "confirm", session, portalSessionSecret, deposit.confirmTokenTtlHours, clientFor(config));
+    const rejectUrl = buildStaffActionUrl(deposit.staffConfirmBaseUrl, "reject", session, portalSessionSecret, deposit.confirmTokenTtlHours, clientFor(config));
 
     await emailClient.sendStaffDepositReview(session, property.name, {
       confirmUrl,
@@ -169,7 +170,7 @@ export function buildStaffActionUrl(
   session: BookingSessionRecord,
   portalSessionSecret: string,
   ttlHours: number,
-  tokens: ClientTokenScheme = defaultClient.tokens
+  client: Pick<ClientConfig, "id" | "tokens"> = defaultClient
 ): string {
   const token = issueSignedToken(
     {
@@ -180,13 +181,15 @@ export function buildStaffActionUrl(
     },
     portalSessionSecret,
     undefined,
-    tokens
+    client.tokens
   );
 
   // The token goes in a path segment, not a query string: base64url contains no
   // "/", the router decodes each segment, and it keeps the secret out of query
   // strings that other middleware deliberately rejects.
-  return `${baseUrl.replace(/\/+$/, "")}/api/staff/deposit-review/${encodeURIComponent(token)}`;
+  // The client's own route, so the token is verified with that client's keys.
+  // Kalawala: /api/staff/deposit-review/{token}, as before.
+  return `${baseUrl.replace(/\/+$/, "")}${apiBasePath(client)}/staff/deposit-review/${encodeURIComponent(token)}`;
 }
 
 function requireDepositConfig(config: BookingApiConfig) {

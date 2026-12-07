@@ -9,7 +9,8 @@ import {
   AvailabilityWatchdogResult,
   WatchdogMode,
 } from "./availabilityWatchdog";
-import { BookingApiConfig } from "./types";
+import { runForEachClient } from "./clientJobs";
+import { BookingApiConfig, BookingSecretProvider, ObservabilityLogger } from "./types";
 
 interface WatchdogEvent {
   mode?: string;
@@ -35,13 +36,33 @@ interface WatchdogEvent {
  * in-memory repository, and this file only does the RDS/Secrets Manager wiring.
  */
 export async function handler(event: WatchdogEvent = {}): Promise<AvailabilityWatchdogResult> {
-  const config = loadConfig();
+  const base = loadConfig();
   const mode = parseMode(event.mode);
+  const observability = createObservability(base.observability);
 
-  const observability = createObservability(config.observability);
-  const logger = observability.createLogger({ worker: "availability-watchdog", mode });
+  return runForEachClient({
+    base,
+    logger: observability.createLogger({ worker: "availability-watchdog", mode }),
+    worker: "availability_watchdog",
+    run: (config, clientId) =>
+      runWatchdog(
+        config,
+        event,
+        mode,
+        observability.createLogger({ worker: "availability-watchdog", mode, ...(clientId ? { client: clientId } : {}) }),
+        base.secrets
+      ),
+  });
+}
 
-  await ensureRepositories(config);
+async function runWatchdog(
+  config: BookingApiConfig,
+  event: WatchdogEvent,
+  mode: WatchdogMode,
+  logger: ObservabilityLogger,
+  poolSecrets: BookingSecretProvider
+): Promise<AvailabilityWatchdogResult> {
+  await ensureRepositories(config, poolSecrets);
 
   if (!config.holds) {
     logger.warn("availability_watchdog_no_repositories", {
@@ -62,6 +83,7 @@ export async function handler(event: WatchdogEvent = {}): Promise<AvailabilityWa
   const smoobuClient = await createSmoobuClient(config);
 
   return runAvailabilityWatchdog({
+    client: clientFor(config),
     holds: config.holds,
     smoobuClient,
     logger,
@@ -76,11 +98,12 @@ function parseMode(value: unknown): WatchdogMode {
   return value === "sweep" ? "sweep" : "reassert";
 }
 
-async function ensureRepositories(config: BookingApiConfig): Promise<void> {
+async function ensureRepositories(config: BookingApiConfig, poolSecrets: BookingSecretProvider): Promise<void> {
   if (config.holds) {
     return;
   }
 
-  const pool = await getPool({ secretProvider: config.secrets });
+  // The shared pool always opens with the server's secrets.
+  const pool = await getPool({ secretProvider: poolSecrets });
   config.holds = new RdsHoldRepository(pool, clientFor(config).id);
 }

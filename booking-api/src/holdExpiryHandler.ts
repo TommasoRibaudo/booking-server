@@ -6,7 +6,8 @@ import { RdsHoldRepository } from "./holds";
 import { createObservability } from "./observability";
 import { createSmoobuClient } from "./smoobuClient";
 import { processExpiredHolds, HoldExpiryResult } from "./holdExpiry";
-import { BookingApiConfig } from "./types";
+import { runForEachClient } from "./clientJobs";
+import { BookingApiConfig, BookingSecretProvider, ObservabilityLogger } from "./types";
 
 /**
  * Lambda entry point for the scheduled hold expiry worker.
@@ -20,12 +21,28 @@ import { BookingApiConfig } from "./types";
  * repositories and is reused unchanged by the RDS-backed worker.
  */
 export async function handler(): Promise<HoldExpiryResult> {
-  const config = loadConfig();
+  const base = loadConfig();
+  const observability = createObservability(base.observability);
 
-  const observability = createObservability(config.observability);
-  const logger = observability.createLogger({ worker: "hold-expiry" });
+  return runForEachClient({
+    base,
+    logger: observability.createLogger({ worker: "hold-expiry" }),
+    worker: "hold_expiry",
+    run: (config, clientId) =>
+      runHoldExpiry(
+        config,
+        observability.createLogger({ worker: "hold-expiry", ...(clientId ? { client: clientId } : {}) }),
+        base.secrets
+      ),
+  });
+}
 
-  await ensureRepositories(config);
+async function runHoldExpiry(
+  config: BookingApiConfig,
+  logger: ObservabilityLogger,
+  poolSecrets: BookingSecretProvider
+): Promise<HoldExpiryResult> {
+  await ensureRepositories(config, poolSecrets);
 
   if (!config.bookingSessions || !config.holds) {
     logger.warn("hold_expiry_no_repositories", {
@@ -46,6 +63,7 @@ export async function handler(): Promise<HoldExpiryResult> {
   const smoobuClient = await createSmoobuClient(config);
 
   return processExpiredHolds({
+    client: clientFor(config),
     holds: config.holds,
     bookingSessions: config.bookingSessions,
     smoobuClient,
@@ -54,12 +72,13 @@ export async function handler(): Promise<HoldExpiryResult> {
   });
 }
 
-async function ensureRepositories(config: BookingApiConfig): Promise<void> {
+async function ensureRepositories(config: BookingApiConfig, poolSecrets: BookingSecretProvider): Promise<void> {
   if (config.bookingSessions && config.holds) {
     return;
   }
 
-  const pool = await getPool({ secretProvider: config.secrets });
+  // The shared pool always opens with the server's secrets.
+  const pool = await getPool({ secretProvider: poolSecrets });
   if (!config.bookingSessions) {
     config.bookingSessions = new RdsBookingSessionRepository(pool, clientFor(config).id);
   }

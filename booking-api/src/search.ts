@@ -1,4 +1,4 @@
-import { clientFor } from "./clients";
+import { clientFor, DEFAULT_CLIENT_ID } from "./clients";
 import type { ClientConfig } from "./clients/types";
 import { BookingLanguage } from "./bookingSessions";
 import { ApiError } from "./http/errors";
@@ -108,7 +108,7 @@ export async function handleAvailabilitySearch(
   // nothing. A rates failure resolves to "no baselines" rather than rejecting.
   const [availability, baselines] = await Promise.all([
     smoobuClient.checkApartmentAvailability<SmoobuAvailabilityResponse>(smoobuPayload, observability),
-    fetchStayBaselines(smoobuClient, apartmentIds, request, observability),
+    fetchStayBaselines(smoobuClient, apartmentIds, request, observability, clientFor(config).id),
   ]);
   const normalized = normalizeAvailability(clientFor(config), availability.data, request, baselines);
 
@@ -254,7 +254,8 @@ async function fetchStayBaselines(
   smoobuClient: Awaited<ReturnType<typeof createSmoobuClient>>,
   apartmentIds: number[],
   request: SearchRequest,
-  observability: RouteObservability
+  observability: RouteObservability,
+  clientId: string = DEFAULT_CLIENT_ID
 ): Promise<Map<number, number>> {
   // Rates are per night, so the departure date itself is not slept in.
   const stayDates = enumerateStayNights(request.arrivalDate, request.departureDate);
@@ -262,7 +263,11 @@ async function fetchStayBaselines(
     return new Map();
   }
 
-  const cacheKey = `${STAY_RATES_CACHE_PREFIX}${request.arrivalDate}:${request.departureDate}`;
+  // Keyed by dates only, so the entry must also name the client: another
+  // client's apartments are not in Kalawala's entry. Kalawala keeps its
+  // original key.
+  const clientPart = clientId === DEFAULT_CLIENT_ID ? "" : `${clientId}:`;
+  const cacheKey = `${STAY_RATES_CACHE_PREFIX}${clientPart}${request.arrivalDate}:${request.departureDate}`;
 
   try {
     const cached = await stayRatesCache.get(cacheKey);

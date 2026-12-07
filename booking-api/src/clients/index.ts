@@ -20,6 +20,11 @@ export function getClient(id: string): ClientConfig | undefined {
   return CLIENTS.get(id);
 }
 
+/** Every client in the registry, the default one first. */
+export function registeredClients(): readonly ClientConfig[] {
+  return [...CLIENTS.values()];
+}
+
 export const defaultClient: ClientConfig = kalawalaClient;
 
 /**

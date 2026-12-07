@@ -6,7 +6,8 @@ import { createObservability } from "./observability";
 import { RdsPaymentRepository } from "./payments";
 import { createPayPalClient } from "./paypalClient";
 import { reconcilePendingPayments, ReconciliationResult } from "./paymentReconciliation";
-import { BookingApiConfig } from "./types";
+import { runForEachClient } from "./clientJobs";
+import { BookingApiConfig, BookingSecretProvider, ObservabilityLogger } from "./types";
 
 /**
  * Lambda entry point for the scheduled payment reconciliation worker.
@@ -23,12 +24,28 @@ import { BookingApiConfig } from "./types";
  * repositories and is reused unchanged by the RDS-backed worker.
  */
 export async function handler(): Promise<ReconciliationResult> {
-  const config = loadConfig();
+  const base = loadConfig();
+  const observability = createObservability(base.observability);
 
-  const observability = createObservability(config.observability);
-  const logger = observability.createLogger({ worker: "payment-reconciliation" });
+  return runForEachClient({
+    base,
+    logger: observability.createLogger({ worker: "payment-reconciliation" }),
+    worker: "payment_reconciliation",
+    run: (config, clientId) =>
+      runReconciliation(
+        config,
+        observability.createLogger({ worker: "payment-reconciliation", ...(clientId ? { client: clientId } : {}) }),
+        base.secrets
+      ),
+  });
+}
 
-  await ensureRepositories(config);
+async function runReconciliation(
+  config: BookingApiConfig,
+  logger: ObservabilityLogger,
+  poolSecrets: BookingSecretProvider
+): Promise<ReconciliationResult> {
+  await ensureRepositories(config, poolSecrets);
 
   if (!config.bookingSessions || !config.payments) {
     logger.warn("payment_reconciliation_no_repositories", {
@@ -57,12 +74,13 @@ export async function handler(): Promise<ReconciliationResult> {
   });
 }
 
-async function ensureRepositories(config: BookingApiConfig): Promise<void> {
+async function ensureRepositories(config: BookingApiConfig, poolSecrets: BookingSecretProvider): Promise<void> {
   if (config.bookingSessions && config.payments) {
     return;
   }
 
-  const pool = await getPool({ secretProvider: config.secrets });
+  // The shared pool always opens with the server's secrets.
+  const pool = await getPool({ secretProvider: poolSecrets });
   if (!config.bookingSessions) {
     config.bookingSessions = new RdsBookingSessionRepository(pool, clientFor(config).id);
   }

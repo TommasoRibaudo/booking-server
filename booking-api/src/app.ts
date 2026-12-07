@@ -1,4 +1,7 @@
 import { clientFor } from "./clients";
+import type { ClientConfig } from "./clients/types";
+import { configForClient, enabledClients } from "./clientConfig";
+import type { ClientSecretEntry } from "./clientSecrets";
 import { loadConfig } from "./config";
 import { AbuseGuard } from "./abuseProtection";
 import { RdsBookingSessionRepository } from "./bookingSessions";
@@ -7,7 +10,7 @@ import { RdsHoldRepository } from "./holds";
 import { RdsPaymentRepository } from "./payments";
 import { RdsWebhookEventRepository } from "./paypalWebhooks";
 import { RdsPortalSessionRepository } from "./portalSessions";
-import { assertRouteHardening } from "./http/router";
+import { assertRouteHardening, Router } from "./http/router";
 import { createObservability } from "./observability";
 import {
   getClientIp,
@@ -23,24 +26,98 @@ import {
 } from "./http/request";
 import { buildHeaders, errorResponse, optionsResponse } from "./http/response";
 import { createRouter } from "./routes";
-import { ApiResponse, BookingApiConfig, HttpMethod, LambdaHttpRequest, RouteRequest } from "./types";
+import {
+  ApiResponse,
+  BookingApiConfig,
+  BookingSecretProvider,
+  HttpMethod,
+  LambdaHttpRequest,
+  RouteRequest,
+} from "./types";
 
 // Holds the in-flight or resolved repository initialisation promise so that
 // concurrent requests that arrive before the first pool connection completes
 // all await the same Promise rather than each spawning a separate getPool() call.
 const repositoryInitializationByConfig = new WeakMap<BookingApiConfig, Promise<void>>();
 
-export function createBookingApiHandler(config: BookingApiConfig = loadConfig()) {
+/** Everything a request needs that differs per client. */
+interface ClientRuntime {
+  config: BookingApiConfig;
+  router: Router;
+  abuseGuard: AbuseGuard;
+  /** Unset for the default client (Kalawala). */
+  clientId?: string;
+}
+
+export interface BookingApiHandlerOptions {
+  /** Test seam: the client registry (defaults to src/clients). */
+  clients?: readonly ClientConfig[];
+  /** Test seam: replaces the Secrets Manager entry of a client, by client id. */
+  clientSecretEntries?: Readonly<Record<string, ClientSecretEntry>>;
+  /** Test seam: values laid over a client's derived config (e.g. in-memory repositories), by client id. */
+  clientConfigOverrides?: Readonly<Record<string, Partial<BookingApiConfig>>>;
+}
+
+/** `/api/c/<client id>/<rest>`; the id follows the clients.id check constraint. */
+const CLIENT_PATH = /^\/api\/c\/([a-z][a-z0-9-]{1,39})(\/.*)?$/;
+
+function createRuntime(config: BookingApiConfig, clientId?: string): ClientRuntime {
+  return {
+    config,
+    router: createRouter(config),
+    abuseGuard: new AbuseGuard(config.abuseProtection, Date.now, config.secrets),
+    ...(clientId ? { clientId } : {}),
+  };
+}
+
+/**
+ * Kalawala is served on the original paths (`/api/...`), exactly as before.
+ *
+ * Every other enabled client (BOOKING_API_ENABLED_CLIENTS) is served on
+ * `/api/c/<id>/...`. The prefix is stripped and the rest is matched against
+ * that client's own router. The router is built from configForClient, so it
+ * has the client's secrets, settings, repositories, CAPTCHA and rate-limit
+ * buckets. Route patterns stay `/api/...`, so per-route logic is unchanged.
+ *
+ * A `/api/c/...` path whose client isn't enabled is handed to Kalawala's router
+ * unchanged, which answers 404 "Endpoint not found." as it always has.
+ */
+export function createBookingApiHandler(
+  config: BookingApiConfig = loadConfig(),
+  options: BookingApiHandlerOptions = {}
+) {
   const runtimeConfig: BookingApiConfig = { ...config };
-  const router = createRouter(runtimeConfig);
-  const abuseGuard = new AbuseGuard(runtimeConfig.abuseProtection, Date.now, runtimeConfig.secrets);
+  const defaultRuntime = createRuntime(runtimeConfig);
   const observability = createObservability(runtimeConfig.observability);
+  const clientsById = new Map(enabledClients(runtimeConfig, options.clients).map((client) => [client.id, client]));
+  const clientRuntimes = new Map<string, ClientRuntime>();
+
+  function resolveRuntime(fullPath: string): { runtime: ClientRuntime; routedPath: string } {
+    const match = CLIENT_PATH.exec(fullPath);
+    const client = match ? clientsById.get(match[1] as string) : undefined;
+    if (!match || !client) {
+      return { runtime: defaultRuntime, routedPath: fullPath };
+    }
+
+    let runtime = clientRuntimes.get(client.id);
+    if (!runtime) {
+      const secretEntry = options.clientSecretEntries?.[client.id];
+      const derived = configForClient(runtimeConfig, client, secretEntry ? { secretEntry } : {});
+      const overrides = options.clientConfigOverrides?.[client.id];
+      runtime = createRuntime(overrides ? { ...derived, ...overrides } : derived, client.id);
+      clientRuntimes.set(client.id, runtime);
+    }
+    return { runtime, routedPath: `/api${match[2] ?? ""}` };
+  }
 
   return async function bookingApiHandler(event: LambdaHttpRequest): Promise<ApiResponse> {
     const startedAtMs = Date.now();
     const headers = normalizeHeaders(event.headers);
     const correlationId = getCorrelationId(headers);
-    const responseHeaders = buildHeaders(runtimeConfig, correlationId, getHeader(headers, "origin"));
+    const fullPath = getPath(event);
+    const { runtime, routedPath } = resolveRuntime(fullPath);
+    const { config: requestConfig, router, abuseGuard, clientId } = runtime;
+    const responseHeaders = buildHeaders(requestConfig, correlationId, getHeader(headers, "origin"));
     let method: HttpMethod = "GET";
     let path = "/";
     let routePattern: string | undefined;
@@ -55,12 +132,12 @@ export function createBookingApiHandler(config: BookingApiConfig = loadConfig())
         return response;
       }
 
-      path = getPath(event);
+      path = fullPath;
       const query = getQuery(event);
-      const { route, pathParams } = router.match({ method, path });
+      const { route, pathParams } = router.match({ method, path: routedPath });
       routePattern = route.pattern;
       abusePolicy = route.options.abuseProtection;
-      const rawBody = getRawBody(event, runtimeConfig.maxBodyBytes);
+      const rawBody = getRawBody(event, requestConfig.maxBodyBytes);
       const body = parseJsonBody(
         rawBody,
         headers,
@@ -70,7 +147,7 @@ export function createBookingApiHandler(config: BookingApiConfig = loadConfig())
 
       const request: RouteRequest = {
         method,
-        path,
+        path: routedPath,
         headers,
         responseHeaders,
         query,
@@ -87,12 +164,15 @@ export function createBookingApiHandler(config: BookingApiConfig = loadConfig())
           method,
           path,
           route: route.pattern,
+          ...(clientId ? { client: clientId } : {}),
         }),
       };
 
       assertRouteHardening(request, route.options);
       await abuseGuard.assertAllowed(request, route.options.abuseProtection);
-      await ensurePersistenceRepositories(runtimeConfig, route.pattern, body);
+      // The pool always opens with the server's own secrets, so one client's
+      // broken secret entry can never fail the shared pool.
+      await ensurePersistenceRepositories(requestConfig, route.pattern, body, runtimeConfig.secrets);
 
       response = await route.handler(request);
       return response;
@@ -113,6 +193,7 @@ export function createBookingApiHandler(config: BookingApiConfig = loadConfig())
         userAgent: getUserAgent(event, headers),
         awsRequestId: event.requestContext?.requestId,
         error: errorForLog,
+        ...(clientId ? { client: clientId } : {}),
       });
     }
   };
@@ -147,7 +228,8 @@ function persistenceRepositoriesRequired(routePattern: string, body: unknown): b
 async function ensurePersistenceRepositories(
   config: BookingApiConfig,
   routePattern: string,
-  body: unknown
+  body: unknown,
+  poolSecrets: BookingSecretProvider = config.secrets
 ): Promise<void> {
   if (!persistenceRepositoriesRequired(routePattern, body)) {
     return;
@@ -170,7 +252,7 @@ async function ensurePersistenceRepositories(
   // each calling getPool() independently.
   let initPromise = repositoryInitializationByConfig.get(config);
   if (!initPromise) {
-    initPromise = getPool({ secretProvider: config.secrets }).then((pool) => {
+    initPromise = getPool({ secretProvider: poolSecrets }).then((pool) => {
       if (!config.bookingSessions) {
         config.bookingSessions = new RdsBookingSessionRepository(pool, clientFor(config).id);
       }
