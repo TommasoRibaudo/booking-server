@@ -149,6 +149,17 @@ export class SmoobuClient {
             continue;
           }
 
+          if (response.status >= 400 && response.status < 500 && response.status !== 429) {
+            // Smoobu says WHY it rejected a request in the body; without it a
+            // rejection is undiagnosable from logs. Only its own error fields
+            // are kept, never the request, so no guest data reaches the logs.
+            observability?.logger.warn("smoobu_error_detail", {
+              operation: options.operation,
+              providerStatusCode: response.status,
+              providerError: await readSmoobuErrorDetail(response),
+            });
+          }
+
           throw providerHttpError(response.status, finalRateLimit, finalRetryable);
         } catch (error) {
           if (error instanceof SmoobuProviderError) {
@@ -468,6 +479,31 @@ async function parseJsonResponse<T>(response: Response, now: () => number): Prom
         rateLimit: parseRateLimitHeaders(response.headers, now),
       }
     );
+  }
+}
+
+const SMOOBU_ERROR_FIELDS = ["status", "title", "detail", "validation_messages", "message", "error"] as const;
+const SMOOBU_ERROR_DETAIL_MAX_CHARS = 800;
+
+/** Smoobu's own error fields from a rejected response, truncated; never throws. */
+export async function readSmoobuErrorDetail(response: Response): Promise<string> {
+  let text: string;
+  try {
+    text = await response.text();
+  } catch {
+    return "<unreadable body>";
+  }
+  try {
+    const parsed = JSON.parse(text) as Record<string, unknown>;
+    const kept: Record<string, unknown> = {};
+    for (const field of SMOOBU_ERROR_FIELDS) {
+      if (parsed && typeof parsed === "object" && field in parsed) {
+        kept[field] = parsed[field];
+      }
+    }
+    return JSON.stringify(kept).slice(0, SMOOBU_ERROR_DETAIL_MAX_CHARS);
+  } catch {
+    return "<non-JSON body>";
   }
 }
 

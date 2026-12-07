@@ -361,3 +361,43 @@ test("SmoobuProviderError exposes safe provider metadata only", () => {
     rateLimit: { remaining: 0, retryAfterSeconds: 10 },
   });
 });
+
+test("SmoobuClient: logs Smoobu's own error fields on a rejected reservation, never the request", async () => {
+  const warnings: Array<{ event: string; fields: Record<string, unknown> }> = [];
+  const { observability } = createObservabilitySink();
+  observability.logger.warn = (event: string, fields?: Record<string, unknown>) => {
+    warnings.push({ event, fields: fields ?? {} });
+  };
+  const fetchFn = jest.fn().mockResolvedValue(
+    jsonResponse(
+      {
+        status: 400,
+        title: "Bad Request",
+        detail: "Validation failed",
+        validation_messages: { channelId: { invalid: "Channel is not allowed" } },
+        echoedGuestEmail: "guest@example.com",
+      },
+      { status: 400 }
+    )
+  );
+  const client = new SmoobuClient({
+    apiKey: "smoobu-secret",
+    apiSecret: "smoobu-hmac-secret",
+    config: baseConfig,
+    fetchFn,
+    now: () => 1_770_998_400_000,
+  });
+
+  await expect(
+    client.createReservation({ email: "guest@example.com", firstName: "Ana" }, observability)
+  ).rejects.toMatchObject({ code: "provider_rejected" });
+
+  expect(warnings).toHaveLength(1);
+  expect(warnings[0].event).toBe("smoobu_error_detail");
+  expect(warnings[0].fields).toMatchObject({ operation: "createReservation", providerStatusCode: 400 });
+  const detail = String(warnings[0].fields.providerError);
+  expect(detail).toContain("Channel is not allowed");
+  expect(detail).toContain("Validation failed");
+  expect(detail).not.toContain("guest@example.com");
+  expect(detail).not.toContain("Ana");
+});
