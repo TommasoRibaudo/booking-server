@@ -15,13 +15,14 @@
  * and its jti is recorded when spent.
  */
 
+import { clientFor } from "./clients";
+import type { ClientBrand } from "./clients/types";
 import { BookingSessionRecord } from "./bookingSessions";
 import { createEmailClient } from "./email";
 import { reportServerConversion } from "./serverConversions";
 import { ApiError } from "./http/errors";
 import { htmlResponse } from "./http/response";
 import { presignReceiptDownload } from "./depositReceipt";
-import { BOOKING_PROPERTIES_BY_ID } from "./propertyCatalog";
 import { createSmoobuClient, SmoobuProviderError } from "./smoobuClient";
 import { promoteSmoobuReservation } from "./smoobuPromotion";
 import { verifySignedToken, type SignedTokenPayload } from "./signedTokens";
@@ -33,7 +34,7 @@ export async function handleStaffDepositReviewPage(
   config: BookingApiConfig
 ): Promise<ApiResponse> {
   const { payload, session } = await resolveToken(token, request, config);
-  const property = BOOKING_PROPERTIES_BY_ID.get(session.propertyId ?? "");
+  const property = clientFor(config).propertiesById.get(session.propertyId ?? "");
 
   let receiptUrl: string | undefined;
   if (session.depositReceiptS3Key && config.s3Upload) {
@@ -44,6 +45,7 @@ export async function handleStaffDepositReviewPage(
     return htmlResponse(
       200,
       renderPage({
+        brand: clientFor(config).brand,
         heading: "Already confirmed",
         body: `<p>Reservation <strong>${escapeHtml(session.reservationPublicId)}</strong> was confirmed on ${escapeHtml(
           session.confirmedAt ?? "an earlier date"
@@ -57,6 +59,7 @@ export async function handleStaffDepositReviewPage(
     return htmlResponse(
       200,
       renderPage({
+        brand: clientFor(config).brand,
         heading: "No longer actionable",
         body: `<p>Reservation <strong>${escapeHtml(session.reservationPublicId)}</strong> is <strong>${escapeHtml(
           session.status
@@ -76,6 +79,7 @@ export async function handleStaffDepositReviewPage(
   return htmlResponse(
     200,
     renderPage({
+      brand: clientFor(config).brand,
       heading: isReject ? "Reject deposit booking" : "Confirm deposit booking",
       body: `
 ${renderSummary(session, property?.name, receiptUrl)}
@@ -101,7 +105,7 @@ export async function handleStaffDepositReviewSubmit(
   config: BookingApiConfig
 ): Promise<ApiResponse> {
   const { payload, session } = await resolveToken(token, request, config);
-  const property = BOOKING_PROPERTIES_BY_ID.get(session.propertyId ?? "");
+  const property = clientFor(config).propertiesById.get(session.propertyId ?? "");
   const propertyName = property?.name ?? session.propertyId ?? "";
   const sessions = requireRepository(config.bookingSessions, "Booking session storage");
   const holds = requireRepository(config.holds, "Hold storage");
@@ -112,6 +116,7 @@ export async function handleStaffDepositReviewSubmit(
     return htmlResponse(
       200,
       renderPage({
+        brand: clientFor(config).brand,
         heading: "Already confirmed",
         body: `<p>Reservation <strong>${escapeHtml(session.reservationPublicId)}</strong> is already confirmed.</p>`,
       }),
@@ -123,6 +128,7 @@ export async function handleStaffDepositReviewSubmit(
     return htmlResponse(
       409,
       renderPage({
+        brand: clientFor(config).brand,
         heading: "No longer actionable",
         body: `<p>Reservation <strong>${escapeHtml(session.reservationPublicId)}</strong> is <strong>${escapeHtml(
           session.status
@@ -151,6 +157,7 @@ export async function handleStaffDepositReviewSubmit(
       return htmlResponse(
         current.status === "booking_confirmed" ? 200 : 409,
         renderPage({
+          brand: clientFor(config).brand,
           heading: current.status === "booking_confirmed" ? "Already confirmed" : "No longer actionable",
           body: `<p>Reservation <strong>${escapeHtml(session.reservationPublicId)}</strong> is <strong>${escapeHtml(
             current.status
@@ -192,7 +199,7 @@ export async function handleStaffDepositReviewSubmit(
     });
 
     try {
-      const emailClient = createEmailClient(config.email, request.observability.logger);
+      const emailClient = createEmailClient(config.email, request.observability.logger, clientFor(config));
       await emailClient.sendDepositRejected(rejectedSession, propertyName);
     } catch (error) {
       request.observability.logger.error("deposit_rejected_email_failed", {
@@ -204,6 +211,7 @@ export async function handleStaffDepositReviewSubmit(
     return htmlResponse(
       200,
       renderPage({
+        brand: clientFor(config).brand,
         heading: "Rejected",
         body: `<p>Reservation <strong>${escapeHtml(
           session.reservationPublicId
@@ -241,7 +249,10 @@ export async function handleStaffDepositReviewSubmit(
       {
         session: confirmedSession,
         hold: confirmedHold,
-        notice: `Kalawala manual deposit CONFIRMED by staff on ${confirmedAt}. Reservation ${session.reservationPublicId}.`,
+        notice: clientFor(config).smoobuNotices.depositConfirmed({
+          confirmedAt,
+          reservationPublicId: session.reservationPublicId,
+        }),
         amountCents: confirmedSession.totalAmountCents ?? 0,
       },
       holds,
@@ -281,7 +292,7 @@ export async function handleStaffDepositReviewSubmit(
   );
 
   try {
-    const emailClient = createEmailClient(config.email, request.observability.logger);
+    const emailClient = createEmailClient(config.email, request.observability.logger, clientFor(config));
     await emailClient.sendDepositConfirmed(confirmedSession, propertyName);
   } catch (error) {
     request.observability.logger.error("deposit_confirmed_email_failed", {
@@ -293,6 +304,7 @@ export async function handleStaffDepositReviewSubmit(
   return htmlResponse(
     200,
     renderPage({
+      brand: clientFor(config).brand,
       heading: "Confirmed",
       body: `<p>Reservation <strong>${escapeHtml(
         session.reservationPublicId
@@ -356,33 +368,33 @@ function renderSummary(session: BookingSessionRecord, propertyName: string | und
   return `<table>${rowsHtml}</table>${receiptHtml}`;
 }
 
-function renderPage(input: { heading: string; body: string }): string {
+function renderPage(input: { brand: ClientBrand; heading: string; body: string }): string {
   return `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>${escapeHtml(input.heading)} · Kalawala</title>
+<title>${escapeHtml(input.heading)} · ${escapeHtml(input.brand.name)}</title>
 <style>
   body { margin:0; padding:32px 16px; background:#f5f5f5; font-family:system-ui,-apple-system,'Segoe UI',sans-serif; color:#171717; }
   main { max-width:640px; margin:0 auto; background:#fff; border-radius:12px; overflow:hidden; }
-  header { background:#0B3028; color:#fff; padding:20px 28px; font-size:20px; font-weight:700; letter-spacing:1px; }
+  header { background:${input.brand.primaryColor}; color:#fff; padding:20px 28px; font-size:20px; font-weight:700; letter-spacing:1px; }
   section { padding:28px; }
-  h1 { font-size:22px; margin:0 0 16px; color:#0B3028; }
+  h1 { font-size:22px; margin:0 0 16px; color:${input.brand.primaryColor}; }
   table { border-collapse:collapse; width:100%; margin:0 0 20px; }
   th { text-align:left; padding:6px 16px 6px 0; color:#555; font-weight:500; white-space:nowrap; vertical-align:top; }
   td { padding:6px 0; font-weight:600; }
   button { border:0; border-radius:8px; padding:14px 22px; font-size:16px; font-weight:700; color:#fff; cursor:pointer; }
-  button.primary { background:#294F44; }
+  button.primary { background:${input.brand.accentColor}; }
   button.danger { background:#b03a2e; }
-  a { color:#294F44; }
+  a { color:${input.brand.accentColor}; }
   .note { color:#888; font-size:13px; }
 </style>
 </head>
 <body>
 <main>
-  <header>Kalawala</header>
+  <header>${escapeHtml(input.brand.name)}</header>
   <section>
     <h1>${escapeHtml(input.heading)}</h1>
     ${input.body}

@@ -1,4 +1,5 @@
 import type { BookingSessionRepository } from "./bookingSessions";
+import type { ClientConfig } from "./clients/types";
 import type { EmailConfig } from "./email";
 import type { HoldRepository, SmoobuHoldChannelId } from "./holds";
 import type { PaymentRepository } from "./payments";
@@ -144,6 +145,11 @@ export interface S3UploadConfig {
 }
 
 export interface BookingApiConfig {
+  /**
+   * The business this config serves. Unset means Kalawala, the original and
+   * default client; read it through `clientFor(config)`.
+   */
+  client?: ClientConfig;
   allowedOrigins: string[];
   maxBodyBytes: number;
   secrets: BookingSecretProvider;

@@ -1,3 +1,5 @@
+import { clientFor } from "./clients";
+import type { ClientConfig } from "./clients/types";
 import { createHash, randomUUID, scrypt as scryptCallback, ScryptOptions } from "crypto";
 import {
   BookingPaymentMethod,
@@ -11,7 +13,7 @@ import { createEmailClient } from "./email";
 import { ApiError } from "./http/errors";
 import { getHeader } from "./http/request";
 import { jsonResponse } from "./http/response";
-import { BOOKING_PROPERTIES_BY_ID, BookingProperty, isPetFriendly, listingUrlForLanguage } from "./propertyCatalog";
+import { BookingProperty, isPetFriendly } from "./propertyCatalog";
 import { createSmoobuClient, SmoobuProviderError } from "./smoobuClient";
 import { ApiResponse, BookingApiConfig, HeadersMap, RouteObservability, RouteRequest } from "./types";
 import { HoldRequest } from "./validation";
@@ -1022,11 +1024,11 @@ export async function handleCreatePayPalHold(
       ratePlan: holdRequest.nonRefundable ? "non_refundable" : "flexible",
       idempotencyScope: HOLD_IDEMPOTENCY_SCOPE,
       ttlMsFor: () => config.hold.defaultTtlMinutes * 60_000,
-      noticePrefix: "Kalawala PayPal provisional hold.",
+      noticePrefix: clientFor(config).smoobuNotices.paypalHoldPrefix,
       noticeCaveat: "Not confirmed until PayPal payment is verified.",
       allowNonRefundable: true,
       async finalize({ session, property, config: cfg, request: req }) {
-        const emailClient = createEmailClient(cfg.email, req.observability.logger);
+        const emailClient = createEmailClient(cfg.email, req.observability.logger, clientFor(cfg));
         await emailClient.sendHoldCreated(session, property.name);
         return { nextAction: "create_paypal_order" };
       },
@@ -1079,7 +1081,7 @@ export async function createSmoobuBackedHold(
   let createdSmoobuReservationId: number | undefined;
   try {
     const session = await requireQuotedSession(bookingSessions, holdRequest);
-    const property = requireProperty(holdRequest.propertyId);
+    const property = requireProperty(clientFor(config), holdRequest.propertyId);
     // The frontend hides non-pet-friendly homes once the guest ticks the pet
     // toggle, but the toggle lives in the browser: refuse the combination here so
     // a stale or hand-made request cannot book a pet into a home that bans them.
@@ -1237,7 +1239,7 @@ export async function createSmoobuBackedHold(
     });
 
     const responseBody = {
-      ...buildHoldResponse(activeSession, activeHold, property, effectivePrice),
+      ...buildHoldResponse(activeSession, activeHold, property, effectivePrice, clientFor(config)),
       ...extraFields,
     };
 
@@ -1353,8 +1355,8 @@ async function requireQuotedSession(
   return session;
 }
 
-function requireProperty(propertyId: string): BookingProperty {
-  const property = BOOKING_PROPERTIES_BY_ID.get(propertyId);
+function requireProperty(client: ClientConfig, propertyId: string): BookingProperty {
+  const property = client.propertiesById.get(propertyId);
   if (!property) {
     throw new ApiError(404, "not_found", "The property was not found.");
   }
@@ -1529,7 +1531,8 @@ export function buildHoldResponse(
   session: BookingSessionRecord,
   hold: HoldRecord,
   property: BookingProperty,
-  price: BookingSessionQuotedProperty
+  price: BookingSessionQuotedProperty,
+  client: ClientConfig
 ) {
   const paymentMethod = session.paymentMethod ?? "paypal";
   return {
@@ -1544,7 +1547,7 @@ export function buildHoldResponse(
       property: {
         propertyId: property.propertyId,
         slug: property.slug,
-        listingUrl: listingUrlForLanguage(property.slug, session.language),
+        listingUrl: client.links.listingPath(property.slug, session.language),
         name: property.name,
         guestCapacity: property.guestCapacity,
         thumbnailUrl: property.thumbnailUrl,

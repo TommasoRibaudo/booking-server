@@ -1,3 +1,5 @@
+import { defaultClient } from "./clients";
+import type { ClientConfig } from "./clients/types";
 import { BookingLanguage } from "./bookingSessions";
 import { ApiError } from "./http/errors";
 import { BookingApiConfig, PayPalClientConfig, RouteObservability } from "./types";
@@ -24,6 +26,8 @@ export interface PayPalOrderInput {
   language: BookingLanguage;
   returnUrl?: string;
   cancelUrl?: string;
+  /** Brand name and order description shown to the payer. Unset means Kalawala's. */
+  branding?: ClientConfig["paypal"];
 }
 
 export interface PayPalOrderResult {
@@ -507,13 +511,17 @@ function buildCreateOrderPayload(input: PayPalOrderInput, config: PayPalClientCo
   const nights = nightsBetween(input.arrivalDate, input.departureDate);
   const amountStr = (input.totalAmountCents / 100).toFixed(2);
 
-  const description =
-    input.language === "es"
-      ? `Kalawala ${input.propertyName} — ${input.arrivalDate} a ${input.departureDate} (${nights} noches)`
-      : `Kalawala ${input.propertyName} — ${input.arrivalDate} to ${input.departureDate} (${nights} nights)`;
+  const branding = input.branding ?? defaultClient.paypal;
+  const description = branding.orderDescription({
+    propertyName: input.propertyName,
+    arrivalDate: input.arrivalDate,
+    departureDate: input.departureDate,
+    nights,
+    language: input.language,
+  });
 
   const applicationContext: Record<string, unknown> = {
-    brand_name: "Kalawala",
+    brand_name: branding.brandName,
     locale: input.language === "es" ? "es-CR" : "en-US",
     landing_page: "NO_PREFERENCE",
     shipping_preference: "NO_SHIPPING",

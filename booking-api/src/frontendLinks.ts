@@ -9,6 +9,7 @@
  */
 
 import type { BookingLanguage } from "./bookingSessions";
+import { clientFor, defaultClient } from "./clients";
 import { getHeader } from "./http/request";
 import { BookingApiConfig, RouteRequest } from "./types";
 
@@ -20,7 +21,7 @@ import { BookingApiConfig, RouteRequest } from "./types";
  * so a bare "/book" path 404s.
  */
 export function bookPathForLanguage(language: BookingLanguage): string {
-  return language === "es" ? "/es/book" : "/en/book";
+  return defaultClient.links.bookPath(language);
 }
 
 /**
@@ -44,5 +45,5 @@ export function buildBookingPageUrl(
   }
 
   const params = new URLSearchParams({ bookingSessionId: session.id, ...extraParams });
-  return `${origin.replace(/\/+$/, "")}${bookPathForLanguage(session.language)}?${params.toString()}`;
+  return `${origin.replace(/\/+$/, "")}${clientFor(config).links.bookPath(session.language)}?${params.toString()}`;
 }

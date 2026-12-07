@@ -17,14 +17,13 @@
  * endpoints.
  */
 
+import { clientFor } from "./clients";
 import { BookingSessionRepository } from "./bookingSessions";
-import { buildBankInfo } from "./depositHandoff";
 import { requireDepositAccess } from "./depositReceipt";
 import { buildHoldResponse, HoldRepository, requireQuotedPrice } from "./holds";
 import { ApiError } from "./http/errors";
 import { getHeader } from "./http/request";
 import { jsonResponse } from "./http/response";
-import { BOOKING_PROPERTIES_BY_ID } from "./propertyCatalog";
 import { extractBearerToken } from "./signedTokens";
 import { ApiResponse, BookingApiConfig, RouteRequest } from "./types";
 
@@ -41,7 +40,7 @@ export async function handleGetHoldState(
     throw new ApiError(404, "not_found", "Booking session was not found.");
   }
 
-  const property = BOOKING_PROPERTIES_BY_ID.get(session.propertyId ?? "");
+  const property = clientFor(config).propertiesById.get(session.propertyId ?? "");
   if (!property) {
     throw new ApiError(409, "invalid_booking_state", "The booking session has no property associated.");
   }
@@ -52,7 +51,7 @@ export async function handleGetHoldState(
   }
 
   const price = requireQuotedPrice(session, property.propertyId);
-  const holdResponse = buildHoldResponse(session, hold, property, price);
+  const holdResponse = buildHoldResponse(session, hold, property, price, clientFor(config));
 
   if (session.paymentMethod === "manual_deposit") {
     const authorizationHeader = getHeader(request.headers, "authorization");
@@ -64,7 +63,7 @@ export async function handleGetHoldState(
       200,
       {
         ...holdResponse,
-        bankInfo: buildBankInfo(property),
+        bankInfo: clientFor(config).deposit.bankInfoFor(property),
         depositAccessToken: token,
         depositAccessTokenExpiresInSeconds: Math.max(0, payload.exp - nowSeconds),
       },

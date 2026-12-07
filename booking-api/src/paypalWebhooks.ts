@@ -1,3 +1,4 @@
+import { clientFor } from "./clients";
 import { createHash, randomUUID } from "crypto";
 import { BookingSessionRepository } from "./bookingSessions";
 import { createEmailClient } from "./email";
@@ -7,7 +8,6 @@ import { reportServerConversion } from "./serverConversions";
 import { getHeader } from "./http/request";
 import { jsonResponse } from "./http/response";
 import { PaymentRepository } from "./payments";
-import { BOOKING_PROPERTIES_BY_ID } from "./propertyCatalog";
 import { createPayPalClient, PayPalVerifySignatureInput } from "./paypalClient";
 import { buildPaypalConfirmedNotice } from "./paypalOrders";
 import { promoteSmoobuReservation } from "./smoobuPromotion";
@@ -628,8 +628,8 @@ async function handleCaptureCompleted(
 
   // Send booking_confirmed email — non-fatal; must not affect webhook 2xx response
   try {
-    const property = BOOKING_PROPERTIES_BY_ID.get(session.propertyId ?? "");
-    const emailClient = createEmailClient(config.email, request.observability.logger);
+    const property = clientFor(config).propertiesById.get(session.propertyId ?? "");
+    const emailClient = createEmailClient(config.email, request.observability.logger, clientFor(config));
     await emailClient.sendBookingConfirmed(
       { ...session, confirmedAt, status: "booking_confirmed" },
       property?.name ?? session.propertyId ?? "",

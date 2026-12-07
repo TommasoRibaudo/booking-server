@@ -1,8 +1,10 @@
+import { clientFor, defaultClient } from "./clients";
+import type { DepositBankInfo } from "./clients/types";
 import { BookingLanguage } from "./bookingSessions";
 import { createEmailClient } from "./email";
 import { ApiError } from "./http/errors";
 import { jsonResponse } from "./http/response";
-import { BookingProperty, BOOKING_PROPERTIES_BY_ID, listingUrlForLanguage } from "./propertyCatalog";
+import type { BookingProperty } from "./propertyCatalog";
 import { ApiResponse, BookingApiConfig, HeadersMap, RouteObservability } from "./types";
 
 export interface DepositHandoffQuery {
@@ -19,64 +21,12 @@ export interface DepositHandoffEventRequest {
   analyticsConsent: boolean;
 }
 
-const CONTACT_METHODS = [
-  {
-    type: "whatsapp",
-    label: "+506 8463 2276",
-    url: "https://wa.me/50684632276",
-  },
-  {
-    type: "email",
-    label: "reservas.kalawala@gmail.com",
-    url: "mailto:reservas.kalawala@gmail.com",
-  },
-];
+// Bank, SINPE and contact details are per client: see clients/<id>/index.ts.
+export type { BankAccount, DepositBankInfo } from "./clients/types";
 
-// ---------------------------------------------------------------------------
-// Bank transfer / SINPE payment details
-// ---------------------------------------------------------------------------
-
-export interface BankAccount {
-  accountHolder: string;
-  colonesIban: string;
-  dolaresIban: string;
-}
-
-export interface DepositBankInfo {
-  sinpePhone: string;
-  sinpeName: string;
-  bankAccount: BankAccount;
-}
-
-/** Properties managed under Xelion srl (Geco, Rana, Pappagallo, Tucano). */
-const XELION_BANK: BankAccount = {
-  accountHolder: "Xelion srl",
-  colonesIban: "CR61010200009629385364",
-  dolaresIban: "CR71010200009629385281",
-};
-
-/** Properties managed under AO DIMME (VillaMar, VillaCoral, Areka, Plumeria, Giulia, Lirio, Delfin). */
-const DIMME_BANK: BankAccount = {
-  accountHolder: "AO DIMME",
-  colonesIban: "CR84010200009660483247",
-  dolaresIban: "CR94010200009660483164",
-};
-
-const XELION_SLUGS = new Set(["Geco", "Rana", "Pappagallo", "Tucano"]);
-
-function bankAccountForProperty(property: BookingProperty | undefined): BankAccount {
-  if (property && XELION_SLUGS.has(property.slug)) {
-    return XELION_BANK;
-  }
-  return DIMME_BANK;
-}
-
+/** Kalawala's bank details for a property. Kept for existing callers and tests. */
 export function buildBankInfo(property: BookingProperty | undefined): DepositBankInfo {
-  return {
-    sinpePhone: "8772 7355",
-    sinpeName: "Luciano Ribaudo",
-    bankAccount: bankAccountForProperty(property),
-  };
+  return defaultClient.deposit.bankInfoFor(property);
 }
 
 export async function handleManualDepositHandoff(
@@ -86,8 +36,8 @@ export async function handleManualDepositHandoff(
   observability: RouteObservability
 ): Promise<ApiResponse> {
   const bookingContext = await buildBookingContext(query, config);
-  const property = query.propertyId ? BOOKING_PROPERTIES_BY_ID.get(query.propertyId) : undefined;
-  const bankInfo = buildBankInfo(property);
+  const property = query.propertyId ? clientFor(config).propertiesById.get(query.propertyId) : undefined;
+  const bankInfo = clientFor(config).deposit.bankInfoFor(property);
 
   observability.logger.info("manual_deposit_handoff_instructions_served", {
     language: query.language,
@@ -113,7 +63,7 @@ export async function handleManualDepositHandoff(
           "deposit.staffWillConfirm",
           "deposit.contactUs",
         ],
-        contactMethods: CONTACT_METHODS,
+        contactMethods: clientFor(config).deposit.contactMethods,
       },
       bankInfo,
       ...(bookingContext ? { bookingContext } : {}),
@@ -128,7 +78,7 @@ export async function handleManualDepositHandoffEvent(
   responseHeaders: HeadersMap,
   observability: RouteObservability
 ): Promise<ApiResponse> {
-  const contactMethod = CONTACT_METHODS.find((method) => method.type === event.contactMethod);
+  const contactMethod = clientFor(config).deposit.contactMethods.find((method) => method.type === event.contactMethod);
   if (!contactMethod) {
     throw new ApiError(400, "unsupported_contact_method", "Manual deposit contact method is not supported.", {
       fieldErrors: {
@@ -162,8 +112,8 @@ export async function handleManualDepositHandoffEvent(
       const guestEmail = session?.guest?.email;
       const guestFirstName = session?.guest?.firstName ?? "";
       if (guestEmail) {
-        const property = event.propertyId ? BOOKING_PROPERTIES_BY_ID.get(event.propertyId) : undefined;
-        const emailClient = createEmailClient(config.email, observability.logger);
+        const property = event.propertyId ? clientFor(config).propertiesById.get(event.propertyId) : undefined;
+        const emailClient = createEmailClient(config.email, observability.logger, clientFor(config));
         await emailClient.sendDepositHandoff(
           guestEmail,
           guestFirstName,
@@ -201,7 +151,7 @@ async function buildBookingContext(query: DepositHandoffQuery, config: BookingAp
     throw new ApiError(503, "database_unavailable", "Booking storage is not configured.", { retryable: true });
   }
   const session = query.quoteId ? await repository.getByQuoteId(query.quoteId) : undefined;
-  const property = query.propertyId ? BOOKING_PROPERTIES_BY_ID.get(query.propertyId) : undefined;
+  const property = query.propertyId ? clientFor(config).propertiesById.get(query.propertyId) : undefined;
 
   if (query.propertyId && !property) {
     throw new ApiError(404, "deposit_context_not_found", "Manual deposit context was not found.");
@@ -222,7 +172,7 @@ async function buildBookingContext(query: DepositHandoffQuery, config: BookingAp
           property: {
             propertyId: property.propertyId,
             slug: property.slug,
-            listingUrl: listingUrlForLanguage(property.slug, query.language),
+            listingUrl: clientFor(config).links.listingPath(property.slug, query.language),
             name: property.name,
           },
         }

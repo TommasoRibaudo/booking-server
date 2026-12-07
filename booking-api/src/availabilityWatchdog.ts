@@ -39,8 +39,9 @@
  *   sweep     ~135 reads once a day; zero writes on a healthy book.
  */
 
+import { clientFor } from "./clients";
+import type { ClientConfig } from "./clients/types";
 import { HoldRecord, HoldRepository, SmoobuHoldChannelId } from "./holds";
-import { BOOKING_PROPERTIES_BY_ID } from "./propertyCatalog";
 import { checkSmoobuHasStayBlocked, reassertChannelBlock } from "./availabilityGuard";
 import type { SmoobuClient } from "./smoobuClient";
 import { ObservabilityLogger } from "./types";
@@ -72,6 +73,8 @@ export interface AvailabilityWatchdogResult {
 }
 
 export interface AvailabilityWatchdogDependencies {
+  /** Whose holds and properties to check. Unset means Kalawala. */
+  client?: ClientConfig;
   holds: HoldRepository;
   smoobuClient: SmoobuClient;
   logger: ObservabilityLogger;
@@ -145,7 +148,7 @@ async function runReassertPass(
   }
 
   for (const hold of stays) {
-    const property = BOOKING_PROPERTIES_BY_ID.get(hold.propertyId);
+    const property = clientFor(deps).propertiesById.get(hold.propertyId);
     if (!property || !hold.smoobuReservationId) {
       continue;
     }
@@ -153,7 +156,7 @@ async function runReassertPass(
       smoobuClient,
       {
         smoobuReservationId: hold.smoobuReservationId,
-        notice: noticeFor(hold, property.name),
+        notice: noticeFor(clientFor(deps), hold, property.name),
         reason: "post_promotion_channel_resync",
       },
       logger
@@ -240,7 +243,7 @@ async function sweepOneStay(
 ): Promise<void> {
   const { smoobuClient, logger } = deps;
 
-  const property = BOOKING_PROPERTIES_BY_ID.get(hold.propertyId);
+  const property = clientFor(deps).propertiesById.get(hold.propertyId);
   if (!property) {
     // A hold pointing at a property the catalog no longer knows is itself a
     // problem: nothing can check or re-block it.
@@ -266,7 +269,7 @@ async function sweepOneStay(
     {
       hold,
       property,
-      notice: noticeFor(hold, property.name),
+      notice: noticeFor(clientFor(deps), hold, property.name),
       customerId: deps.customerId,
     },
     logger
@@ -334,6 +337,11 @@ function emptyResult(mode: WatchdogMode): AvailabilityWatchdogResult {
   };
 }
 
-function noticeFor(hold: HoldRecord, propertyName: string): string {
-  return `Kalawala website booking — ${propertyName} ${hold.arrivalDate} to ${hold.departureDate} (hold ${hold.id}).`;
+function noticeFor(client: ClientConfig, hold: HoldRecord, propertyName: string): string {
+  return client.smoobuNotices.watchdogHold({
+    propertyName,
+    arrivalDate: hold.arrivalDate,
+    departureDate: hold.departureDate,
+    holdId: hold.id,
+  });
 }

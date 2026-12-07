@@ -53,10 +53,11 @@
  * config.ts about Smoobu's "new booking" guest auto-messages before doing so.
  */
 
+import { clientFor } from "./clients";
 import { BookingSessionRecord } from "./bookingSessions";
 import { checkSmoobuHasStayBlocked, WEBSITE_CHANNEL_ID, BLOCKED_CHANNEL_ID } from "./availabilityGuard";
 import { HoldRecord, HoldRepository } from "./holds";
-import { BookingProperty, BOOKING_PROPERTIES_BY_ID } from "./propertyCatalog";
+import type { BookingProperty } from "./propertyCatalog";
 import { createSmoobuClient, SmoobuClient } from "./smoobuClient";
 import { BookingApiConfig, ObservabilityLogger, RouteObservability } from "./types";
 
@@ -128,7 +129,7 @@ export async function promoteSmoobuReservation(
     });
   }
 
-  const property = BOOKING_PROPERTIES_BY_ID.get(hold.propertyId);
+  const property = clientFor(config).propertiesById.get(hold.propertyId);
   if (!property) {
     logger.warn("smoobu_promotion_skipped_no_property", {
       bookingSessionId: session.id,

@@ -24,11 +24,12 @@
  * - Security events recorded for auth failures and successful accesses
  */
 
+import { clientFor } from "./clients";
+import type { ClientConfig } from "./clients/types";
 import { getHeader } from "./http/request";
 import { jsonResponse } from "./http/response";
 import { ApiError } from "./http/errors";
 import { extractPortalSessionToken, verifyPortalSessionToken } from "./portalSessions";
-import { BOOKING_PROPERTIES_BY_ID, listingUrlForLanguage } from "./propertyCatalog";
 import { createSmoobuClient } from "./smoobuClient";
 import { ApiResponse, BookingApiConfig, RouteRequest } from "./types";
 import { BookingSessionRecord, BookingSessionRepository } from "./bookingSessions";
@@ -61,7 +62,7 @@ export async function handlePortalReservation(
     bookingSessionId: session.id,
   });
 
-  return jsonResponse(200, buildReservationResponse(session, hold, payment), request.responseHeaders);
+  return jsonResponse(200, buildReservationResponse(session, hold, payment, clientFor(config)), request.responseHeaders);
 }
 
 // ── POST /api/portal/reservation/:reservationPublicId/help-request ────────────
@@ -101,9 +102,9 @@ export async function handlePortalHelpRequest(
   // Non-fatal: a mail failure must not report back to the guest as an error —
   // the request was still received and logged above.
   try {
-    const property = BOOKING_PROPERTIES_BY_ID.get(session.propertyId ?? "");
+    const property = clientFor(config).propertiesById.get(session.propertyId ?? "");
     const propertyName = property?.name ?? session.propertyId ?? "";
-    const emailClient = createEmailClient(config.email, request.observability.logger);
+    const emailClient = createEmailClient(config.email, request.observability.logger, clientFor(config));
     await emailClient.sendStaffHelpRequest(session, propertyName, { type: body.type, message: body.message });
   } catch (emailError) {
     request.observability.logger.error("portal_help_request_email_failed", {
@@ -169,9 +170,9 @@ export async function handlePortalCancellationRequest(
   // Non-fatal: a mail failure must not report back to the guest as an error —
   // the request was still received and logged above.
   try {
-    const property = BOOKING_PROPERTIES_BY_ID.get(session.propertyId ?? "");
+    const property = clientFor(config).propertiesById.get(session.propertyId ?? "");
     const propertyName = property?.name ?? session.propertyId ?? "";
-    const emailClient = createEmailClient(config.email, request.observability.logger);
+    const emailClient = createEmailClient(config.email, request.observability.logger, clientFor(config));
     await emailClient.sendStaffCancellationRequest(session, propertyName, {
       reason: body.reason,
       message: body.message,
@@ -225,7 +226,7 @@ export async function handlePortalCancelBooking(
   const payment = await payments.getByBookingSessionId(session.id);
   const strings = portalStrings[session.language];
 
-  const eligibility = evaluateCancellationEligibility({ session });
+  const eligibility = evaluateCancellationEligibility({ session, policy: clientFor(config).cancellation });
   if (!eligibility.allowed) {
     // A repeat submit is success, not an error — return the terminal state.
     if (eligibility.reason === "already_cancelled") {
@@ -234,7 +235,7 @@ export async function handlePortalCancelBooking(
         {
           status: "cancelled",
           message: strings.bookingCancelled,
-          ...buildReservationResponse(session, hold, payment),
+          ...buildReservationResponse(session, hold, payment, clientFor(config)),
           refund: buildRefundSummary(payment),
         },
         request.responseHeaders
@@ -340,9 +341,9 @@ export async function handlePortalCancelBooking(
   // 3. Notifications last, and non-fatal — the booking is already cancelled and
   // a mail failure must not report that back to the guest as an error.
   try {
-    const property = BOOKING_PROPERTIES_BY_ID.get(session.propertyId ?? "");
+    const property = clientFor(config).propertiesById.get(session.propertyId ?? "");
     const propertyName = property?.name ?? session.propertyId ?? "";
-    const emailClient = createEmailClient(config.email, request.observability.logger);
+    const emailClient = createEmailClient(config.email, request.observability.logger, clientFor(config));
     const emailOptions = {
       ...(payment?.paypalCaptureId ? { paypalCaptureId: payment.paypalCaptureId } : {}),
       refundExpected,
@@ -364,7 +365,7 @@ export async function handlePortalCancelBooking(
     {
       status: "cancelled",
       message: strings.bookingCancelled,
-      ...buildReservationResponse(cancelledSession, updatedHold, flaggedPayment),
+      ...buildReservationResponse(cancelledSession, updatedHold, flaggedPayment, clientFor(config)),
       refund: buildRefundSummary(flaggedPayment),
     },
     request.responseHeaders
@@ -426,7 +427,7 @@ export async function handlePortalGuestUpdate(
     );
   }
 
-  const property = session.propertyId ? BOOKING_PROPERTIES_BY_ID.get(session.propertyId) : undefined;
+  const property = session.propertyId ? clientFor(config).propertiesById.get(session.propertyId) : undefined;
   if (property && body.guests > property.guestCapacity) {
     throw new ApiError(400, "guest_count_exceeds_capacity", `This property allows a maximum of ${property.guestCapacity} guests.`, {
       fieldErrors: { guests: ["exceeds_capacity"] },
@@ -492,7 +493,7 @@ export async function handlePortalGuestUpdate(
     {
       status: "updated",
       message: strings.guestCountUpdated,
-      ...buildReservationResponse(updatedSession, updatedHold, payment),
+      ...buildReservationResponse(updatedSession, updatedHold, payment, clientFor(config)),
     },
     request.responseHeaders
   );
@@ -570,10 +571,11 @@ async function requireAuthenticatedSession(
 function buildReservationResponse(
   session: BookingSessionRecord,
   hold: HoldRecord | undefined,
-  payment: PaymentRecord | undefined
+  payment: PaymentRecord | undefined,
+  client: ClientConfig
 ) {
-  const property = session.propertyId ? BOOKING_PROPERTIES_BY_ID.get(session.propertyId) : undefined;
-  const eligibility = evaluateCancellationEligibility({ session });
+  const property = session.propertyId ? client.propertiesById.get(session.propertyId) : undefined;
+  const eligibility = evaluateCancellationEligibility({ session, policy: client.cancellation });
 
   return {
     reservation: {
@@ -593,7 +595,7 @@ function buildReservationResponse(
         deadline: eligibility.deadline,
         ...(eligibility.allowed ? {} : { reasonCode: eligibility.reason }),
       },
-      availableActions: availablePortalActions(session),
+      availableActions: availablePortalActions(session, undefined, client.cancellation),
       ...(session.cancelledAt ? { cancelledAt: session.cancelledAt } : {}),
       ...(session.cancellationReason ? { cancellationReason: session.cancellationReason } : {}),
       ...(property
@@ -602,7 +604,7 @@ function buildReservationResponse(
               propertyId: property.propertyId,
               slug: property.slug,
               name: property.name,
-              listingUrl: listingUrlForLanguage(property.slug, session.language),
+              listingUrl: client.links.listingPath(property.slug, session.language),
               guestCapacity: property.guestCapacity,
               thumbnailUrl: property.thumbnailUrl,
               amenities: property.amenities,

@@ -103,6 +103,27 @@ Kalawala's settings keep reading the same env vars, so Terraform for Kalawala is
 
 Phase 3 (Jaco's real settings, secrets, properties and SES) comes after this, behind `active: false` until it's tested.
 
+### PR 2 status
+Moved into `src/clients/kalawala/`:
+- properties
+- email copy and brand
+- staff page brand
+- PayPal brand and description
+- Smoobu notices
+- bank, SINPE and contact details
+- book and listing paths
+- cancellation rules
+
+Handlers and jobs read these through `clientFor(config)`, so a config with no `client` means Kalawala.
+
+Kalawala-specific values left in place on purpose:
+| Value | Moves in |
+|---|---|
+| `KWL-` reservation prefix | PR 3/4, once a booking row knows its client |
+| `KWL-portal` / `KWL-signed` token header and key label | PR 5. Per-client keys; Kalawala's stay as they are so live links keep working |
+| SES sender default in `config.ts` | PR 5 (per-client email config) |
+| `X-Kalawala-Device-Id` header, `Kalawala/BookingApi` metric namespace | Not moving. These are technical names; other clients send `X-Device-Id` and get a client metric dimension in PR 6 |
+
 ## Isolation tests (they must pass before PR 4 and later go to prod)
 With two clients A and B, each with a property and a booking:
 - Through A's routes, nothing of B's can be searched, calendared, held, paid, captured, deposited, receipt-uploaded, logged into, read, cancelled or guest-updated. Even B's ids give 404.

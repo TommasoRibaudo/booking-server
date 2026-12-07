@@ -1,3 +1,4 @@
+import { clientFor } from "./clients";
 import { createHash, timingSafeEqual } from "crypto";
 import { HoldRecord, HoldRepository } from "./holds";
 import { ApiError } from "./http/errors";
@@ -5,7 +6,6 @@ import { getHeader } from "./http/request";
 import { jsonResponse } from "./http/response";
 import { invalidateCalendarRatesCacheFromWebhook } from "./calendar";
 import { getWebhookEventRepository } from "./paypalWebhooks";
-import { BOOKING_PROPERTIES_BY_SMOOBU_ID } from "./propertyCatalog";
 import { ApiResponse, BookingApiConfig, JsonBody, RouteRequest } from "./types";
 
 // ─── Smoobu webhook payload shapes ───────────────────────────────────────────
@@ -228,7 +228,7 @@ async function handleNewReservation(
   // Log for audit — external reservations created outside our engine
   // affect availability for our holds. Invalidate cache for the property.
   if (apartmentId != null) {
-    const property = BOOKING_PROPERTIES_BY_SMOOBU_ID.get(apartmentId);
+    const property = clientFor(config).propertiesBySmoobuId.get(apartmentId);
     if (property) {
       // Invalidate all cached months for this apartment so the next availability
       // check reflects the new external booking immediately.
