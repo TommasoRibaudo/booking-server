@@ -1,0 +1,4315 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`Kalawala golden: catalog and settings booking page paths and fallback bank info 1`] = `
+{
+  "bankInfoForUnknownProperty": {
+    "bankAccount": {
+      "accountHolder": "AO DIMME",
+      "colonesIban": "CR84010200009660483247",
+      "dolaresIban": "CR94010200009660483164",
+    },
+    "sinpeName": "Luciano Ribaudo",
+    "sinpePhone": "8772 7355",
+  },
+  "bookPaths": {
+    "de": "/en/book",
+    "en": "/en/book",
+    "es": "/es/book",
+    "fr": "/en/book",
+    "he": "/en/book",
+    "hi": "/en/book",
+    "it": "/en/book",
+    "nl": "/en/book",
+    "pt": "/en/book",
+  },
+}
+`;
+
+exports[`Kalawala golden: catalog and settings cancellation policy constants 1`] = `
+{
+  "CANCELLATION_CUTOFF_HOURS": 24,
+  "CHECK_IN_HOUR_COSTA_RICA": 15,
+  "COSTA_RICA_UTC_OFFSET_HOURS": 6,
+  "deadlineFor20990801": "2099-07-31T21:00:00.000Z",
+}
+`;
+
+exports[`Kalawala golden: catalog and settings config defaults with an empty environment 1`] = `
+{
+  "abuseProtection": {
+    "captchaChallengesEnabled": true,
+    "captchaVerifier": {
+      "provider": "recaptcha",
+    },
+    "enabled": true,
+    "maxTrackedBuckets": 10000,
+  },
+  "allowedOrigins": [],
+  "bookingPageBaseUrl": "",
+  "deposit": {
+    "confirmTokenTtlHours": 168,
+    "holdTtlHours": 36,
+    "staffConfirmBaseUrl": "",
+  },
+  "email": {
+    "disabled": false,
+    "fromAddress": "reservations@kalawala.com",
+    "region": "us-east-1",
+  },
+  "hold": {
+    "defaultTtlMinutes": 60,
+    "idempotencyTtlMinutes": 1440,
+    "staleIdempotencyLockSeconds": 120,
+  },
+  "maxBodyBytes": 65536,
+  "observability": {
+    "environment": "test",
+    "logLevel": "info",
+    "metricsEnabled": true,
+    "serviceName": "booking-api",
+  },
+  "paypal": {
+    "baseUrl": "https://api-m.sandbox.paypal.com",
+    "orderCancelUrl": "",
+    "orderReturnUrl": "",
+    "timeoutMs": 10000,
+  },
+  "serverConversions": {
+    "debug": false,
+  },
+  "smoobu": {
+    "baseBackoffMs": 250,
+    "baseUrl": "https://login.smoobu.com",
+    "holdChannelId": 11,
+    "maxBackoffMs": 2000,
+    "maxRateLimitDelayMs": 60000,
+    "maxRetries": 3,
+    "timeoutMs": 8000,
+  },
+}
+`;
+
+exports[`Kalawala golden: catalog and settings per-property derived values 1`] = `
+[
+  {
+    "bankInfo": {
+      "bankAccount": {
+        "accountHolder": "Xelion srl",
+        "colonesIban": "CR61010200009629385364",
+        "dolaresIban": "CR71010200009629385281",
+      },
+      "sinpeName": "Luciano Ribaudo",
+      "sinpePhone": "8772 7355",
+    },
+    "listingUrls": {
+      "de": "/de/Geco",
+      "en": "/Geco",
+      "es": "/es/Geco",
+      "fr": "/fr/Geco",
+      "he": "/he/Geco",
+      "hi": "/hi/Geco",
+      "it": "/it/Geco",
+      "nl": "/nl/Geco",
+      "pt": "/pt/Geco",
+    },
+    "petFriendly": true,
+    "slug": "Geco",
+  },
+  {
+    "bankInfo": {
+      "bankAccount": {
+        "accountHolder": "Xelion srl",
+        "colonesIban": "CR61010200009629385364",
+        "dolaresIban": "CR71010200009629385281",
+      },
+      "sinpeName": "Luciano Ribaudo",
+      "sinpePhone": "8772 7355",
+    },
+    "listingUrls": {
+      "de": "/de/Rana",
+      "en": "/Rana",
+      "es": "/es/Rana",
+      "fr": "/fr/Rana",
+      "he": "/he/Rana",
+      "hi": "/hi/Rana",
+      "it": "/it/Rana",
+      "nl": "/nl/Rana",
+      "pt": "/pt/Rana",
+    },
+    "petFriendly": true,
+    "slug": "Rana",
+  },
+  {
+    "bankInfo": {
+      "bankAccount": {
+        "accountHolder": "Xelion srl",
+        "colonesIban": "CR61010200009629385364",
+        "dolaresIban": "CR71010200009629385281",
+      },
+      "sinpeName": "Luciano Ribaudo",
+      "sinpePhone": "8772 7355",
+    },
+    "listingUrls": {
+      "de": "/de/Tucano",
+      "en": "/Tucano",
+      "es": "/es/Tucano",
+      "fr": "/fr/Tucano",
+      "he": "/he/Tucano",
+      "hi": "/hi/Tucano",
+      "it": "/it/Tucano",
+      "nl": "/nl/Tucano",
+      "pt": "/pt/Tucano",
+    },
+    "petFriendly": true,
+    "slug": "Tucano",
+  },
+  {
+    "bankInfo": {
+      "bankAccount": {
+        "accountHolder": "Xelion srl",
+        "colonesIban": "CR61010200009629385364",
+        "dolaresIban": "CR71010200009629385281",
+      },
+      "sinpeName": "Luciano Ribaudo",
+      "sinpePhone": "8772 7355",
+    },
+    "listingUrls": {
+      "de": "/de/Pappagallo",
+      "en": "/Pappagallo",
+      "es": "/es/Pappagallo",
+      "fr": "/fr/Pappagallo",
+      "he": "/he/Pappagallo",
+      "hi": "/hi/Pappagallo",
+      "it": "/it/Pappagallo",
+      "nl": "/nl/Pappagallo",
+      "pt": "/pt/Pappagallo",
+    },
+    "petFriendly": true,
+    "slug": "Pappagallo",
+  },
+  {
+    "bankInfo": {
+      "bankAccount": {
+        "accountHolder": "AO DIMME",
+        "colonesIban": "CR84010200009660483247",
+        "dolaresIban": "CR94010200009660483164",
+      },
+      "sinpeName": "Luciano Ribaudo",
+      "sinpePhone": "8772 7355",
+    },
+    "listingUrls": {
+      "de": "/de/VillaMar",
+      "en": "/VillaMar",
+      "es": "/es/VillaMar",
+      "fr": "/fr/VillaMar",
+      "he": "/he/VillaMar",
+      "hi": "/hi/VillaMar",
+      "it": "/it/VillaMar",
+      "nl": "/nl/VillaMar",
+      "pt": "/pt/VillaMar",
+    },
+    "petFriendly": false,
+    "slug": "VillaMar",
+  },
+  {
+    "bankInfo": {
+      "bankAccount": {
+        "accountHolder": "AO DIMME",
+        "colonesIban": "CR84010200009660483247",
+        "dolaresIban": "CR94010200009660483164",
+      },
+      "sinpeName": "Luciano Ribaudo",
+      "sinpePhone": "8772 7355",
+    },
+    "listingUrls": {
+      "de": "/de/VillaCoral",
+      "en": "/VillaCoral",
+      "es": "/es/VillaCoral",
+      "fr": "/fr/VillaCoral",
+      "he": "/he/VillaCoral",
+      "hi": "/hi/VillaCoral",
+      "it": "/it/VillaCoral",
+      "nl": "/nl/VillaCoral",
+      "pt": "/pt/VillaCoral",
+    },
+    "petFriendly": false,
+    "slug": "VillaCoral",
+  },
+  {
+    "bankInfo": {
+      "bankAccount": {
+        "accountHolder": "AO DIMME",
+        "colonesIban": "CR84010200009660483247",
+        "dolaresIban": "CR94010200009660483164",
+      },
+      "sinpeName": "Luciano Ribaudo",
+      "sinpePhone": "8772 7355",
+    },
+    "listingUrls": {
+      "de": "/de/Areka",
+      "en": "/Areka",
+      "es": "/es/Areka",
+      "fr": "/fr/Areka",
+      "he": "/he/Areka",
+      "hi": "/hi/Areka",
+      "it": "/it/Areka",
+      "nl": "/nl/Areka",
+      "pt": "/pt/Areka",
+    },
+    "petFriendly": false,
+    "slug": "Areka",
+  },
+  {
+    "bankInfo": {
+      "bankAccount": {
+        "accountHolder": "AO DIMME",
+        "colonesIban": "CR84010200009660483247",
+        "dolaresIban": "CR94010200009660483164",
+      },
+      "sinpeName": "Luciano Ribaudo",
+      "sinpePhone": "8772 7355",
+    },
+    "listingUrls": {
+      "de": "/de/Plumeria",
+      "en": "/Plumeria",
+      "es": "/es/Plumeria",
+      "fr": "/fr/Plumeria",
+      "he": "/he/Plumeria",
+      "hi": "/hi/Plumeria",
+      "it": "/it/Plumeria",
+      "nl": "/nl/Plumeria",
+      "pt": "/pt/Plumeria",
+    },
+    "petFriendly": false,
+    "slug": "Plumeria",
+  },
+  {
+    "bankInfo": {
+      "bankAccount": {
+        "accountHolder": "AO DIMME",
+        "colonesIban": "CR84010200009660483247",
+        "dolaresIban": "CR94010200009660483164",
+      },
+      "sinpeName": "Luciano Ribaudo",
+      "sinpePhone": "8772 7355",
+    },
+    "listingUrls": {
+      "de": "/de/Giulia",
+      "en": "/Giulia",
+      "es": "/es/Giulia",
+      "fr": "/fr/Giulia",
+      "he": "/he/Giulia",
+      "hi": "/hi/Giulia",
+      "it": "/it/Giulia",
+      "nl": "/nl/Giulia",
+      "pt": "/pt/Giulia",
+    },
+    "petFriendly": false,
+    "slug": "Giulia",
+  },
+  {
+    "bankInfo": {
+      "bankAccount": {
+        "accountHolder": "AO DIMME",
+        "colonesIban": "CR84010200009660483247",
+        "dolaresIban": "CR94010200009660483164",
+      },
+      "sinpeName": "Luciano Ribaudo",
+      "sinpePhone": "8772 7355",
+    },
+    "listingUrls": {
+      "de": "/de/Delfin",
+      "en": "/Delfin",
+      "es": "/es/Delfin",
+      "fr": "/fr/Delfin",
+      "he": "/he/Delfin",
+      "hi": "/hi/Delfin",
+      "it": "/it/Delfin",
+      "nl": "/nl/Delfin",
+      "pt": "/pt/Delfin",
+    },
+    "petFriendly": false,
+    "slug": "Delfin",
+  },
+  {
+    "bankInfo": {
+      "bankAccount": {
+        "accountHolder": "AO DIMME",
+        "colonesIban": "CR84010200009660483247",
+        "dolaresIban": "CR94010200009660483164",
+      },
+      "sinpeName": "Luciano Ribaudo",
+      "sinpePhone": "8772 7355",
+    },
+    "listingUrls": {
+      "de": "/de/Lirio",
+      "en": "/Lirio",
+      "es": "/es/Lirio",
+      "fr": "/fr/Lirio",
+      "he": "/he/Lirio",
+      "hi": "/hi/Lirio",
+      "it": "/it/Lirio",
+      "nl": "/nl/Lirio",
+      "pt": "/pt/Lirio",
+    },
+    "petFriendly": false,
+    "slug": "Lirio",
+  },
+]
+`;
+
+exports[`Kalawala golden: catalog and settings properties 1`] = `
+[
+  {
+    "amenities": [
+      {
+        "code": "bath",
+        "label": "Private equipped bathroom",
+      },
+      {
+        "code": "kitchen",
+        "label": "Private equipped kitchen",
+      },
+      {
+        "code": "ac",
+        "label": "A/C",
+      },
+      {
+        "code": "parking",
+        "label": "Private fenced parking",
+      },
+      {
+        "code": "wifi",
+        "label": "100Mbps WiFi",
+      },
+      {
+        "code": "pet",
+        "label": "Pet friendly",
+      },
+    ],
+    "guestCapacity": 5,
+    "name": "Casa Geco",
+    "propertyId": "b8a1f2e7-86d3-4c30-8f6a-8046a5f9a111",
+    "slug": "Geco",
+    "smoobuApartmentId": 301061,
+    "thumbnailUrl": "https://drive.google.com/thumbnail?id=1tYQxiwEXhxhv2r0_mJQhXVAHOMrE0y_2&sz=w1000",
+  },
+  {
+    "amenities": [
+      {
+        "code": "bath",
+        "label": "Private equipped bathroom",
+      },
+      {
+        "code": "kitchen",
+        "label": "Private equipped kitchen",
+      },
+      {
+        "code": "ac",
+        "label": "A/C",
+      },
+      {
+        "code": "parking",
+        "label": "Private fenced parking",
+      },
+      {
+        "code": "wifi",
+        "label": "100Mbps WiFi",
+      },
+      {
+        "code": "pet",
+        "label": "Pet friendly",
+      },
+    ],
+    "guestCapacity": 5,
+    "name": "Casa Rana",
+    "propertyId": "d06f7d50-cbbe-4ec6-954c-3e0f9ac2f2e7",
+    "slug": "Rana",
+    "smoobuApartmentId": 301064,
+    "thumbnailUrl": "https://drive.google.com/thumbnail?id=1UiGI8gFf6UR5kn8Eo30u457NX8NkP95X&sz=w1000",
+  },
+  {
+    "amenities": [
+      {
+        "code": "bath",
+        "label": "Private equipped bathroom",
+      },
+      {
+        "code": "kitchen",
+        "label": "Private equipped kitchen",
+      },
+      {
+        "code": "ac",
+        "label": "A/C",
+      },
+      {
+        "code": "wifi",
+        "label": "100Mbps WiFi",
+      },
+      {
+        "code": "parking",
+        "label": "Private unfenced parking",
+      },
+      {
+        "code": "pet",
+        "label": "Pet friendly",
+      },
+    ],
+    "guestCapacity": 5,
+    "name": "Casa Tucano",
+    "propertyId": "64dff2f1-f1cc-4b68-883e-ea3f43efc5a1",
+    "slug": "Tucano",
+    "smoobuApartmentId": 301055,
+    "thumbnailUrl": "https://drive.google.com/thumbnail?id=10qvLOMLs4_JsBIF99igVeh4baDR7EB-Q&sz=w1000",
+  },
+  {
+    "amenities": [
+      {
+        "code": "bath",
+        "label": "Private equipped bathroom",
+      },
+      {
+        "code": "kitchen",
+        "label": "Private equipped kitchen",
+      },
+      {
+        "code": "ac",
+        "label": "A/C",
+      },
+      {
+        "code": "wifi",
+        "label": "100Mbps WiFi",
+      },
+      {
+        "code": "parking",
+        "label": "Private unfenced parking",
+      },
+      {
+        "code": "pet",
+        "label": "Pet friendly",
+      },
+    ],
+    "guestCapacity": 5,
+    "name": "Casa Pappagallo",
+    "propertyId": "a75f112f-5aa4-46a7-9f64-1a3b5f30b54c",
+    "slug": "Pappagallo",
+    "smoobuApartmentId": 301058,
+    "thumbnailUrl": "https://drive.google.com/thumbnail?id=1owhxss4VVXLLJAQP1ByDyBMH_NwQsIuY&sz=w1000",
+  },
+  {
+    "amenities": [
+      {
+        "code": "pool",
+        "label": "Private pool",
+      },
+      {
+        "code": "bath",
+        "label": "Private equipped bathroom",
+      },
+      {
+        "code": "kitchen",
+        "label": "Private equipped kitchen",
+      },
+      {
+        "code": "ac",
+        "label": "A/C",
+      },
+      {
+        "code": "parking",
+        "label": "Private unfenced parking",
+      },
+      {
+        "code": "wifi",
+        "label": "100Mbps WiFi",
+      },
+    ],
+    "guestCapacity": 2,
+    "name": "Villa Mar",
+    "propertyId": "8d7d5ed0-67a6-44fd-9d57-cb65b104e907",
+    "slug": "VillaMar",
+    "smoobuApartmentId": 1829402,
+    "thumbnailUrl": "https://drive.google.com/thumbnail?id=1cl5zzeKajmxVv5_q9cH0cvYQkCRl6kCn&sz=w1000",
+  },
+  {
+    "amenities": [
+      {
+        "code": "pool",
+        "label": "Private pool",
+      },
+      {
+        "code": "bath",
+        "label": "Private equipped bathroom",
+      },
+      {
+        "code": "kitchen",
+        "label": "Private equipped kitchen",
+      },
+      {
+        "code": "ac",
+        "label": "A/C",
+      },
+      {
+        "code": "parking",
+        "label": "Private unfenced parking",
+      },
+      {
+        "code": "wifi",
+        "label": "100Mbps WiFi",
+      },
+    ],
+    "guestCapacity": 2,
+    "name": "Villa Coral",
+    "propertyId": "ec4b9d58-2cf8-4669-88b5-23b9d15c32f6",
+    "slug": "VillaCoral",
+    "smoobuApartmentId": 1819085,
+    "thumbnailUrl": "https://drive.google.com/thumbnail?id=1frKDGGLk1nJQQaxoxng6TgmUVzxTx08A&sz=w1000",
+  },
+  {
+    "amenities": [
+      {
+        "code": "bath",
+        "label": "Private equipped bathroom",
+      },
+      {
+        "code": "kitchen",
+        "label": "Private equipped kitchen",
+      },
+      {
+        "code": "ac",
+        "label": "A/C",
+      },
+      {
+        "code": "wifi",
+        "label": "WiFi",
+      },
+      {
+        "code": "parking",
+        "label": "Private unfenced parking",
+      },
+    ],
+    "guestCapacity": 2,
+    "name": "Casa Areka",
+    "propertyId": "3548c2c7-f7b2-4d5f-8e6f-e01f717f4557",
+    "slug": "Areka",
+    "smoobuApartmentId": 1516846,
+    "thumbnailUrl": "https://drive.google.com/thumbnail?id=1iHyOve78WkDNdTcQcUtKkiM8rXx2iRey&sz=w1000",
+  },
+  {
+    "amenities": [
+      {
+        "code": "bath",
+        "label": "Private equipped bathroom",
+      },
+      {
+        "code": "kitchen",
+        "label": "Private equipped kitchen",
+      },
+      {
+        "code": "ac",
+        "label": "A/C",
+      },
+      {
+        "code": "wifi",
+        "label": "WiFi",
+      },
+      {
+        "code": "parking",
+        "label": "Private unfenced parking",
+      },
+    ],
+    "guestCapacity": 2,
+    "name": "Casa Plumeria",
+    "propertyId": "cba02c24-e7e4-4898-a7d8-c7ae2277a8b1",
+    "slug": "Plumeria",
+    "smoobuApartmentId": 1516849,
+    "thumbnailUrl": "https://drive.google.com/thumbnail?id=1b2x2aVIjqlSws4KePOS_NVb4NItGsra1&sz=w1000",
+  },
+  {
+    "amenities": [
+      {
+        "code": "bath",
+        "label": "Private equipped bathroom",
+      },
+      {
+        "code": "kitchen",
+        "label": "Private equipped kitchen",
+      },
+      {
+        "code": "ac",
+        "label": "2 A/C",
+      },
+      {
+        "code": "wifi",
+        "label": "WiFi",
+      },
+      {
+        "code": "parking",
+        "label": "Private unfenced parking",
+      },
+    ],
+    "guestCapacity": 4,
+    "name": "Casa Giulia",
+    "propertyId": "c4ff5d9f-ef6d-43f8-8edc-41b0037215de",
+    "slug": "Giulia",
+    "smoobuApartmentId": 1597723,
+    "thumbnailUrl": "https://drive.google.com/thumbnail?id=1e0esqkSBKBdT-F2kLg5PsyF46zEWtWQ8&sz=w1000",
+  },
+  {
+    "amenities": [
+      {
+        "code": "bath",
+        "label": "2 bathrooms",
+      },
+      {
+        "code": "kitchen",
+        "label": "Private equipped kitchen",
+      },
+      {
+        "code": "ac",
+        "label": "A/C",
+      },
+      {
+        "code": "wifi",
+        "label": "100Mbps WiFi",
+      },
+      {
+        "code": "parking",
+        "label": "Private fenced parking",
+      },
+    ],
+    "guestCapacity": 6,
+    "name": "Casa Delfines",
+    "propertyId": "bc2470e7-3f18-43e3-91eb-ac3bf3c82ca4",
+    "slug": "Delfin",
+    "smoobuApartmentId": 2946826,
+    "thumbnailUrl": "https://drive.google.com/thumbnail?id=1ui0cNzHTb2WM-k59OkwnJXw77m0P7PPW&sz=w1000",
+  },
+  {
+    "amenities": [
+      {
+        "code": "bath",
+        "label": "Private equipped bathroom",
+      },
+      {
+        "code": "kitchen",
+        "label": "Private equipped kitchenette",
+      },
+      {
+        "code": "ac",
+        "label": "A/C",
+      },
+      {
+        "code": "wifi",
+        "label": "WiFi",
+      },
+      {
+        "code": "parking",
+        "label": "Private unfenced parking",
+      },
+    ],
+    "guestCapacity": 2,
+    "name": "Casa Lirio",
+    "propertyId": "d82e8c11-7b76-4061-bddf-df6256ac6b07",
+    "slug": "Lirio",
+    "smoobuApartmentId": 3591242,
+    "thumbnailUrl": "https://drive.google.com/thumbnail?id=1a3HkaDeqSTwUOXsIBjwj84KrYqP6jPSL&sz=w1000",
+  },
+]
+`;
+
+exports[`Kalawala golden: emails bookingConfirmed: every language, byte for byte 1`] = `
+{
+  "de": {
+    "html": "455bb5210ea6fa6598596bce7ecb1a8171720e367f56bca01ef12aca164b9e9b",
+    "subject": "Buchung bestätigt: KWL-GOLDEN01",
+    "text": "b955c04b4ce602af17156ab01e183b015024241a9bcbaca0133ee2d0c393bec8",
+  },
+  "en": {
+    "html": "b26beb4f4d751d8b6ceda8baf63d7799bc7f776afb5e779e6a2cb8aba580d8e1",
+    "subject": "Booking confirmed: KWL-GOLDEN01",
+    "text": "5ff348d793b3b7f201269609f3875219ee8016407ab74d06a367142ae2a5d64c",
+  },
+  "es": {
+    "html": "b7d9aaafffc214b53e97a0bbe03652e020eb76f3f11fb59332700d87617e4851",
+    "subject": "Reserva confirmada: KWL-GOLDEN01",
+    "text": "8f416ba8fa6fbaddad6ff3f8821bd02ad7f173b31b653df2f04287e3c7963e34",
+  },
+  "fr": {
+    "html": "37d70e026f703d3d160abb3bee510bb5cf41d40bc0eedc13d0995af3080058b3",
+    "subject": "Réservation confirmée : KWL-GOLDEN01",
+    "text": "4e83728511faf1d48e5fa8e6eb5c852f44dccecb35b200243d55afd0087c7542",
+  },
+  "he": {
+    "html": "6196f4b05022cb27cc9e44ca2c7c7d1eed819605a694d03f196a855bec4df6a2",
+    "subject": "ההזמנה אושרה: KWL-GOLDEN01",
+    "text": "30f8d938693480447ea8eb9786feb9ce8e852b37af27a376b3c6aa619e87664a",
+  },
+  "hi": {
+    "html": "8c1be148db79465d5db256baeff4d4bc3a2f3ac960a1374a46fc15318c31dd81",
+    "subject": "बुकिंग की पुष्टि हुई: KWL-GOLDEN01",
+    "text": "7692752f8d13611273a2143af761fda03bbd3cb8a901130510e35aa98dff07b0",
+  },
+  "it": {
+    "html": "9c89f186f92ab13998132eaef07f72f1f5bae0910a250f435cbf3f729707a19f",
+    "subject": "Prenotazione confermata: KWL-GOLDEN01",
+    "text": "737ab5f6aee99f4fc83fe38ca7760d3a9ce1feb890c36465b3965a7bce68d70e",
+  },
+  "nl": {
+    "html": "0dea648f7d16f69c810fe77c59be11f76e1b3673db435e9fa5c61959ccf3069d",
+    "subject": "Boeking bevestigd: KWL-GOLDEN01",
+    "text": "0a94655d5fe78c0ad469e844ab3925faa4bfb09fa66c8c56855430d68ae66b39",
+  },
+  "pt": {
+    "html": "a3315c6d6551e659fb742467b5050ddf03911356457a4a9127d01473000baeae",
+    "subject": "Reserva confirmada: KWL-GOLDEN01",
+    "text": "fbf38e6634eda5adcadbb57b8fe014a13a137ec48ceee4157f86ae4e37d94c4f",
+  },
+}
+`;
+
+exports[`Kalawala golden: emails bookingConfirmed: full English and Spanish output 1`] = `
+{
+  "en": {
+    "html": "<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f5f5f5;font-family:'Urbanist',Arial,sans-serif">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f5f5f5;padding:32px 0">
+<tr><td align="center">
+<table width="600" cellpadding="0" cellspacing="0" dir="ltr" style="background:#ffffff;border-radius:8px;overflow:hidden;max-width:600px;width:100%">
+  <tr><td style="background:#0B3028;padding:24px 32px">
+    <span style="color:#ffffff;font-size:22px;font-weight:700;letter-spacing:1px">Kalawala</span>
+  </td></tr>
+  <tr><td style="padding:32px;color:#171717;font-size:15px;line-height:1.6;text-align:left">
+    <p>Hi Ana <Guest>,</p>
+<p>Your booking is confirmed. We look forward to welcoming you to Puerto Viejo!</p>
+<table dir="ltr" style="border-collapse:collapse;margin:16px 0"><tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Reservation ID</td><td style="padding:4px 0;color:#171717;font-weight:600">KWL-GOLDEN01</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Property</td><td style="padding:4px 0;color:#171717;font-weight:600">Geco</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Arrival</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-01</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Departure</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-05</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Guests</td><td style="padding:4px 0;color:#171717;font-weight:600">2</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Total</td><td style="padding:4px 0;color:#171717;font-weight:600">USD 510.00</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">PayPal Capture</td><td style="padding:4px 0;color:#171717;font-weight:600">GOLDEN-CAP-001</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Confirmed at</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-07-01</td></tr></table>
+<p style="color:#294F44;font-weight:600">You can view your reservation with your reservation ID and the password you set at checkout.</p>
+<p style="color:#888;font-size:13px">If you have any questions, please contact us at reservas.kalawala@gmail.com or via WhatsApp.</p>
+  </td></tr>
+  <tr><td style="background:#f0f0f0;padding:16px 32px;color:#888;font-size:12px;text-align:center">
+    Kalawala Vacation Rentals · Puerto Viejo, Costa Rica
+  </td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>",
+    "subject": "Booking confirmed: KWL-GOLDEN01",
+    "text": "Hi Ana <Guest>,
+
+Your booking is confirmed. We look forward to welcoming you to Puerto Viejo!
+
+Reservation ID: KWL-GOLDEN01
+Property: Geco
+Arrival: 2099-08-01
+Departure: 2099-08-05
+Guests: 2
+Total: USD 510.00
+PayPal Capture: GOLDEN-CAP-001
+Confirmed at: 2099-07-01
+
+You can view your reservation with your reservation ID and the password you set at checkout.
+
+If you have any questions, please contact us at reservas.kalawala@gmail.com or via WhatsApp.
+
+Kalawala Vacation Rentals · Puerto Viejo, Costa Rica",
+  },
+  "es": {
+    "html": "<!DOCTYPE html>
+<html lang="es" dir="ltr">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f5f5f5;font-family:'Urbanist',Arial,sans-serif">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f5f5f5;padding:32px 0">
+<tr><td align="center">
+<table width="600" cellpadding="0" cellspacing="0" dir="ltr" style="background:#ffffff;border-radius:8px;overflow:hidden;max-width:600px;width:100%">
+  <tr><td style="background:#0B3028;padding:24px 32px">
+    <span style="color:#ffffff;font-size:22px;font-weight:700;letter-spacing:1px">Kalawala</span>
+  </td></tr>
+  <tr><td style="padding:32px;color:#171717;font-size:15px;line-height:1.6;text-align:left">
+    <p>Hola Ana <Guest>,</p>
+<p>¡Tu reserva está confirmada! Esperamos darte la bienvenida en Puerto Viejo.</p>
+<table dir="ltr" style="border-collapse:collapse;margin:16px 0"><tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">ID de reserva</td><td style="padding:4px 0;color:#171717;font-weight:600">KWL-GOLDEN01</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Propiedad</td><td style="padding:4px 0;color:#171717;font-weight:600">Geco</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Llegada</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-01</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Salida</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-05</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Huéspedes</td><td style="padding:4px 0;color:#171717;font-weight:600">2</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Total</td><td style="padding:4px 0;color:#171717;font-weight:600">USD 510.00</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Captura PayPal</td><td style="padding:4px 0;color:#171717;font-weight:600">GOLDEN-CAP-001</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Confirmado el</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-07-01</td></tr></table>
+<p style="color:#294F44;font-weight:600">Puedes ver tu reserva con tu ID de reserva y la contraseña que creaste al reservar.</p>
+<p style="color:#888;font-size:13px">Si tienes alguna pregunta, contáctanos en reservas.kalawala@gmail.com o por WhatsApp.</p>
+  </td></tr>
+  <tr><td style="background:#f0f0f0;padding:16px 32px;color:#888;font-size:12px;text-align:center">
+    Kalawala Vacation Rentals · Puerto Viejo, Costa Rica
+  </td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>",
+    "subject": "Reserva confirmada: KWL-GOLDEN01",
+    "text": "Hola Ana <Guest>,
+
+¡Tu reserva está confirmada! Esperamos darte la bienvenida en Puerto Viejo.
+
+ID de reserva: KWL-GOLDEN01
+Propiedad: Geco
+Llegada: 2099-08-01
+Salida: 2099-08-05
+Huéspedes: 2
+Total: USD 510.00
+Captura PayPal: GOLDEN-CAP-001
+Confirmado el: 2099-07-01
+
+Puedes ver tu reserva con tu ID de reserva y la contraseña que creaste al reservar.
+
+Si tienes alguna pregunta, contáctanos en reservas.kalawala@gmail.com o por WhatsApp.
+
+Kalawala Vacation Rentals · Puerto Viejo, Costa Rica",
+  },
+}
+`;
+
+exports[`Kalawala golden: emails cancelled: every language, byte for byte 1`] = `
+{
+  "de": {
+    "html": "c4d87d9081867dd8efa7d70258249bd150fc59121e5dd33b50d1e93b52acc284",
+    "subject": "Reservierung storniert: KWL-GOLDEN01",
+    "text": "f1219506141e115c3b05fc945b1bc095b39030d52cb5230194a9969469606969",
+  },
+  "en": {
+    "html": "15319a1d7a62e42a3e617440675139c9a0ef7c58205782d15b955b70cf1f7a31",
+    "subject": "Reservation cancelled: KWL-GOLDEN01",
+    "text": "edb2825b5c22c59571133289693ee8a52cbf11d46534618891cc6fccf851ed78",
+  },
+  "es": {
+    "html": "bbcf519f731edc9258282c588ffc7faa63e1497dc37c529e95b4d4f26981dc51",
+    "subject": "Reserva cancelada: KWL-GOLDEN01",
+    "text": "98ea1b32b249a53e34c00cf29d324749237cdce457a37a64b532fd34d7163006",
+  },
+  "fr": {
+    "html": "e94fa5350dd19f1d389c4f0c40d9e4b4690f8d8c70e812cf713a203680c6893d",
+    "subject": "Réservation annulée : KWL-GOLDEN01",
+    "text": "24000993a256ebfab8e02df45c4c222761ed55019565695dcda8323de4d5b737",
+  },
+  "he": {
+    "html": "40cad879007bcde0ac5d2db264145049eae5cb435ecc40d6b2699909c52e5282",
+    "subject": "ההזמנה בוטלה: KWL-GOLDEN01",
+    "text": "18e4e9fed249eab92edec76cac86ef0d3b1fc325a4ea599c6df63f33a25f28f4",
+  },
+  "hi": {
+    "html": "8a2e6dd9f74bfa7547b05da7bf21c455e958824a31197e2e4e364b4fc85f90f5",
+    "subject": "बुकिंग रद्द की गई: KWL-GOLDEN01",
+    "text": "90370fe6c880e72b524918ede7c61ba867aeb4405bb7a5c1e641f34302860ad3",
+  },
+  "it": {
+    "html": "700446a10e0ea1c546012af594c657700978a08ebcf86e5eb10ef8dcfebc9084",
+    "subject": "Prenotazione annullata: KWL-GOLDEN01",
+    "text": "6f562b37c38ef0e58a21288934a457338361ac96e295247e4064becdb373de40",
+  },
+  "nl": {
+    "html": "21dfa88fb904d587cabe905831f9b9b760ae991cf974f2c73cb4fc8032cc916f",
+    "subject": "Reservering geannuleerd: KWL-GOLDEN01",
+    "text": "094ad980d1bdbbf4a7e53d79f4b9bf9306e8c71f4d6115babf146da2138bdb1f",
+  },
+  "pt": {
+    "html": "af1c9c24ede08eead4a5b56466fee4e6c15b969c957f72b4dbe02f767a3dbd9b",
+    "subject": "Reserva cancelada: KWL-GOLDEN01",
+    "text": "c4efe6a775a2897a1eca6bcd66a1205192c3ca0802f35147dd66c45b101f82eb",
+  },
+}
+`;
+
+exports[`Kalawala golden: emails cancelled: full English and Spanish output 1`] = `
+{
+  "en": {
+    "html": "<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f5f5f5;font-family:'Urbanist',Arial,sans-serif">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f5f5f5;padding:32px 0">
+<tr><td align="center">
+<table width="600" cellpadding="0" cellspacing="0" dir="ltr" style="background:#ffffff;border-radius:8px;overflow:hidden;max-width:600px;width:100%">
+  <tr><td style="background:#0B3028;padding:24px 32px">
+    <span style="color:#ffffff;font-size:22px;font-weight:700;letter-spacing:1px">Kalawala</span>
+  </td></tr>
+  <tr><td style="padding:32px;color:#171717;font-size:15px;line-height:1.6;text-align:left">
+    <p>Hi Ana <Guest>,</p>
+<p>Your reservation hold has expired or been cancelled.</p>
+<table dir="ltr" style="border-collapse:collapse;margin:16px 0"><tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Reservation ID</td><td style="padding:4px 0;color:#171717;font-weight:600">KWL-GOLDEN01</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Property</td><td style="padding:4px 0;color:#171717;font-weight:600">Geco</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Arrival</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-01</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Departure</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-05</td></tr></table>
+<p style="color:#294F44;font-weight:600">You are welcome to search for new dates on our website.</p>
+<p style="color:#888;font-size:13px">If you believe this is an error, please contact us.</p>
+  </td></tr>
+  <tr><td style="background:#f0f0f0;padding:16px 32px;color:#888;font-size:12px;text-align:center">
+    Kalawala Vacation Rentals · Puerto Viejo, Costa Rica
+  </td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>",
+    "subject": "Reservation cancelled: KWL-GOLDEN01",
+    "text": "Hi Ana <Guest>,
+
+Your reservation hold has expired or been cancelled.
+
+Reservation ID: KWL-GOLDEN01
+Property: Geco
+Arrival: 2099-08-01
+Departure: 2099-08-05
+
+You are welcome to search for new dates on our website.
+
+If you believe this is an error, please contact us.
+
+Kalawala Vacation Rentals · Puerto Viejo, Costa Rica",
+  },
+  "es": {
+    "html": "<!DOCTYPE html>
+<html lang="es" dir="ltr">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f5f5f5;font-family:'Urbanist',Arial,sans-serif">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f5f5f5;padding:32px 0">
+<tr><td align="center">
+<table width="600" cellpadding="0" cellspacing="0" dir="ltr" style="background:#ffffff;border-radius:8px;overflow:hidden;max-width:600px;width:100%">
+  <tr><td style="background:#0B3028;padding:24px 32px">
+    <span style="color:#ffffff;font-size:22px;font-weight:700;letter-spacing:1px">Kalawala</span>
+  </td></tr>
+  <tr><td style="padding:32px;color:#171717;font-size:15px;line-height:1.6;text-align:left">
+    <p>Hola Ana <Guest>,</p>
+<p>Tu reserva provisional ha expirado o ha sido cancelada.</p>
+<table dir="ltr" style="border-collapse:collapse;margin:16px 0"><tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">ID de reserva</td><td style="padding:4px 0;color:#171717;font-weight:600">KWL-GOLDEN01</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Propiedad</td><td style="padding:4px 0;color:#171717;font-weight:600">Geco</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Llegada</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-01</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Salida</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-05</td></tr></table>
+<p style="color:#294F44;font-weight:600">Puedes buscar nuevas fechas en nuestro sitio web.</p>
+<p style="color:#888;font-size:13px">Si crees que esto es un error, por favor contáctanos.</p>
+  </td></tr>
+  <tr><td style="background:#f0f0f0;padding:16px 32px;color:#888;font-size:12px;text-align:center">
+    Kalawala Vacation Rentals · Puerto Viejo, Costa Rica
+  </td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>",
+    "subject": "Reserva cancelada: KWL-GOLDEN01",
+    "text": "Hola Ana <Guest>,
+
+Tu reserva provisional ha expirado o ha sido cancelada.
+
+ID de reserva: KWL-GOLDEN01
+Propiedad: Geco
+Llegada: 2099-08-01
+Salida: 2099-08-05
+
+Puedes buscar nuevas fechas en nuestro sitio web.
+
+Si crees que esto es un error, por favor contáctanos.
+
+Kalawala Vacation Rentals · Puerto Viejo, Costa Rica",
+  },
+}
+`;
+
+exports[`Kalawala golden: emails depositConfirmed: every language, byte for byte 1`] = `
+{
+  "de": {
+    "html": "51adb202255d87d95d9b3153b66500216c149d23f72c2900bc9be8e402955a54",
+    "subject": "Buchung bestätigt: KWL-GOLDEN01",
+    "text": "854186400d46a330a95fe03eee12a17b3f783361775820b9c1be66c9deaef13b",
+  },
+  "en": {
+    "html": "d426f7e1d4510e1989db1adf4fcdf5620910cdbce63982ce079426f9999355c2",
+    "subject": "Booking confirmed: KWL-GOLDEN01",
+    "text": "f1f46799e47c6dac755f5c83c392b9d34b7004234aafac30c8ef5ad7cd90e817",
+  },
+  "es": {
+    "html": "66e4fb9ebaa266a9a768fd137ff9138a1e8c571dbd81e5d814bd4ed352e2eed4",
+    "subject": "Reserva confirmada: KWL-GOLDEN01",
+    "text": "d90fa617af49e214476b99c8f40b322fdab93617fa7034758d2cb4a87526c0da",
+  },
+  "fr": {
+    "html": "8956bbf3b66af297ca755b06f0a67e8fcd91a80101f98676b6cb8d32b2590209",
+    "subject": "Réservation confirmée : KWL-GOLDEN01",
+    "text": "5b66a8593ccb947b2657de0610d9f4fad15c9c1ff1299f0f08bbd06b95a8ba79",
+  },
+  "he": {
+    "html": "ef5c0b35f8e9e16d87e4b401d58fe3ff5d6e799d5e95f8c3e0d97095385c3cbb",
+    "subject": "ההזמנה אושרה: KWL-GOLDEN01",
+    "text": "94aceba0e1c9db6f4c2f223dae8935f75d8fc40d2dc47d3853988c60be1aa929",
+  },
+  "hi": {
+    "html": "50a0d77d52e315d4ed50b5513a8213a870aea7bbad0e21eb86763cbca8c6818b",
+    "subject": "बुकिंग की पुष्टि हुई: KWL-GOLDEN01",
+    "text": "55013723bc42a9db17470519ce6f87b2b3847a7b6865bc04fda86eebe0db4274",
+  },
+  "it": {
+    "html": "998eb174fd86e93973e13a171ba22b8fdf73778d32c6362aa7f9fd1134799c4e",
+    "subject": "Prenotazione confermata: KWL-GOLDEN01",
+    "text": "f27c89b10b4e8b589a10d4f085fb1e8c3c25663bae5e1e841b96c6062b43703a",
+  },
+  "nl": {
+    "html": "88a4fa7da5d2417067445c92c6fbe18cb5bae9ca18eaba22aa25ba3b4af8ad60",
+    "subject": "Boeking bevestigd: KWL-GOLDEN01",
+    "text": "21b02d09456ae4dd9227ab2c440e67b9c93a25793b1bfe85159d866ad5b86bb7",
+  },
+  "pt": {
+    "html": "12511ee769257827ae61fee55103a7b5f9c0b5ad887893f7445c727f7482231c",
+    "subject": "Reserva confirmada: KWL-GOLDEN01",
+    "text": "99cd2a8bf6f533dc3587c79ec54fb7cc67ef22f3c4beb2640b449019a9c81c48",
+  },
+}
+`;
+
+exports[`Kalawala golden: emails depositConfirmed: full English and Spanish output 1`] = `
+{
+  "en": {
+    "html": "<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f5f5f5;font-family:'Urbanist',Arial,sans-serif">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f5f5f5;padding:32px 0">
+<tr><td align="center">
+<table width="600" cellpadding="0" cellspacing="0" dir="ltr" style="background:#ffffff;border-radius:8px;overflow:hidden;max-width:600px;width:100%">
+  <tr><td style="background:#0B3028;padding:24px 32px">
+    <span style="color:#ffffff;font-size:22px;font-weight:700;letter-spacing:1px">Kalawala</span>
+  </td></tr>
+  <tr><td style="padding:32px;color:#171717;font-size:15px;line-height:1.6;text-align:left">
+    <p>Hi Ana <Guest>,</p>
+<p>We have verified your deposit and your booking is confirmed. We look forward to welcoming you!</p>
+<table dir="ltr" style="border-collapse:collapse;margin:16px 0"><tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Reservation ID</td><td style="padding:4px 0;color:#171717;font-weight:600">KWL-GOLDEN01</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Property</td><td style="padding:4px 0;color:#171717;font-weight:600">Geco</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Arrival</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-01</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Departure</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-05</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Guests</td><td style="padding:4px 0;color:#171717;font-weight:600">2</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Total</td><td style="padding:4px 0;color:#171717;font-weight:600">USD 510.00</td></tr></table>
+<p style="color:#294F44;font-weight:600">You can now manage your booking online using your reservation ID and the password you chose during checkout.</p>
+<p style="color:#888;font-size:13px">If anything about your stay changes, contact us and we will help.</p>
+  </td></tr>
+  <tr><td style="background:#f0f0f0;padding:16px 32px;color:#888;font-size:12px;text-align:center">
+    Kalawala Vacation Rentals · Puerto Viejo, Costa Rica
+  </td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>",
+    "subject": "Booking confirmed: KWL-GOLDEN01",
+    "text": "Hi Ana <Guest>,
+
+We have verified your deposit and your booking is confirmed. We look forward to welcoming you!
+
+Reservation ID: KWL-GOLDEN01
+Property: Geco
+Arrival: 2099-08-01
+Departure: 2099-08-05
+Guests: 2
+Total: USD 510.00
+
+You can now manage your booking online using your reservation ID and the password you chose during checkout.
+
+If anything about your stay changes, contact us and we will help.
+
+Kalawala Vacation Rentals · Puerto Viejo, Costa Rica",
+  },
+  "es": {
+    "html": "<!DOCTYPE html>
+<html lang="es" dir="ltr">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f5f5f5;font-family:'Urbanist',Arial,sans-serif">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f5f5f5;padding:32px 0">
+<tr><td align="center">
+<table width="600" cellpadding="0" cellspacing="0" dir="ltr" style="background:#ffffff;border-radius:8px;overflow:hidden;max-width:600px;width:100%">
+  <tr><td style="background:#0B3028;padding:24px 32px">
+    <span style="color:#ffffff;font-size:22px;font-weight:700;letter-spacing:1px">Kalawala</span>
+  </td></tr>
+  <tr><td style="padding:32px;color:#171717;font-size:15px;line-height:1.6;text-align:left">
+    <p>Hola Ana <Guest>,</p>
+<p>Hemos verificado tu depósito y tu reserva está confirmada. ¡Te esperamos!</p>
+<table dir="ltr" style="border-collapse:collapse;margin:16px 0"><tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">ID de reserva</td><td style="padding:4px 0;color:#171717;font-weight:600">KWL-GOLDEN01</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Propiedad</td><td style="padding:4px 0;color:#171717;font-weight:600">Geco</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Llegada</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-01</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Salida</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-05</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Huéspedes</td><td style="padding:4px 0;color:#171717;font-weight:600">2</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Total</td><td style="padding:4px 0;color:#171717;font-weight:600">USD 510.00</td></tr></table>
+<p style="color:#294F44;font-weight:600">Ya puedes gestionar tu reserva en línea con tu ID de reserva y la contraseña que elegiste durante el proceso de pago.</p>
+<p style="color:#888;font-size:13px">Si algo cambia en tu estadía, contáctanos y te ayudamos.</p>
+  </td></tr>
+  <tr><td style="background:#f0f0f0;padding:16px 32px;color:#888;font-size:12px;text-align:center">
+    Kalawala Vacation Rentals · Puerto Viejo, Costa Rica
+  </td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>",
+    "subject": "Reserva confirmada: KWL-GOLDEN01",
+    "text": "Hola Ana <Guest>,
+
+Hemos verificado tu depósito y tu reserva está confirmada. ¡Te esperamos!
+
+ID de reserva: KWL-GOLDEN01
+Propiedad: Geco
+Llegada: 2099-08-01
+Salida: 2099-08-05
+Huéspedes: 2
+Total: USD 510.00
+
+Ya puedes gestionar tu reserva en línea con tu ID de reserva y la contraseña que elegiste durante el proceso de pago.
+
+Si algo cambia en tu estadía, contáctanos y te ayudamos.
+
+Kalawala Vacation Rentals · Puerto Viejo, Costa Rica",
+  },
+}
+`;
+
+exports[`Kalawala golden: emails depositHandoff: every language, byte for byte 1`] = `
+{
+  "de": {
+    "html": "5bd2b37b1aa243d7a98d509994b30939254fc5529eab2fd9de2dda31fc06e50e",
+    "subject": "Anleitung zur manuellen Anzahlung von Kalawala",
+    "text": "218864361cd0314133772995cfba33b72607e737da38937190bbf239ebc0a4a6",
+  },
+  "en": {
+    "html": "daca68043386929afa5dfd26a9bd439176862ecba223671813b231751e4228a7",
+    "subject": "Manual deposit instructions from Kalawala",
+    "text": "9ccf14de007401944f64d09510cf3e5cbca03f4b016b69e94afedeb178d9d96f",
+  },
+  "es": {
+    "html": "8bdd00278fa307ee4279eb49bc99586179abdf59617d6202e222032d4b7827bf",
+    "subject": "Instrucciones de depósito manual de Kalawala",
+    "text": "a7fda91936217c9c19f02f0135147b6c62d776191c8a11a1ff1dda3b85553ca5",
+  },
+  "fr": {
+    "html": "d47d0a7bb3638400932918bd2e9eede1be9170e9b80ca35b25cb1653524a877d",
+    "subject": "Instructions de dépôt manuel de Kalawala",
+    "text": "095c425f09d0e60bde12668e3ea05167a2727088132cc469ce2fd580cc37d69a",
+  },
+  "he": {
+    "html": "bc7b7623eb836a8f4cfb3ac7d52391cd6d520d75dc7ed70a3675d52df7bd35cb",
+    "subject": "הוראות להפקדה ידנית מקלאוואלה",
+    "text": "1f2b13894e72cb87477806f280c388303a420b001307384883fae0af0198fbfd",
+  },
+  "hi": {
+    "html": "72c502ae668cafd5ab5aba04ddf5680722f315b03991ee76feef3ef8363eed11",
+    "subject": "कलावाला की ओर से मैनुअल डिपॉज़िट निर्देश",
+    "text": "abed496a40d4198eba861584d4a43ff3274b4562a66a7c1314eb564bfef8cb6c",
+  },
+  "it": {
+    "html": "72f31a54a516ca80a472a1b681927d55d8f05a6d3ee3c13ffc80e83e86a434a0",
+    "subject": "Istruzioni per il deposito manuale di Kalawala",
+    "text": "b962fb488940a484d8309125ef74827354bad413498db81fc383107b21a562f3",
+  },
+  "nl": {
+    "html": "65887c7633b95a1e6a9b01152d34f976830829fc927c83657594ff925c36c2c9",
+    "subject": "Instructies voor handmatige aanbetaling van Kalawala",
+    "text": "7d6a2dbb858ad13fea06e2c8c22e77a014668419c18a3de23b466ba8c6ddcaff",
+  },
+  "pt": {
+    "html": "e82c6c5ee4017a80cf7a5a71b04a1874ea1f908b200beff1126a387d8c650ae8",
+    "subject": "Instruções de depósito manual da Kalawala",
+    "text": "b74f411ee163adacf05002b650224033307329da3fc7c1a748f1a3508137abec",
+  },
+}
+`;
+
+exports[`Kalawala golden: emails depositHandoff: full English and Spanish output 1`] = `
+{
+  "en": {
+    "html": "<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f5f5f5;font-family:'Urbanist',Arial,sans-serif">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f5f5f5;padding:32px 0">
+<tr><td align="center">
+<table width="600" cellpadding="0" cellspacing="0" dir="ltr" style="background:#ffffff;border-radius:8px;overflow:hidden;max-width:600px;width:100%">
+  <tr><td style="background:#0B3028;padding:24px 32px">
+    <span style="color:#ffffff;font-size:22px;font-weight:700;letter-spacing:1px">Kalawala</span>
+  </td></tr>
+  <tr><td style="padding:32px;color:#171717;font-size:15px;line-height:1.6;text-align:left">
+    <p>Hi Ana <Guest>,</p>
+<p>Thanks for your interest in booking with Kalawala. Three steps complete your reservation by manual deposit.</p>
+<table dir="ltr" style="border-collapse:collapse;margin:16px 0"><tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Property</td><td style="padding:4px 0;color:#171717;font-weight:600">Geco</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Arrival</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-01</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Departure</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-05</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Guests</td><td style="padding:4px 0;color:#171717;font-weight:600">2</td></tr></table>
+<ol style="padding-left:20px;line-height:1.8">
+  <li>Contact us via WhatsApp or email to confirm availability and receive bank transfer details.</li>
+  <li>Transfer the deposit amount and send us proof of payment.</li>
+  <li>Our team will confirm your booking directly in our system.</li>
+</ol>
+<p style="background:#fff3cd;border-left:4px solid #FFC107;padding:12px 16px;border-radius:4px;font-size:13px">Your booking is NOT confirmed until our team verifies your deposit and confirms it manually.</p>
+<p><strong>Contact us:</strong><br>
+  WhatsApp: <a href="https://wa.me/contact" style="color:#294F44">https://wa.me/contact</a><br>
+  Email: <a href="mailto:reservations@kalawala.com" style="color:#294F44">reservations@kalawala.com</a>
+</p>
+  </td></tr>
+  <tr><td style="background:#f0f0f0;padding:16px 32px;color:#888;font-size:12px;text-align:center">
+    Kalawala Vacation Rentals · Puerto Viejo, Costa Rica
+  </td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>",
+    "subject": "Manual deposit instructions from Kalawala",
+    "text": "Hi Ana <Guest>,
+
+Thanks for your interest in booking with Kalawala. Three steps complete your reservation by manual deposit.
+
+Property: Geco
+Arrival: 2099-08-01
+Departure: 2099-08-05
+Guests: 2
+
+1. Contact us via WhatsApp or email to confirm availability and receive bank transfer details.
+2. Transfer the deposit amount and send us proof of payment.
+3. Our team will confirm your booking directly in our system.
+
+Your booking is NOT confirmed until our team verifies your deposit and confirms it manually.
+
+Contact us:
+WhatsApp: https://wa.me/contact
+Email: reservations@kalawala.com
+
+Kalawala Vacation Rentals · Puerto Viejo, Costa Rica",
+  },
+  "es": {
+    "html": "<!DOCTYPE html>
+<html lang="es" dir="ltr">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f5f5f5;font-family:'Urbanist',Arial,sans-serif">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f5f5f5;padding:32px 0">
+<tr><td align="center">
+<table width="600" cellpadding="0" cellspacing="0" dir="ltr" style="background:#ffffff;border-radius:8px;overflow:hidden;max-width:600px;width:100%">
+  <tr><td style="background:#0B3028;padding:24px 32px">
+    <span style="color:#ffffff;font-size:22px;font-weight:700;letter-spacing:1px">Kalawala</span>
+  </td></tr>
+  <tr><td style="padding:32px;color:#171717;font-size:15px;line-height:1.6;text-align:left">
+    <p>Hola Ana <Guest>,</p>
+<p>Gracias por tu interés en reservar con Kalawala. Tres pasos completan tu reserva por depósito manual.</p>
+<table dir="ltr" style="border-collapse:collapse;margin:16px 0"><tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Propiedad</td><td style="padding:4px 0;color:#171717;font-weight:600">Geco</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Llegada</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-01</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Salida</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-05</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Huéspedes</td><td style="padding:4px 0;color:#171717;font-weight:600">2</td></tr></table>
+<ol style="padding-left:20px;line-height:1.8">
+  <li>Contáctanos por WhatsApp o correo electrónico para confirmar disponibilidad y recibir los datos bancarios.</li>
+  <li>Realiza la transferencia del depósito y envíanos el comprobante de pago.</li>
+  <li>Nuestro equipo confirmará tu reserva directamente en nuestro sistema.</li>
+</ol>
+<p style="background:#fff3cd;border-left:4px solid #FFC107;padding:12px 16px;border-radius:4px;font-size:13px">Tu reserva NO está confirmada hasta que nuestro equipo verifique tu depósito y lo confirme manualmente.</p>
+<p><strong>Contáctanos:</strong><br>
+  WhatsApp: <a href="https://wa.me/contact" style="color:#294F44">https://wa.me/contact</a><br>
+  Email: <a href="mailto:reservations@kalawala.com" style="color:#294F44">reservations@kalawala.com</a>
+</p>
+  </td></tr>
+  <tr><td style="background:#f0f0f0;padding:16px 32px;color:#888;font-size:12px;text-align:center">
+    Kalawala Vacation Rentals · Puerto Viejo, Costa Rica
+  </td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>",
+    "subject": "Instrucciones de depósito manual de Kalawala",
+    "text": "Hola Ana <Guest>,
+
+Gracias por tu interés en reservar con Kalawala. Tres pasos completan tu reserva por depósito manual.
+
+Propiedad: Geco
+Llegada: 2099-08-01
+Salida: 2099-08-05
+Huéspedes: 2
+
+1. Contáctanos por WhatsApp o correo electrónico para confirmar disponibilidad y recibir los datos bancarios.
+2. Realiza la transferencia del depósito y envíanos el comprobante de pago.
+3. Nuestro equipo confirmará tu reserva directamente en nuestro sistema.
+
+Tu reserva NO está confirmada hasta que nuestro equipo verifique tu depósito y lo confirme manualmente.
+
+Contáctanos:
+WhatsApp: https://wa.me/contact
+Email: reservations@kalawala.com
+
+Kalawala Vacation Rentals · Puerto Viejo, Costa Rica",
+  },
+}
+`;
+
+exports[`Kalawala golden: emails depositInstructions: every language, byte for byte 1`] = `
+{
+  "de": {
+    "html": "5794084311cb68ea7451c116861c9bef70c67a2ff8c4576fea129a1bba5df08a",
+    "subject": "Schließen Sie Ihre Überweisung ab: KWL-GOLDEN01",
+    "text": "a897c3f3ae4fe33ba3380804da828bf2f55c9bfcf45084fc6cb7776db8ad9c8b",
+  },
+  "en": {
+    "html": "5b1e7d3713aeb1716f455c09ad167af9247cdae5fc378d1d963307107f7ae6d7",
+    "subject": "Complete your bank transfer: KWL-GOLDEN01",
+    "text": "da6f0afe793582707cdd2000216aa64a5c6db8a7b7e0bb8df46e091bc4d6bdbe",
+  },
+  "es": {
+    "html": "f026b5fcaa8ea68a3c64603cbdf60dc99d96ace84f554aa4d2eb2b8b9250ca59",
+    "subject": "Completa tu transferencia: KWL-GOLDEN01",
+    "text": "274d3d38652738447fa4276b796aa8859bd1ee228b109ef44086b9ba31b9e155",
+  },
+  "fr": {
+    "html": "2107b16e9cb283f7abc03e45d42abebe76e4895145fcd4187fa8d377c5ba5fee",
+    "subject": "Finalisez votre virement : KWL-GOLDEN01",
+    "text": "e3664fb2a2f13b3d709ce674f3e02d9deb8c41c7f022799f65b20a9942534c7c",
+  },
+  "he": {
+    "html": "5a72a89606d48f0606e88d049ef2fec10db27da2b30383ecc99153c792a53163",
+    "subject": "השלימו את ההעברה הבנקאית: KWL-GOLDEN01",
+    "text": "8ad70ee6944d0f62baf85c5cb713ec21415f17a1b16bc173018d172729ecf485",
+  },
+  "hi": {
+    "html": "f21249a2ebbe9283d054d29dc6ffd4e249dad5b7626285c155f294bdc337a5cb",
+    "subject": "अपना बैंक ट्रांसफर पूरा करें: KWL-GOLDEN01",
+    "text": "c43d11ce530527d0f6e09fd9e3cf3686bf174f16d22e632e2924202b0203f15e",
+  },
+  "it": {
+    "html": "69f16394388863a035c216a2ab6b7234abf67a5b6ada755e1e6745beab995462",
+    "subject": "Completa il tuo bonifico: KWL-GOLDEN01",
+    "text": "7cea2fae19f99932d0156e3853833729d8d87c420c2d6b7ba84f3ab3c94c5f91",
+  },
+  "nl": {
+    "html": "9709cb94c69b04203f98f710d751b8aff07e996ae0b76454e8ebbae7c5cfed6f",
+    "subject": "Rond je overschrijving af: KWL-GOLDEN01",
+    "text": "45ada474c181432f15ebf9d35aa9a9b5214a19f4648b73e19fbb7a08105ef996",
+  },
+  "pt": {
+    "html": "f53f0c0ac704ba14f465bd127fbfaf62fa348da64ad3536c6bac30ba05d7e12b",
+    "subject": "Conclua sua transferência: KWL-GOLDEN01",
+    "text": "4eedb2a7899d76a6458d84c78c44fba3b820a07ed39a46e09432b75b0e490018",
+  },
+}
+`;
+
+exports[`Kalawala golden: emails depositInstructions: full English and Spanish output 1`] = `
+{
+  "en": {
+    "html": "<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f5f5f5;font-family:'Urbanist',Arial,sans-serif">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f5f5f5;padding:32px 0">
+<tr><td align="center">
+<table width="600" cellpadding="0" cellspacing="0" dir="ltr" style="background:#ffffff;border-radius:8px;overflow:hidden;max-width:600px;width:100%">
+  <tr><td style="background:#0B3028;padding:24px 32px">
+    <span style="color:#ffffff;font-size:22px;font-weight:700;letter-spacing:1px">Kalawala</span>
+  </td></tr>
+  <tr><td style="padding:32px;color:#171717;font-size:15px;line-height:1.6;text-align:left">
+    <p>Hi Ana <Guest>,</p>
+<p>We are holding your dates while you complete the transfer. Send the amount below by bank transfer or SINPE Móvil, then upload your receipt so our team can verify it.</p>
+<table dir="ltr" style="border-collapse:collapse;margin:16px 0"><tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Reservation ID</td><td style="padding:4px 0;color:#171717;font-weight:600">KWL-GOLDEN01</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Property</td><td style="padding:4px 0;color:#171717;font-weight:600">Geco</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Arrival</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-01</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Departure</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-05</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Guests</td><td style="padding:4px 0;color:#171717;font-weight:600">2</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Total</td><td style="padding:4px 0;color:#171717;font-weight:600">USD 510.00</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Hold expires</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-07-01T11:00:00.000Z</td></tr></table>
+<table dir="ltr" style="border-collapse:collapse;margin:16px 0"><tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">SINPE Móvil</td><td style="padding:4px 0;color:#171717;font-weight:600">8772 7355 · Luciano Ribaudo</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Account holder</td><td style="padding:4px 0;color:#171717;font-weight:600">Xelion srl</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Colones account</td><td style="padding:4px 0;color:#171717;font-weight:600">CR61010200009629385364</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Dólares account</td><td style="padding:4px 0;color:#171717;font-weight:600">CR71010200009629385281</td></tr></table>
+<p style="color:#b03a2e;font-weight:600">Your dates are held only until the time shown above. If we have not confirmed the transfer by then, the hold is released and the property goes back on sale.</p>
+<p><a href="https://www.reservaskalawala.com/en/book?bookingSessionId=golden&depositAccessToken=t" style="color:#294F44;font-weight:700">Upload your receipt</a></p>
+<p style="color:#888;font-size:13px">Once our team confirms the payment we will email you the confirmation and your portal access.</p>
+  </td></tr>
+  <tr><td style="background:#f0f0f0;padding:16px 32px;color:#888;font-size:12px;text-align:center">
+    Kalawala Vacation Rentals · Puerto Viejo, Costa Rica
+  </td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>",
+    "subject": "Complete your bank transfer: KWL-GOLDEN01",
+    "text": "Hi Ana <Guest>,
+
+We are holding your dates while you complete the transfer. Send the amount below by bank transfer or SINPE Móvil, then upload your receipt so our team can verify it.
+
+Reservation ID: KWL-GOLDEN01
+Property: Geco
+Arrival: 2099-08-01
+Departure: 2099-08-05
+Guests: 2
+Total: USD 510.00
+Hold expires: 2099-07-01T11:00:00.000Z
+
+SINPE Móvil: 8772 7355 · Luciano Ribaudo
+Account holder: Xelion srl
+Colones account: CR61010200009629385364
+Dólares account: CR71010200009629385281
+
+Your dates are held only until the time shown above. If we have not confirmed the transfer by then, the hold is released and the property goes back on sale.
+
+Upload your receipt: https://www.reservaskalawala.com/en/book?bookingSessionId=golden&depositAccessToken=t
+
+Once our team confirms the payment we will email you the confirmation and your portal access.
+
+Kalawala Vacation Rentals · Puerto Viejo, Costa Rica",
+  },
+  "es": {
+    "html": "<!DOCTYPE html>
+<html lang="es" dir="ltr">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f5f5f5;font-family:'Urbanist',Arial,sans-serif">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f5f5f5;padding:32px 0">
+<tr><td align="center">
+<table width="600" cellpadding="0" cellspacing="0" dir="ltr" style="background:#ffffff;border-radius:8px;overflow:hidden;max-width:600px;width:100%">
+  <tr><td style="background:#0B3028;padding:24px 32px">
+    <span style="color:#ffffff;font-size:22px;font-weight:700;letter-spacing:1px">Kalawala</span>
+  </td></tr>
+  <tr><td style="padding:32px;color:#171717;font-size:15px;line-height:1.6;text-align:left">
+    <p>Hola Ana <Guest>,</p>
+<p>Estamos reservando tus fechas mientras completas la transferencia. Envía el monto indicado por transferencia bancaria o SINPE Móvil y luego sube tu comprobante para que nuestro equipo lo verifique.</p>
+<table dir="ltr" style="border-collapse:collapse;margin:16px 0"><tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">ID de reserva</td><td style="padding:4px 0;color:#171717;font-weight:600">KWL-GOLDEN01</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Propiedad</td><td style="padding:4px 0;color:#171717;font-weight:600">Geco</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Llegada</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-01</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Salida</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-05</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Huéspedes</td><td style="padding:4px 0;color:#171717;font-weight:600">2</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Total</td><td style="padding:4px 0;color:#171717;font-weight:600">USD 510.00</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">La reserva expira</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-07-01T11:00:00.000Z</td></tr></table>
+<table dir="ltr" style="border-collapse:collapse;margin:16px 0"><tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">SINPE Móvil</td><td style="padding:4px 0;color:#171717;font-weight:600">8772 7355 · Luciano Ribaudo</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Titular de la cuenta</td><td style="padding:4px 0;color:#171717;font-weight:600">Xelion srl</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Cuenta en colones</td><td style="padding:4px 0;color:#171717;font-weight:600">CR61010200009629385364</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Cuenta en dólares</td><td style="padding:4px 0;color:#171717;font-weight:600">CR71010200009629385281</td></tr></table>
+<p style="color:#b03a2e;font-weight:600">Tus fechas quedan reservadas solo hasta la hora indicada arriba. Si no confirmamos la transferencia antes, la reserva se libera y la propiedad vuelve a estar disponible.</p>
+<p><a href="https://www.reservaskalawala.com/en/book?bookingSessionId=golden&depositAccessToken=t" style="color:#294F44;font-weight:700">Sube tu comprobante</a></p>
+<p style="color:#888;font-size:13px">Cuando nuestro equipo confirme el pago te enviaremos la confirmación y el acceso a tu portal.</p>
+  </td></tr>
+  <tr><td style="background:#f0f0f0;padding:16px 32px;color:#888;font-size:12px;text-align:center">
+    Kalawala Vacation Rentals · Puerto Viejo, Costa Rica
+  </td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>",
+    "subject": "Completa tu transferencia: KWL-GOLDEN01",
+    "text": "Hola Ana <Guest>,
+
+Estamos reservando tus fechas mientras completas la transferencia. Envía el monto indicado por transferencia bancaria o SINPE Móvil y luego sube tu comprobante para que nuestro equipo lo verifique.
+
+ID de reserva: KWL-GOLDEN01
+Propiedad: Geco
+Llegada: 2099-08-01
+Salida: 2099-08-05
+Huéspedes: 2
+Total: USD 510.00
+La reserva expira: 2099-07-01T11:00:00.000Z
+
+SINPE Móvil: 8772 7355 · Luciano Ribaudo
+Titular de la cuenta: Xelion srl
+Cuenta en colones: CR61010200009629385364
+Cuenta en dólares: CR71010200009629385281
+
+Tus fechas quedan reservadas solo hasta la hora indicada arriba. Si no confirmamos la transferencia antes, la reserva se libera y la propiedad vuelve a estar disponible.
+
+Sube tu comprobante: https://www.reservaskalawala.com/en/book?bookingSessionId=golden&depositAccessToken=t
+
+Cuando nuestro equipo confirme el pago te enviaremos la confirmación y el acceso a tu portal.
+
+Kalawala Vacation Rentals · Puerto Viejo, Costa Rica",
+  },
+}
+`;
+
+exports[`Kalawala golden: emails depositRejected: every language, byte for byte 1`] = `
+{
+  "de": {
+    "html": "596864486f17902b4c071bec25ab2d0163aa5da791a378ae18d1bc3a7b8b3584",
+    "subject": "Wir konnten Ihre Anzahlung nicht bestätigen: KWL-GOLDEN01",
+    "text": "219ad5fc017e581af776688feeb0ea521a35e0103f5100fa3086c117377d2090",
+  },
+  "en": {
+    "html": "16b6cd0c637434d7c5af8194809a17eecc48f12852871894fe6738e058434778",
+    "subject": "We could not confirm your deposit: KWL-GOLDEN01",
+    "text": "c0bd845306417246743adb2bfc1a84d117aa84e70ccd65407e05f3ed05010a9f",
+  },
+  "es": {
+    "html": "3c774ae116f6cb177e8a594b35a48a01a13f0461ddcc6f14344335fce70893aa",
+    "subject": "No pudimos confirmar tu depósito: KWL-GOLDEN01",
+    "text": "c5621777a4e320ace0dd475b9d6bddf56bfdedd2484e21ef0222edf723f0c85a",
+  },
+  "fr": {
+    "html": "883ee257e39b2dc935a977702bc35f866276feb516fc18156f84a893ba05804a",
+    "subject": "Nous n'avons pas pu confirmer votre dépôt : KWL-GOLDEN01",
+    "text": "82ec431de93d1e589f691c4f930508d90f3cde952b4d4a9284331bb68d4dd8a6",
+  },
+  "he": {
+    "html": "3fbcb992e70b7d8c405be33b7f215cf2ddc001640fdcb557d2a47d9c5f0b93f1",
+    "subject": "לא הצלחנו לאשר את ההפקדה שלכם: KWL-GOLDEN01",
+    "text": "d80f6806599a4a2be1e1661229b187568cc41849e83bd1c86ba77103546a4d74",
+  },
+  "hi": {
+    "html": "9b9f9d11b1e228741d4db40c74ef22f5e94a61659875805197add97a279c957a",
+    "subject": "हम आपके डिपॉज़िट की पुष्टि नहीं कर सके: KWL-GOLDEN01",
+    "text": "5b680d30c4c6500e87d877fb927564b16ce10237b2c9e3afd0f4da8bfe60711a",
+  },
+  "it": {
+    "html": "d331856918aa8ed6c2d505e45f34e8afe4e3554a12128b5164db3b1810e29d1e",
+    "subject": "Non siamo riusciti a confermare il tuo deposito: KWL-GOLDEN01",
+    "text": "8fea5d809c2bed18cfe64a4a32def59265ce83b290f6ad5b352a1b1ca12c99cd",
+  },
+  "nl": {
+    "html": "12e72753bc6b8efc419165e6de815e604ae4418f414dcaac103db26e8b04cd5b",
+    "subject": "We konden je aanbetaling niet bevestigen: KWL-GOLDEN01",
+    "text": "53e43ba7d3e21e79a2d8c4a75a81852f9e279ceff1d6873efa4bcddcb6f61e8a",
+  },
+  "pt": {
+    "html": "111e3937ef768bc0f229f9590fd3adaa48ffd731eb50158f4a7d061ad1655fd6",
+    "subject": "Não conseguimos confirmar seu depósito: KWL-GOLDEN01",
+    "text": "faf70755f6cd17985b2f3f072aa4d74e898a5fa7652a908ee31f7a3f6cbad538",
+  },
+}
+`;
+
+exports[`Kalawala golden: emails depositRejected: full English and Spanish output 1`] = `
+{
+  "en": {
+    "html": "<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f5f5f5;font-family:'Urbanist',Arial,sans-serif">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f5f5f5;padding:32px 0">
+<tr><td align="center">
+<table width="600" cellpadding="0" cellspacing="0" dir="ltr" style="background:#ffffff;border-radius:8px;overflow:hidden;max-width:600px;width:100%">
+  <tr><td style="background:#0B3028;padding:24px 32px">
+    <span style="color:#ffffff;font-size:22px;font-weight:700;letter-spacing:1px">Kalawala</span>
+  </td></tr>
+  <tr><td style="padding:32px;color:#171717;font-size:15px;line-height:1.6;text-align:left">
+    <p>Hi Ana <Guest>,</p>
+<p>We were unable to confirm your bank transfer or SINPE Móvil payment, so we released your held dates.</p>
+<table dir="ltr" style="border-collapse:collapse;margin:16px 0"><tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Reservation ID</td><td style="padding:4px 0;color:#171717;font-weight:600">KWL-GOLDEN01</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Property</td><td style="padding:4px 0;color:#171717;font-weight:600">Geco</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Arrival</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-01</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Departure</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-05</td></tr></table>
+<p style="color:#294F44;font-weight:600">If you already sent the transfer, please contact us with your receipt so we can look into it.</p>
+<p style="color:#888;font-size:13px">You are welcome to search for new dates or start a new booking on our website.</p>
+  </td></tr>
+  <tr><td style="background:#f0f0f0;padding:16px 32px;color:#888;font-size:12px;text-align:center">
+    Kalawala Vacation Rentals · Puerto Viejo, Costa Rica
+  </td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>",
+    "subject": "We could not confirm your deposit: KWL-GOLDEN01",
+    "text": "Hi Ana <Guest>,
+
+We were unable to confirm your bank transfer or SINPE Móvil payment, so we released your held dates.
+
+Reservation ID: KWL-GOLDEN01
+Property: Geco
+Arrival: 2099-08-01
+Departure: 2099-08-05
+
+If you already sent the transfer, please contact us with your receipt so we can look into it.
+
+You are welcome to search for new dates or start a new booking on our website.
+
+Kalawala Vacation Rentals · Puerto Viejo, Costa Rica",
+  },
+  "es": {
+    "html": "<!DOCTYPE html>
+<html lang="es" dir="ltr">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f5f5f5;font-family:'Urbanist',Arial,sans-serif">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f5f5f5;padding:32px 0">
+<tr><td align="center">
+<table width="600" cellpadding="0" cellspacing="0" dir="ltr" style="background:#ffffff;border-radius:8px;overflow:hidden;max-width:600px;width:100%">
+  <tr><td style="background:#0B3028;padding:24px 32px">
+    <span style="color:#ffffff;font-size:22px;font-weight:700;letter-spacing:1px">Kalawala</span>
+  </td></tr>
+  <tr><td style="padding:32px;color:#171717;font-size:15px;line-height:1.6;text-align:left">
+    <p>Hola Ana <Guest>,</p>
+<p>No pudimos confirmar tu transferencia bancaria o pago por SINPE Móvil, así que liberamos las fechas reservadas.</p>
+<table dir="ltr" style="border-collapse:collapse;margin:16px 0"><tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">ID de reserva</td><td style="padding:4px 0;color:#171717;font-weight:600">KWL-GOLDEN01</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Propiedad</td><td style="padding:4px 0;color:#171717;font-weight:600">Geco</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Llegada</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-01</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Salida</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-05</td></tr></table>
+<p style="color:#294F44;font-weight:600">Si ya realizaste la transferencia, contáctanos con tu comprobante para que podamos revisarlo.</p>
+<p style="color:#888;font-size:13px">Puedes buscar nuevas fechas o iniciar una nueva reserva en nuestro sitio web.</p>
+  </td></tr>
+  <tr><td style="background:#f0f0f0;padding:16px 32px;color:#888;font-size:12px;text-align:center">
+    Kalawala Vacation Rentals · Puerto Viejo, Costa Rica
+  </td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>",
+    "subject": "No pudimos confirmar tu depósito: KWL-GOLDEN01",
+    "text": "Hola Ana <Guest>,
+
+No pudimos confirmar tu transferencia bancaria o pago por SINPE Móvil, así que liberamos las fechas reservadas.
+
+ID de reserva: KWL-GOLDEN01
+Propiedad: Geco
+Llegada: 2099-08-01
+Salida: 2099-08-05
+
+Si ya realizaste la transferencia, contáctanos con tu comprobante para que podamos revisarlo.
+
+Puedes buscar nuevas fechas o iniciar una nueva reserva en nuestro sitio web.
+
+Kalawala Vacation Rentals · Puerto Viejo, Costa Rica",
+  },
+}
+`;
+
+exports[`Kalawala golden: emails guestCancellation: every language, byte for byte 1`] = `
+{
+  "de": {
+    "html": "f9fbf098023993aa8cecebb88068bc5c164064a6d0f59f904236c21327e30acc",
+    "subject": "Ihre Buchung wurde storniert: KWL-GOLDEN01",
+    "text": "3d61db805ba75a8b552c1feee845676f2ce1f992bc0d6897ea4b7af83f18231d",
+  },
+  "en": {
+    "html": "3b7b11ceaff9cb3428e98b9f3507b49ee0a4a80d8db010d47beda1223ba7a737",
+    "subject": "Your booking is cancelled: KWL-GOLDEN01",
+    "text": "c2f123408d049916d37d1876685f7011da157ba17ce76898a5d37434b5b69a74",
+  },
+  "es": {
+    "html": "1d3ceb2926fb0245544c57421dbeb8245ba5eaf728f78fc405d80edaf4949e87",
+    "subject": "Cancelamos tu reserva: KWL-GOLDEN01",
+    "text": "d1edcc35da1e63f3a3faf63c908bba1252fafb950a70869e72b33a8862965ad9",
+  },
+  "fr": {
+    "html": "587512c865d2fc15e5273790a27813e3aede48d899076e4939add95c9d45c43f",
+    "subject": "Votre réservation est annulée : KWL-GOLDEN01",
+    "text": "4dfebe569a3ee184b4c5c7ba323bdf3dd052ff34be0152150589ff403a9d4350",
+  },
+  "he": {
+    "html": "4eed97bae45d0813abd826899fc524735d94377cdb0dda6caa3bd38ba9cc0037",
+    "subject": "ההזמנה שלכם בוטלה: KWL-GOLDEN01",
+    "text": "5d553ea22085d2da99450d6242ed0d262551a8ba710ceaaf558d88ff582e29b4",
+  },
+  "hi": {
+    "html": "2f07ac2b2b4f4992aab4856d57e6fe02294aaa0463dc7449f3a762eee304f8c0",
+    "subject": "आपकी बुकिंग रद्द कर दी गई है: KWL-GOLDEN01",
+    "text": "8c4c37545f8b8e8fcd520cc475772eca11243c9fd632e5a75237d88eb35c2b9b",
+  },
+  "it": {
+    "html": "988d1ebcc392e79c15e2805bb928bdd2007c61802bdb4f391a5e7f0f8fc525ea",
+    "subject": "La tua prenotazione è stata annullata: KWL-GOLDEN01",
+    "text": "c19fdf731fc7d4ae4474886aa98bffc01b14fac97a1c8380c1b8f47aa1bf422f",
+  },
+  "nl": {
+    "html": "1f7e97a04a5e5aa08ef955b1143df82090fb12d2261aacd42f1ed6a9e928dd33",
+    "subject": "Je boeking is geannuleerd: KWL-GOLDEN01",
+    "text": "bfae98f611141b2b34b1654b5240eec24358eaeb2024b89105277bbcb9cf35c1",
+  },
+  "pt": {
+    "html": "d3e86538c7dba67eff9c76a2b0797065332a97e3cb18105f7f2b285946bff6c4",
+    "subject": "Sua reserva foi cancelada: KWL-GOLDEN01",
+    "text": "c7023b205b024b43c1ae194008cb10d964cc111a6f4396ec724c6cc935a471a2",
+  },
+}
+`;
+
+exports[`Kalawala golden: emails guestCancellation: full English and Spanish output 1`] = `
+{
+  "en": {
+    "html": "<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f5f5f5;font-family:'Urbanist',Arial,sans-serif">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f5f5f5;padding:32px 0">
+<tr><td align="center">
+<table width="600" cellpadding="0" cellspacing="0" dir="ltr" style="background:#ffffff;border-radius:8px;overflow:hidden;max-width:600px;width:100%">
+  <tr><td style="background:#0B3028;padding:24px 32px">
+    <span style="color:#ffffff;font-size:22px;font-weight:700;letter-spacing:1px">Kalawala</span>
+  </td></tr>
+  <tr><td style="padding:32px;color:#171717;font-size:15px;line-height:1.6;text-align:left">
+    <p>Hi Ana <Guest>,</p>
+<p>We cancelled your booking as you asked. The dates are back on sale and we will not charge you again.</p>
+<table dir="ltr" style="border-collapse:collapse;margin:16px 0"><tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Reservation ID</td><td style="padding:4px 0;color:#171717;font-weight:600">KWL-GOLDEN01</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Property</td><td style="padding:4px 0;color:#171717;font-weight:600">Geco</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Arrival</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-01</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Departure</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-05</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Total</td><td style="padding:4px 0;color:#171717;font-weight:600">USD 510.00</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Reason</td><td style="padding:4px 0;color:#171717;font-weight:600">guest_request</td></tr></table>
+<p style="color:#294F44;font-weight:600">Our team issues refunds by hand, back to the PayPal account you paid with. It can take a few business days to appear.</p>
+<p style="color:#888;font-size:13px">If you did not request this cancellation, please contact us straight away.</p>
+  </td></tr>
+  <tr><td style="background:#f0f0f0;padding:16px 32px;color:#888;font-size:12px;text-align:center">
+    Kalawala Vacation Rentals · Puerto Viejo, Costa Rica
+  </td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>",
+    "subject": "Your booking is cancelled: KWL-GOLDEN01",
+    "text": "Hi Ana <Guest>,
+
+We cancelled your booking as you asked. The dates are back on sale and we will not charge you again.
+
+Reservation ID: KWL-GOLDEN01
+Property: Geco
+Arrival: 2099-08-01
+Departure: 2099-08-05
+Total: USD 510.00
+Reason: guest_request
+
+Our team issues refunds by hand, back to the PayPal account you paid with. It can take a few business days to appear.
+
+If you did not request this cancellation, please contact us straight away.
+
+Kalawala Vacation Rentals · Puerto Viejo, Costa Rica",
+  },
+  "es": {
+    "html": "<!DOCTYPE html>
+<html lang="es" dir="ltr">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f5f5f5;font-family:'Urbanist',Arial,sans-serif">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f5f5f5;padding:32px 0">
+<tr><td align="center">
+<table width="600" cellpadding="0" cellspacing="0" dir="ltr" style="background:#ffffff;border-radius:8px;overflow:hidden;max-width:600px;width:100%">
+  <tr><td style="background:#0B3028;padding:24px 32px">
+    <span style="color:#ffffff;font-size:22px;font-weight:700;letter-spacing:1px">Kalawala</span>
+  </td></tr>
+  <tr><td style="padding:32px;color:#171717;font-size:15px;line-height:1.6;text-align:left">
+    <p>Hola Ana <Guest>,</p>
+<p>Cancelamos tu reserva como lo pediste. Las fechas quedaron liberadas y no te volveremos a cobrar.</p>
+<table dir="ltr" style="border-collapse:collapse;margin:16px 0"><tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">ID de reserva</td><td style="padding:4px 0;color:#171717;font-weight:600">KWL-GOLDEN01</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Propiedad</td><td style="padding:4px 0;color:#171717;font-weight:600">Geco</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Llegada</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-01</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Salida</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-05</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Total</td><td style="padding:4px 0;color:#171717;font-weight:600">USD 510.00</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Motivo</td><td style="padding:4px 0;color:#171717;font-weight:600">guest_request</td></tr></table>
+<p style="color:#294F44;font-weight:600">Nuestro equipo procesa los reembolsos a mano y lo devolverá a la cuenta de PayPal con la que pagaste. Puede tardar algunos días hábiles en reflejarse.</p>
+<p style="color:#888;font-size:13px">Si no solicitaste esta cancelación, contáctanos de inmediato.</p>
+  </td></tr>
+  <tr><td style="background:#f0f0f0;padding:16px 32px;color:#888;font-size:12px;text-align:center">
+    Kalawala Vacation Rentals · Puerto Viejo, Costa Rica
+  </td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>",
+    "subject": "Cancelamos tu reserva: KWL-GOLDEN01",
+    "text": "Hola Ana <Guest>,
+
+Cancelamos tu reserva como lo pediste. Las fechas quedaron liberadas y no te volveremos a cobrar.
+
+ID de reserva: KWL-GOLDEN01
+Propiedad: Geco
+Llegada: 2099-08-01
+Salida: 2099-08-05
+Total: USD 510.00
+Motivo: guest_request
+
+Nuestro equipo procesa los reembolsos a mano y lo devolverá a la cuenta de PayPal con la que pagaste. Puede tardar algunos días hábiles en reflejarse.
+
+Si no solicitaste esta cancelación, contáctanos de inmediato.
+
+Kalawala Vacation Rentals · Puerto Viejo, Costa Rica",
+  },
+}
+`;
+
+exports[`Kalawala golden: emails holdCreated: every language, byte for byte 1`] = `
+{
+  "de": {
+    "html": "80b8d04fcf4b52488ab63788e52af5b9159074df3a73ae362f710392ca05cdf0",
+    "subject": "Ihre Reservierung ist aktiv: KWL-GOLDEN01",
+    "text": "e52070ec8f0c86e0ef104c1dcafffcfdda4eb0a3a8a2bb020da0a2c572ecc503",
+  },
+  "en": {
+    "html": "126bf8382e8796493140c604d7f8cc64a3cacfcdc00da20fae640d94f9639e11",
+    "subject": "Your hold is active: KWL-GOLDEN01",
+    "text": "00a1a77c12d9c541cd6e71637ba9a2c218d0d0754e58b3d13a88265183d4397c",
+  },
+  "es": {
+    "html": "4c18d28842ba53a6a6e1436a736a8093d6e9fd3a91c6a1b024029323004f75f7",
+    "subject": "Tu reserva está activa: KWL-GOLDEN01",
+    "text": "3ae81627029f066053fb715ff1161df4e51117a2310c9ef3b39e8eb99c9eae76",
+  },
+  "fr": {
+    "html": "af06c365eb98e80b1fc4030eaa71c579cea70f87297cdd0bd3a72a14771b8413",
+    "subject": "Votre réservation est active : KWL-GOLDEN01",
+    "text": "8e5f71de3760c3ab30d544b5dc9667cbfc5b34ed684943359ad866dbaacf155b",
+  },
+  "he": {
+    "html": "a2cbde76cdb3f84362d665e3233a8abc8ae2008092019ee990f9fbcb6b152575",
+    "subject": "ההזמנה שלך פעילה: KWL-GOLDEN01",
+    "text": "f557fc61ceac1e998c383f7538d51c710dc02a35ac9de088ff6566c9f465fc8d",
+  },
+  "hi": {
+    "html": "3e8a279e16d33a395e591b835c495b72d3904be98e470527d44ed153007db911",
+    "subject": "आपका होल्ड सक्रिय है: KWL-GOLDEN01",
+    "text": "bd20aec753bd2e7acb8c299358709da3b0a624cf5a5d054cd76522861f8a5d2e",
+  },
+  "it": {
+    "html": "e7cd93e69e8a63cea23eb4184e966c379c56675cf461445127017888a050e0d0",
+    "subject": "La tua prenotazione è attiva: KWL-GOLDEN01",
+    "text": "852e26581e1b40e0ce7195e133f311e3a62f4b4a54055c7416fced1d61693d55",
+  },
+  "nl": {
+    "html": "d90c09520875d170fa4616490aaae2f251d389acded1d08211261a713e9e82c4",
+    "subject": "Je reservering is actief: KWL-GOLDEN01",
+    "text": "a75f4a9fc5147df1c4c4dd899aa10fb8f99ba29db5cb5e5f1b95ebea8446e4c9",
+  },
+  "pt": {
+    "html": "146210b06b304ff86589e72202f0416ffe51731f3f76ae3edf2648093142cd87",
+    "subject": "Sua reserva está ativa: KWL-GOLDEN01",
+    "text": "4a684b4aa8a0db2bbbd00ca71372afab8b87aff968e5260d491b8aad051923f1",
+  },
+}
+`;
+
+exports[`Kalawala golden: emails holdCreated: full English and Spanish output 1`] = `
+{
+  "en": {
+    "html": "<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f5f5f5;font-family:'Urbanist',Arial,sans-serif">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f5f5f5;padding:32px 0">
+<tr><td align="center">
+<table width="600" cellpadding="0" cellspacing="0" dir="ltr" style="background:#ffffff;border-radius:8px;overflow:hidden;max-width:600px;width:100%">
+  <tr><td style="background:#0B3028;padding:24px 32px">
+    <span style="color:#ffffff;font-size:22px;font-weight:700;letter-spacing:1px">Kalawala</span>
+  </td></tr>
+  <tr><td style="padding:32px;color:#171717;font-size:15px;line-height:1.6;text-align:left">
+    <p>Hi Ana <Guest>,</p>
+<p>Your hold is active, so the dates are yours for now.</p>
+<table dir="ltr" style="border-collapse:collapse;margin:16px 0"><tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Reservation ID</td><td style="padding:4px 0;color:#171717;font-weight:600">KWL-GOLDEN01</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Property</td><td style="padding:4px 0;color:#171717;font-weight:600">Geco</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Arrival</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-01</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Departure</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-05</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Guests</td><td style="padding:4px 0;color:#171717;font-weight:600">2</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Total</td><td style="padding:4px 0;color:#171717;font-weight:600">USD 510.00</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Hold expires</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-07-01</td></tr></table>
+<p style="color:#294F44;font-weight:600">Complete your PayPal payment before the hold expires and the booking is confirmed.</p>
+<p style="color:#888;font-size:13px">If the hold expires, the dates go back on sale and you will have to start a new search.</p>
+  </td></tr>
+  <tr><td style="background:#f0f0f0;padding:16px 32px;color:#888;font-size:12px;text-align:center">
+    Kalawala Vacation Rentals · Puerto Viejo, Costa Rica
+  </td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>",
+    "subject": "Your hold is active: KWL-GOLDEN01",
+    "text": "Hi Ana <Guest>,
+
+Your hold is active, so the dates are yours for now.
+
+Reservation ID: KWL-GOLDEN01
+Property: Geco
+Arrival: 2099-08-01
+Departure: 2099-08-05
+Guests: 2
+Total: USD 510.00
+Hold expires: 2099-07-01
+
+Complete your PayPal payment before the hold expires and the booking is confirmed.
+
+If the hold expires, the dates go back on sale and you will have to start a new search.
+
+Kalawala Vacation Rentals · Puerto Viejo, Costa Rica",
+  },
+  "es": {
+    "html": "<!DOCTYPE html>
+<html lang="es" dir="ltr">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f5f5f5;font-family:'Urbanist',Arial,sans-serif">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f5f5f5;padding:32px 0">
+<tr><td align="center">
+<table width="600" cellpadding="0" cellspacing="0" dir="ltr" style="background:#ffffff;border-radius:8px;overflow:hidden;max-width:600px;width:100%">
+  <tr><td style="background:#0B3028;padding:24px 32px">
+    <span style="color:#ffffff;font-size:22px;font-weight:700;letter-spacing:1px">Kalawala</span>
+  </td></tr>
+  <tr><td style="padding:32px;color:#171717;font-size:15px;line-height:1.6;text-align:left">
+    <p>Hola Ana <Guest>,</p>
+<p>Tu reserva provisional está activa, así que las fechas son tuyas por ahora.</p>
+<table dir="ltr" style="border-collapse:collapse;margin:16px 0"><tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">ID de reserva</td><td style="padding:4px 0;color:#171717;font-weight:600">KWL-GOLDEN01</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Propiedad</td><td style="padding:4px 0;color:#171717;font-weight:600">Geco</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Llegada</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-01</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Salida</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-05</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Huéspedes</td><td style="padding:4px 0;color:#171717;font-weight:600">2</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Total</td><td style="padding:4px 0;color:#171717;font-weight:600">USD 510.00</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">La reserva expira</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-07-01</td></tr></table>
+<p style="color:#294F44;font-weight:600">Completa el pago con PayPal antes de que expire la reserva y tu estadía queda confirmada.</p>
+<p style="color:#888;font-size:13px">Si la reserva expira, las fechas vuelven a estar disponibles y tendrás que empezar una nueva búsqueda.</p>
+  </td></tr>
+  <tr><td style="background:#f0f0f0;padding:16px 32px;color:#888;font-size:12px;text-align:center">
+    Kalawala Vacation Rentals · Puerto Viejo, Costa Rica
+  </td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>",
+    "subject": "Tu reserva está activa: KWL-GOLDEN01",
+    "text": "Hola Ana <Guest>,
+
+Tu reserva provisional está activa, así que las fechas son tuyas por ahora.
+
+ID de reserva: KWL-GOLDEN01
+Propiedad: Geco
+Llegada: 2099-08-01
+Salida: 2099-08-05
+Huéspedes: 2
+Total: USD 510.00
+La reserva expira: 2099-07-01
+
+Completa el pago con PayPal antes de que expire la reserva y tu estadía queda confirmada.
+
+Si la reserva expira, las fechas vuelven a estar disponibles y tendrás que empezar una nueva búsqueda.
+
+Kalawala Vacation Rentals · Puerto Viejo, Costa Rica",
+  },
+}
+`;
+
+exports[`Kalawala golden: emails optional fields left out (fallbacks for contact, refunds, bank info) 1`] = `
+{
+  "bookingConfirmed": {
+    "html": "47ad6dcc954f003bb314f0a4408718b6236eb5230ac9694a685b9978bc7c05f4",
+    "subject": "Booking confirmed: KWL-GOLDEN02",
+    "text": "bd0c8ee732925c60c336b86c0d201758700be8c170579642dbfe3da73f706101",
+  },
+  "cancelled": {
+    "html": "be53cae4e0fea661a6f6096710caeef709a291b599e49f3b10f198716971b6e4",
+    "subject": "Reservation cancelled: KWL-GOLDEN02",
+    "text": "d00cfb92480a86febe1815429626c22cd9d945a4d5f7a6eeab69a4c917c2e2cb",
+  },
+  "depositConfirmed": {
+    "html": "db19129e42b1553499f998abc8b3545cbfd449939e031afa49b2d523665b129b",
+    "subject": "Booking confirmed: KWL-GOLDEN02",
+    "text": "5dac7deec6aa6aa8ab33b7d3319939d0900de4c542b333c34738b9871aa8b66b",
+  },
+  "depositHandoff": {
+    "html": "92b317e4066cf163b779cc1b833bcb51a67cb3bb305a7ab9c951ee0f269de748",
+    "subject": "Manual deposit instructions from Kalawala",
+    "text": "eacea96a26309244f66e589a82a335216e1a74717d00a835007fbbc0635bd217",
+  },
+  "depositInstructions": {
+    "html": "3fc17c9d9be499793869850f071d57dae96113a9b4850d6515ec142985f62de0",
+    "subject": "Complete your bank transfer: KWL-GOLDEN02",
+    "text": "c0bdfb7895dd25e69415adf56a5767efe81fb26fb5a3dfe2e50d6d14296ab924",
+  },
+  "depositRejected": {
+    "html": "15dcccd5d26a2922e0f5de88f6146c80c7dbccc7b5daba06935e736180ec0458",
+    "subject": "We could not confirm your deposit: KWL-GOLDEN02",
+    "text": "62f368001bf643e960b50c010dde2679b562b5e25dc6a4017a124c4c9ddb7b13",
+  },
+  "guestCancellation": {
+    "html": "897c3e4bb1006b94d792e0fb3cf45eece8c554f6997c8416bbf6344b70596ec1",
+    "subject": "Your booking is cancelled: KWL-GOLDEN02",
+    "text": "d25ee8eb3f6b415ae9efa36fef9493ac0bc9c686512c7d396838c9b35bbb0624",
+  },
+  "holdCreated": {
+    "html": "8e5ed2e54555be44a6fb0bd53871ebbd3d53c25be8a37fb194c38623ade26332",
+    "subject": "Your hold is active: KWL-GOLDEN02",
+    "text": "f7477d2b9e6b3963572ee35605baf50b749a8f751c05e9dae1b05e0b0df87ae0",
+  },
+  "paymentPending": {
+    "html": "f9085244914a8c3528f1fda4f9d1ffa7363729e6a2989601bfbb5a0d1ba0720a",
+    "subject": "Complete your payment: KWL-GOLDEN02",
+    "text": "40e83d3dc08e7043aa1c50b8ebd1406236bba64366830ae3631fcf7f0738da87",
+  },
+  "staffCancellation": {
+    "html": "11fde5cdb7c292d330a64d41e4aafd68be522c5e7968a5e86f256eb340178209",
+    "subject": "[ACTION] Guest cancelled KWL-GOLDEN02: refund required",
+    "text": "9cbccdc9f6330792b2ca7e23196ed5408a259afc5f1cada75b48b1e1bd783130",
+  },
+  "staffCancellationRequest": {
+    "html": "45d9c59cb1d89440acfe3708afe0e2f4d97daf640786863be84c8cb605a71807",
+    "subject": "[ACTION] Cancellation request: KWL-GOLDEN02",
+    "text": "a3d4dbf929682cbbae6c895f675c574bb0bc524e2919750631ca7f71e2b7f175",
+  },
+  "staffDepositReview": {
+    "html": "ab5f4d36e4748c498b0591b82709ef5abcf33d99b4c8d1ea8f9f56033a1f01ab",
+    "subject": "[ACTION] Deposit booking awaiting confirmation: KWL-GOLDEN02",
+    "text": "3c6f305a81162a13abcca718c0723ec2981cf9853edc3f2e5dd05815acdc5e56",
+  },
+  "staffHelpRequest": {
+    "html": "907363a5e2189cdf096695847599ba6771d424f47779f25039f85cb3c1e7f195",
+    "subject": "Help request: KWL-GOLDEN02",
+    "text": "bcbfb2fd7beead1af7e39ca93e840c053c326ea6756d9a7e81bb633b5fd32349",
+  },
+}
+`;
+
+exports[`Kalawala golden: emails paymentPending: every language, byte for byte 1`] = `
+{
+  "de": {
+    "html": "56cf9f442dd59be96bc7fac2fb1bfba466409d4db4cf292492103a7a351603b5",
+    "subject": "Schließen Sie Ihre Zahlung ab: KWL-GOLDEN01",
+    "text": "71a00404374966020cef052ef2de24f7d0f37ef0bb15a43b3709bd542627bce6",
+  },
+  "en": {
+    "html": "24445dd7ec288049054b092ed34a4cfae46d50556085c8c690baadba0cb581ca",
+    "subject": "Complete your payment: KWL-GOLDEN01",
+    "text": "f6a617fff470e7c4c9c92368c5db89c3a34dfc4f99b6944e09924dff1cbd9ea7",
+  },
+  "es": {
+    "html": "2a5f7ca9385293e99a001dd2a512c7215e6afeb714370267e79a2da261e797c2",
+    "subject": "Completa tu pago: KWL-GOLDEN01",
+    "text": "11f73eecae3a240f21eca276ca8d838918b0112f8da98842eae22b3facfdcb5f",
+  },
+  "fr": {
+    "html": "deb5ab4194caa03926b855bdf8d0e93542cba723334cee9e167165ac934f8e8e",
+    "subject": "Finalisez votre paiement : KWL-GOLDEN01",
+    "text": "8e0df9c5cecc3c158a701991ca797e5835abb8ddf31ca55793460171109f505d",
+  },
+  "he": {
+    "html": "1bcdf301559d9c3c844a890b80cc6ce56e2c869aebc125a25853207892f02ef7",
+    "subject": "השלימו את התשלום: KWL-GOLDEN01",
+    "text": "6b0f7f0bc0823e9d5ec9d092c786a1246ccaaabebaf7590733397192f0ddfc09",
+  },
+  "hi": {
+    "html": "7f22a6a4ef02b38b1ca336143053f2a75da4637dffc61bb399c38503ce893808",
+    "subject": "अपना भुगतान पूरा करें: KWL-GOLDEN01",
+    "text": "969d177a37b785f2abf7fc6d35570bcb55f041aa2033a23303f1ac143f88d6a4",
+  },
+  "it": {
+    "html": "617e1a0edd8198fd777208cee26e8e8d36582885c942358a43586a33580bb68a",
+    "subject": "Completa il pagamento: KWL-GOLDEN01",
+    "text": "52b1947ffe1f2721caa2bd3c80e35ddc8e2561ceb157416379a784321d821b71",
+  },
+  "nl": {
+    "html": "0a0aadd3b0d40c3a4b62cf1d7a951521bc6acd0664c6438aa690df363c111b66",
+    "subject": "Rond je betaling af: KWL-GOLDEN01",
+    "text": "bcb286b18a413bf43824ff7f7169892282ecea6f575d5f687c0585965730c97a",
+  },
+  "pt": {
+    "html": "1d877c49af2529ff02ce801a676cdaf6c28463ee81e45055193476183e78c70a",
+    "subject": "Conclua seu pagamento: KWL-GOLDEN01",
+    "text": "3603ee894b8b3f72e6cc4c0a03c1a6dd0eaf3f03233dacbf5f1e6846f38a9c24",
+  },
+}
+`;
+
+exports[`Kalawala golden: emails paymentPending: full English and Spanish output 1`] = `
+{
+  "en": {
+    "html": "<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f5f5f5;font-family:'Urbanist',Arial,sans-serif">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f5f5f5;padding:32px 0">
+<tr><td align="center">
+<table width="600" cellpadding="0" cellspacing="0" dir="ltr" style="background:#ffffff;border-radius:8px;overflow:hidden;max-width:600px;width:100%">
+  <tr><td style="background:#0B3028;padding:24px 32px">
+    <span style="color:#ffffff;font-size:22px;font-weight:700;letter-spacing:1px">Kalawala</span>
+  </td></tr>
+  <tr><td style="padding:32px;color:#171717;font-size:15px;line-height:1.6;text-align:left">
+    <p>Hi Ana <Guest>,</p>
+<p>We created your PayPal order. Approve the payment and your booking is confirmed.</p>
+<table dir="ltr" style="border-collapse:collapse;margin:16px 0"><tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Reservation ID</td><td style="padding:4px 0;color:#171717;font-weight:600">KWL-GOLDEN01</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Property</td><td style="padding:4px 0;color:#171717;font-weight:600">Geco</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Arrival</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-01</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Departure</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-05</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Guests</td><td style="padding:4px 0;color:#171717;font-weight:600">2</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Total</td><td style="padding:4px 0;color:#171717;font-weight:600">USD 510.00</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">PayPal Order</td><td style="padding:4px 0;color:#171717;font-weight:600">GOLDEN-ORDER-001</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Hold expires</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-07-01</td></tr></table>
+<p style="color:#294F44;font-weight:600"><a href="https://www.reservaskalawala.com/en/book?bookingSessionId=golden" style="color:#294F44;font-weight:600">Return to the booking page to approve your PayPal payment.</a></p>
+<p style="color:#888;font-size:13px">The hold expires if you do not complete the payment in time.</p>
+  </td></tr>
+  <tr><td style="background:#f0f0f0;padding:16px 32px;color:#888;font-size:12px;text-align:center">
+    Kalawala Vacation Rentals · Puerto Viejo, Costa Rica
+  </td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>",
+    "subject": "Complete your payment: KWL-GOLDEN01",
+    "text": "Hi Ana <Guest>,
+
+We created your PayPal order. Approve the payment and your booking is confirmed.
+
+Reservation ID: KWL-GOLDEN01
+Property: Geco
+Arrival: 2099-08-01
+Departure: 2099-08-05
+Guests: 2
+Total: USD 510.00
+PayPal Order: GOLDEN-ORDER-001
+Hold expires: 2099-07-01
+
+Return to the booking page to approve your PayPal payment.: https://www.reservaskalawala.com/en/book?bookingSessionId=golden
+
+The hold expires if you do not complete the payment in time.
+
+Kalawala Vacation Rentals · Puerto Viejo, Costa Rica",
+  },
+  "es": {
+    "html": "<!DOCTYPE html>
+<html lang="es" dir="ltr">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f5f5f5;font-family:'Urbanist',Arial,sans-serif">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f5f5f5;padding:32px 0">
+<tr><td align="center">
+<table width="600" cellpadding="0" cellspacing="0" dir="ltr" style="background:#ffffff;border-radius:8px;overflow:hidden;max-width:600px;width:100%">
+  <tr><td style="background:#0B3028;padding:24px 32px">
+    <span style="color:#ffffff;font-size:22px;font-weight:700;letter-spacing:1px">Kalawala</span>
+  </td></tr>
+  <tr><td style="padding:32px;color:#171717;font-size:15px;line-height:1.6;text-align:left">
+    <p>Hola Ana <Guest>,</p>
+<p>Creamos tu orden de PayPal. Aprueba el pago y tu reserva queda confirmada.</p>
+<table dir="ltr" style="border-collapse:collapse;margin:16px 0"><tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">ID de reserva</td><td style="padding:4px 0;color:#171717;font-weight:600">KWL-GOLDEN01</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Propiedad</td><td style="padding:4px 0;color:#171717;font-weight:600">Geco</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Llegada</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-01</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Salida</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-05</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Huéspedes</td><td style="padding:4px 0;color:#171717;font-weight:600">2</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Total</td><td style="padding:4px 0;color:#171717;font-weight:600">USD 510.00</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Orden PayPal</td><td style="padding:4px 0;color:#171717;font-weight:600">GOLDEN-ORDER-001</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">La reserva expira</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-07-01</td></tr></table>
+<p style="color:#294F44;font-weight:600"><a href="https://www.reservaskalawala.com/en/book?bookingSessionId=golden" style="color:#294F44;font-weight:600">Regresa a la página de reserva para aprobar tu pago con PayPal.</a></p>
+<p style="color:#888;font-size:13px">La reserva expira si no completas el pago a tiempo.</p>
+  </td></tr>
+  <tr><td style="background:#f0f0f0;padding:16px 32px;color:#888;font-size:12px;text-align:center">
+    Kalawala Vacation Rentals · Puerto Viejo, Costa Rica
+  </td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>",
+    "subject": "Completa tu pago: KWL-GOLDEN01",
+    "text": "Hola Ana <Guest>,
+
+Creamos tu orden de PayPal. Aprueba el pago y tu reserva queda confirmada.
+
+ID de reserva: KWL-GOLDEN01
+Propiedad: Geco
+Llegada: 2099-08-01
+Salida: 2099-08-05
+Huéspedes: 2
+Total: USD 510.00
+Orden PayPal: GOLDEN-ORDER-001
+La reserva expira: 2099-07-01
+
+Regresa a la página de reserva para aprobar tu pago con PayPal.: https://www.reservaskalawala.com/en/book?bookingSessionId=golden
+
+La reserva expira si no completas el pago a tiempo.
+
+Kalawala Vacation Rentals · Puerto Viejo, Costa Rica",
+  },
+}
+`;
+
+exports[`Kalawala golden: emails staffCancellation: every language, byte for byte 1`] = `
+{
+  "de": {
+    "html": "1aa498dcde2e4bd4e758ba4b08945e1a7f0aca32aa574bbee5ee7ae2fb5358c9",
+    "subject": "[AKTION] Gast hat storniert KWL-GOLDEN01: Rückerstattung erforderlich",
+    "text": "92742690ce11dab07af0decad1f45663d34ad3e70023a185486709639e0e012b",
+  },
+  "en": {
+    "html": "dbe581b48e988bb4d55c08e8153d98f7b25ca799576828a5ff4a41a9ed2b5520",
+    "subject": "[ACTION] Guest cancelled KWL-GOLDEN01: refund required",
+    "text": "86f78a1917f5c7dd720faf12f1ab69a01d045e1de50dede40a4b87562f317168",
+  },
+  "es": {
+    "html": "898b4e8d24459ee5e7aefdda254ddbf849949ebfe4f42c0c70cef99ff9a35f4a",
+    "subject": "[ACCIÓN] Huésped canceló KWL-GOLDEN01: reembolso requerido",
+    "text": "784000f9d88bc22264f8007b6bde69b879e85b31ea45a02160aa7a18f6707fc1",
+  },
+  "fr": {
+    "html": "4d8a6399673d6e64756fcd2000432b2cb9d0ed0db7f1f77a5f8282caa3f027af",
+    "subject": "[ACTION] Le client a annulé KWL-GOLDEN01 : remboursement requis",
+    "text": "cbf39e30f82818cef1743091aaa1b6891a2f99d96594e241eb845cda463a4a93",
+  },
+  "he": {
+    "html": "ed7572c012db06a89695d876a9a2ceb8901b29a3e98c37963e8800931c96866b",
+    "subject": "[פעולה נדרשת] האורח ביטל KWL-GOLDEN01: נדרש החזר כספי",
+    "text": "c4a492862f6dcf8e1b47c9b9af66b0f8dfd016f619536ff56792306dd512db72",
+  },
+  "hi": {
+    "html": "ff51d3b828e7449db3631c8287537fb45af51c8c28f5280e0ef8002ec0a2c89e",
+    "subject": "[कार्रवाई आवश्यक] मेहमान ने रद्द किया KWL-GOLDEN01: रिफंड आवश्यक",
+    "text": "a94bfba2b7d1973af11ac58dc2032e2eac64d360d8d94150eb264be6763ce6e4",
+  },
+  "it": {
+    "html": "cd522b7dfc8b88180cbdeda8d3e6e914fa4afa1e285e48bae3823801e80abfc1",
+    "subject": "[AZIONE] L'ospite ha annullato KWL-GOLDEN01: rimborso richiesto",
+    "text": "0d39f09a7ad835377b2b7bab9559ed0ad382cf7c12a87f22203b102e8529e0c1",
+  },
+  "nl": {
+    "html": "9725e4c94cd72a890f8dec625dc7e68e32a423f97e4fa8b468e5812c190b70ca",
+    "subject": "[ACTIE] Gast heeft geannuleerd KWL-GOLDEN01: terugbetaling vereist",
+    "text": "add853c0d46a5be457adae8239f95873bf2abaf2be7251456f634fa63e3d4a7f",
+  },
+  "pt": {
+    "html": "333493599f908705e18df636653ce8e22a18dd2f58558ddac37c06b3afdfa4cd",
+    "subject": "[AÇÃO] Hóspede cancelou KWL-GOLDEN01: reembolso necessário",
+    "text": "f6390abaa822085704bf6513ba24424461a022997476e4dac734397c35cc5354",
+  },
+}
+`;
+
+exports[`Kalawala golden: emails staffCancellation: full English and Spanish output 1`] = `
+{
+  "en": {
+    "html": "<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f5f5f5;font-family:'Urbanist',Arial,sans-serif">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f5f5f5;padding:32px 0">
+<tr><td align="center">
+<table width="600" cellpadding="0" cellspacing="0" dir="ltr" style="background:#ffffff;border-radius:8px;overflow:hidden;max-width:600px;width:100%">
+  <tr><td style="background:#0B3028;padding:24px 32px">
+    <span style="color:#ffffff;font-size:22px;font-weight:700;letter-spacing:1px">Kalawala</span>
+  </td></tr>
+  <tr><td style="padding:32px;color:#171717;font-size:15px;line-height:1.6;text-align:left">
+    <p>A guest cancelled their booking through the guest portal. The Smoobu reservation has already been cancelled and the dates released.</p>
+<table dir="ltr" style="border-collapse:collapse;margin:16px 0"><tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Reservation ID</td><td style="padding:4px 0;color:#171717;font-weight:600">KWL-GOLDEN01</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Property</td><td style="padding:4px 0;color:#171717;font-weight:600">Geco</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Arrival</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-01</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Departure</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-05</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Guests</td><td style="padding:4px 0;color:#171717;font-weight:600">2</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Total</td><td style="padding:4px 0;color:#171717;font-weight:600">USD 510.00</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">PayPal Capture</td><td style="padding:4px 0;color:#171717;font-weight:600">GOLDEN-CAP-001</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Reason</td><td style="padding:4px 0;color:#171717;font-weight:600">guest_request</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Guest contact</td><td style="padding:4px 0;color:#171717;font-weight:600">Ana <Guest> · ana@golden.test</td></tr></table>
+<p style="color:#294F44;font-weight:600">Issue the refund in PayPal for the capture below. The payment is flagged as refund_flagged until you do.</p>
+  </td></tr>
+  <tr><td style="background:#f0f0f0;padding:16px 32px;color:#888;font-size:12px;text-align:center">
+    Kalawala Vacation Rentals · Puerto Viejo, Costa Rica
+  </td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>",
+    "subject": "[ACTION] Guest cancelled KWL-GOLDEN01: refund required",
+    "text": "A guest cancelled their booking through the guest portal. The Smoobu reservation has already been cancelled and the dates released.
+
+Reservation ID: KWL-GOLDEN01
+Property: Geco
+Arrival: 2099-08-01
+Departure: 2099-08-05
+Guests: 2
+Total: USD 510.00
+PayPal Capture: GOLDEN-CAP-001
+Reason: guest_request
+Guest contact: Ana <Guest> · ana@golden.test
+
+Issue the refund in PayPal for the capture below. The payment is flagged as refund_flagged until you do.
+
+Kalawala Vacation Rentals · Puerto Viejo, Costa Rica",
+  },
+  "es": {
+    "html": "<!DOCTYPE html>
+<html lang="es" dir="ltr">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f5f5f5;font-family:'Urbanist',Arial,sans-serif">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f5f5f5;padding:32px 0">
+<tr><td align="center">
+<table width="600" cellpadding="0" cellspacing="0" dir="ltr" style="background:#ffffff;border-radius:8px;overflow:hidden;max-width:600px;width:100%">
+  <tr><td style="background:#0B3028;padding:24px 32px">
+    <span style="color:#ffffff;font-size:22px;font-weight:700;letter-spacing:1px">Kalawala</span>
+  </td></tr>
+  <tr><td style="padding:32px;color:#171717;font-size:15px;line-height:1.6;text-align:left">
+    <p>Un huésped canceló su reserva desde el portal. La reserva en Smoobu ya fue cancelada y las fechas quedaron liberadas.</p>
+<table dir="ltr" style="border-collapse:collapse;margin:16px 0"><tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">ID de reserva</td><td style="padding:4px 0;color:#171717;font-weight:600">KWL-GOLDEN01</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Propiedad</td><td style="padding:4px 0;color:#171717;font-weight:600">Geco</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Llegada</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-01</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Salida</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-05</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Huéspedes</td><td style="padding:4px 0;color:#171717;font-weight:600">2</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Total</td><td style="padding:4px 0;color:#171717;font-weight:600">USD 510.00</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Captura PayPal</td><td style="padding:4px 0;color:#171717;font-weight:600">GOLDEN-CAP-001</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Motivo</td><td style="padding:4px 0;color:#171717;font-weight:600">guest_request</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Contacto del huésped</td><td style="padding:4px 0;color:#171717;font-weight:600">Ana <Guest> · ana@golden.test</td></tr></table>
+<p style="color:#294F44;font-weight:600">Emite el reembolso en PayPal para la captura indicada abajo. El pago queda marcado como refund_flagged hasta que lo hagas.</p>
+  </td></tr>
+  <tr><td style="background:#f0f0f0;padding:16px 32px;color:#888;font-size:12px;text-align:center">
+    Kalawala Vacation Rentals · Puerto Viejo, Costa Rica
+  </td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>",
+    "subject": "[ACCIÓN] Huésped canceló KWL-GOLDEN01: reembolso requerido",
+    "text": "Un huésped canceló su reserva desde el portal. La reserva en Smoobu ya fue cancelada y las fechas quedaron liberadas.
+
+ID de reserva: KWL-GOLDEN01
+Propiedad: Geco
+Llegada: 2099-08-01
+Salida: 2099-08-05
+Huéspedes: 2
+Total: USD 510.00
+Captura PayPal: GOLDEN-CAP-001
+Motivo: guest_request
+Contacto del huésped: Ana <Guest> · ana@golden.test
+
+Emite el reembolso en PayPal para la captura indicada abajo. El pago queda marcado como refund_flagged hasta que lo hagas.
+
+Kalawala Vacation Rentals · Puerto Viejo, Costa Rica",
+  },
+}
+`;
+
+exports[`Kalawala golden: emails staffCancellationRequest: every language, byte for byte 1`] = `
+{
+  "de": {
+    "html": "c22191f04e1ab84045130d8d74a76cab807d68ef32913784cb88d56a570902fc",
+    "subject": "[AKTION] Stornierungsanfrage: KWL-GOLDEN01",
+    "text": "0e1001335fe9e48608a62b44bb6773b9cdc74287cd2c12e456e01374c765584d",
+  },
+  "en": {
+    "html": "f32d32597f68d5dea0afc9fdfc003c0e89396265f6cee278b05167e67bbdc40c",
+    "subject": "[ACTION] Cancellation request: KWL-GOLDEN01",
+    "text": "28e753ac95ab3b80d7907814bb15eb465978f58d547f23a0b14c05aee0a557a6",
+  },
+  "es": {
+    "html": "48034d634af2d8c7356b00323969d28a4112d2953bc95d0b2f7a69d3cb0695e4",
+    "subject": "[ACCIÓN] Solicitud de cancelación: KWL-GOLDEN01",
+    "text": "9e61af7406887a5f26895b0eb7f1e55cdbe191ac96b3b1926bbf53cb6f429535",
+  },
+  "fr": {
+    "html": "91fa5c27bebb9dec5c36fbb5ee3e3c8626cd9938a79f22abe7802cb16bb0e34a",
+    "subject": "[ACTION] Demande d'annulation : KWL-GOLDEN01",
+    "text": "692e1f81c8e7ec6549d92bac1564f9701b49e29e53c8fd21bb732e5f7bcb3353",
+  },
+  "he": {
+    "html": "0124120f93b13e0d9a19c6160f3ddc7dc5378365c24d8ff000413075d2347503",
+    "subject": "[פעולה נדרשת] בקשת ביטול: KWL-GOLDEN01",
+    "text": "dac14a5d998aaa1503ae0d3487816de84bbfc90a43734c5892dc0d134cb16458",
+  },
+  "hi": {
+    "html": "f73ec3c5cca4fd039048b8760e7ce1a43dcd17b82f0f3c718f58a96688d635a3",
+    "subject": "[कार्रवाई आवश्यक] रद्दीकरण अनुरोध: KWL-GOLDEN01",
+    "text": "16ccf49e450808828600b3adeff0d320f22fed616dc06a6fd9c9d5c236ce5906",
+  },
+  "it": {
+    "html": "70e31bfb4314a95ec0a0335ad2c1a96319b932a87a5bfefc155b3bb1b4dd44fc",
+    "subject": "[AZIONE] Richiesta di cancellazione: KWL-GOLDEN01",
+    "text": "8888591994a89007338a6e2442de9e8ee9f6c80a19c86b43858ac5f305db7ebc",
+  },
+  "nl": {
+    "html": "8f04248d233eaf362e61f04b7e9884aa8f534cb7660318e40870fe4b2656195c",
+    "subject": "[ACTIE] Annuleringsverzoek: KWL-GOLDEN01",
+    "text": "7fd7d706f1eec61815f3c38ea01a4e443d8d4782f5868f9e69a339a8de57c795",
+  },
+  "pt": {
+    "html": "bd14d12a808f8b4ce41337916fffb946041b94e3e88fa8eaa958a83d873d74b9",
+    "subject": "[AÇÃO] Solicitação de cancelamento: KWL-GOLDEN01",
+    "text": "e8eeaffb76b58150be0f62d5b28bfe185f5f3ce9ffda16c9784b528209113101",
+  },
+}
+`;
+
+exports[`Kalawala golden: emails staffCancellationRequest: full English and Spanish output 1`] = `
+{
+  "en": {
+    "html": "<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f5f5f5;font-family:'Urbanist',Arial,sans-serif">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f5f5f5;padding:32px 0">
+<tr><td align="center">
+<table width="600" cellpadding="0" cellspacing="0" dir="ltr" style="background:#ffffff;border-radius:8px;overflow:hidden;max-width:600px;width:100%">
+  <tr><td style="background:#0B3028;padding:24px 32px">
+    <span style="color:#ffffff;font-size:22px;font-weight:700;letter-spacing:1px">Kalawala</span>
+  </td></tr>
+  <tr><td style="padding:32px;color:#171717;font-size:15px;line-height:1.6;text-align:left">
+    <p>A guest asked to cancel their confirmed booking through the portal. This is a request, not a self-service cancellation — the booking is still active and Smoobu has not been touched.</p>
+<table dir="ltr" style="border-collapse:collapse;margin:16px 0"><tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Reservation ID</td><td style="padding:4px 0;color:#171717;font-weight:600">KWL-GOLDEN01</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Property</td><td style="padding:4px 0;color:#171717;font-weight:600">Geco</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Arrival</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-01</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Departure</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-05</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Reason</td><td style="padding:4px 0;color:#171717;font-weight:600">guest_request</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Guest contact</td><td style="padding:4px 0;color:#171717;font-weight:600">Ana &lt;Guest&gt; · ana@golden.test</td></tr></table>
+<p style="color:#555;margin-bottom:4px">Message</p>
+<p style="white-space:pre-wrap;background:#f5f5f5;border-radius:6px;padding:12px 16px;margin:0 0 16px">Can we check in early? &lt;b&gt;thanks&lt;/b&gt;</p>
+<p style="color:#294F44;font-weight:600">Follow up with the guest and process the cancellation by hand if appropriate.</p>
+  </td></tr>
+  <tr><td style="background:#f0f0f0;padding:16px 32px;color:#888;font-size:12px;text-align:center">
+    Kalawala Vacation Rentals · Puerto Viejo, Costa Rica
+  </td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>",
+    "subject": "[ACTION] Cancellation request: KWL-GOLDEN01",
+    "text": "A guest asked to cancel their confirmed booking through the portal. This is a request, not a self-service cancellation — the booking is still active and Smoobu has not been touched.
+
+Reservation ID: KWL-GOLDEN01
+Property: Geco
+Arrival: 2099-08-01
+Departure: 2099-08-05
+Reason: guest_request
+Guest contact: Ana &lt;Guest&gt; · ana@golden.test
+
+Message:
+Can we check in early? <b>thanks</b>
+
+Follow up with the guest and process the cancellation by hand if appropriate.
+
+Kalawala Vacation Rentals · Puerto Viejo, Costa Rica",
+  },
+  "es": {
+    "html": "<!DOCTYPE html>
+<html lang="es" dir="ltr">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f5f5f5;font-family:'Urbanist',Arial,sans-serif">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f5f5f5;padding:32px 0">
+<tr><td align="center">
+<table width="600" cellpadding="0" cellspacing="0" dir="ltr" style="background:#ffffff;border-radius:8px;overflow:hidden;max-width:600px;width:100%">
+  <tr><td style="background:#0B3028;padding:24px 32px">
+    <span style="color:#ffffff;font-size:22px;font-weight:700;letter-spacing:1px">Kalawala</span>
+  </td></tr>
+  <tr><td style="padding:32px;color:#171717;font-size:15px;line-height:1.6;text-align:left">
+    <p>Un huésped solicitó cancelar su reserva confirmada desde el portal. Esto es una solicitud, no una cancelación automática — la reserva sigue activa y no se ha tocado Smoobu.</p>
+<table dir="ltr" style="border-collapse:collapse;margin:16px 0"><tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">ID de reserva</td><td style="padding:4px 0;color:#171717;font-weight:600">KWL-GOLDEN01</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Propiedad</td><td style="padding:4px 0;color:#171717;font-weight:600">Geco</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Llegada</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-01</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Salida</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-05</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Motivo</td><td style="padding:4px 0;color:#171717;font-weight:600">guest_request</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Contacto del huésped</td><td style="padding:4px 0;color:#171717;font-weight:600">Ana &lt;Guest&gt; · ana@golden.test</td></tr></table>
+<p style="color:#555;margin-bottom:4px">Mensaje</p>
+<p style="white-space:pre-wrap;background:#f5f5f5;border-radius:6px;padding:12px 16px;margin:0 0 16px">Can we check in early? &lt;b&gt;thanks&lt;/b&gt;</p>
+<p style="color:#294F44;font-weight:600">Da seguimiento al huésped y procesa la cancelación manualmente si corresponde.</p>
+  </td></tr>
+  <tr><td style="background:#f0f0f0;padding:16px 32px;color:#888;font-size:12px;text-align:center">
+    Kalawala Vacation Rentals · Puerto Viejo, Costa Rica
+  </td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>",
+    "subject": "[ACCIÓN] Solicitud de cancelación: KWL-GOLDEN01",
+    "text": "Un huésped solicitó cancelar su reserva confirmada desde el portal. Esto es una solicitud, no una cancelación automática — la reserva sigue activa y no se ha tocado Smoobu.
+
+ID de reserva: KWL-GOLDEN01
+Propiedad: Geco
+Llegada: 2099-08-01
+Salida: 2099-08-05
+Motivo: guest_request
+Contacto del huésped: Ana &lt;Guest&gt; · ana@golden.test
+
+Mensaje:
+Can we check in early? <b>thanks</b>
+
+Da seguimiento al huésped y procesa la cancelación manualmente si corresponde.
+
+Kalawala Vacation Rentals · Puerto Viejo, Costa Rica",
+  },
+}
+`;
+
+exports[`Kalawala golden: emails staffDepositReview: every language, byte for byte 1`] = `
+{
+  "de": {
+    "html": "4f225c7470a116a60640458506b99fa7d0adba888bae105021d1ea28ae7ada2f",
+    "subject": "[AKTION] Anzahlungsbuchung wartet auf Bestätigung: KWL-GOLDEN01",
+    "text": "b2a8c06ef51d2e5a49aecc0d95129b4f0afb4eafce8d85d4d5e61e9e10d493c8",
+  },
+  "en": {
+    "html": "6334b035066eed3b2187037088dfb7fcc8cf58d8bee3015f538dbe4214e32c82",
+    "subject": "[ACTION] Deposit booking awaiting confirmation: KWL-GOLDEN01",
+    "text": "ebaf3474a2da16a3031cffe28360f229abcc0ea84cf231dd0e1405d1030f0aa6",
+  },
+  "es": {
+    "html": "9a44529d4a80db4c48d1cd6ab8f3f811b50a5c5748ddc5cfdec9a8148caed791",
+    "subject": "[ACCIÓN] Reserva por depósito pendiente de confirmar: KWL-GOLDEN01",
+    "text": "4d6f188ee52b9c101e36ac9b0bbce9d3a1f54cd997837e171b12394101557eba",
+  },
+  "fr": {
+    "html": "518894ca8ed4dc47a2f898a7205b3e862aecf047e56f45f84983bb5acf5bb800",
+    "subject": "[ACTION] Réservation par dépôt en attente de confirmation : KWL-GOLDEN01",
+    "text": "1bf32e311153b90eaf01e6c1a939937246b27ca8954624fea614eebeec9757c9",
+  },
+  "he": {
+    "html": "594bdc907f250950e82d4a77cc2c3ec015f0364037946f731c71d35596824c98",
+    "subject": "[פעולה נדרשת] הזמנת הפקדה ממתינה לאישור: KWL-GOLDEN01",
+    "text": "edb4075842f835162024a1f4f43d2f85fef32579eb7dd15858e45fae14309a9e",
+  },
+  "hi": {
+    "html": "f1b29e3586117843b3d6158e8540c3d3a74c937ce9277c5dbe3fa31b84902a1f",
+    "subject": "[कार्रवाई आवश्यक] डिपॉज़िट बुकिंग पुष्टि की प्रतीक्षा में: KWL-GOLDEN01",
+    "text": "f2075a21706f2168a3f22af14eef6fa9360554d36dca473ab0cc30050404da68",
+  },
+  "it": {
+    "html": "8edb1d235245e911f3416e422d8212d0212b67e17d977015ee33d34d341ded94",
+    "subject": "[AZIONE] Prenotazione con deposito in attesa di conferma: KWL-GOLDEN01",
+    "text": "c8ed2a450f0c96c0448e2491d330432a7aa61d47861bb512217b51169d3e2c1f",
+  },
+  "nl": {
+    "html": "8ade12487c5205f685aa857ecdf5c9d0d36a7eb13cc27e4a9c37c0dfd834c19e",
+    "subject": "[ACTIE] Aanbetalingsboeking wacht op bevestiging: KWL-GOLDEN01",
+    "text": "1c466debe916281fefa4c3006eafdf45f2fdb672ed554a05c480bd42eaa245d2",
+  },
+  "pt": {
+    "html": "f2ed92cbae47c971cbe9d842cd6f3cf31e4658270194b0403484acf81948f6bb",
+    "subject": "[AÇÃO] Reserva por depósito aguardando confirmação: KWL-GOLDEN01",
+    "text": "3f75a9342fa4d7e918a4d83e62e0664d7d8a432dbb342b572a10d4cb912e4504",
+  },
+}
+`;
+
+exports[`Kalawala golden: emails staffDepositReview: full English and Spanish output 1`] = `
+{
+  "en": {
+    "html": "<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f5f5f5;font-family:'Urbanist',Arial,sans-serif">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f5f5f5;padding:32px 0">
+<tr><td align="center">
+<table width="600" cellpadding="0" cellspacing="0" dir="ltr" style="background:#ffffff;border-radius:8px;overflow:hidden;max-width:600px;width:100%">
+  <tr><td style="background:#0B3028;padding:24px 32px">
+    <span style="color:#ffffff;font-size:22px;font-weight:700;letter-spacing:1px">Kalawala</span>
+  </td></tr>
+  <tr><td style="padding:32px;color:#171717;font-size:15px;line-height:1.6;text-align:left">
+    <p>A guest booked by bank transfer / SINPE. The dates are held in Smoobu on the blocked channel until you confirm or reject.</p>
+<table dir="ltr" style="border-collapse:collapse;margin:16px 0"><tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Reservation ID</td><td style="padding:4px 0;color:#171717;font-weight:600">KWL-GOLDEN01</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Property</td><td style="padding:4px 0;color:#171717;font-weight:600">Geco</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Arrival</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-01</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Departure</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-05</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Guests</td><td style="padding:4px 0;color:#171717;font-weight:600">2</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Total</td><td style="padding:4px 0;color:#171717;font-weight:600">USD 510.00</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Hold expires</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-07-01T11:00:00.000Z</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Guest contact</td><td style="padding:4px 0;color:#171717;font-weight:600">Ana <Guest> · ana@golden.test · +506 8888 8888</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Uploaded receipt</td><td style="padding:4px 0;color:#171717;font-weight:600">https://receipts.golden.test/receipt.jpg</td></tr></table>
+<p style="font-weight:600">Confirm once the money has landed. Rejecting releases the hold and frees the dates immediately.</p>
+<p><a href="https://api.golden.test/prod/api/staff/deposit-review/confirm-token" style="color:#294F44;font-weight:700">Review and confirm</a></p>
+<p><a href="https://api.golden.test/prod/api/staff/deposit-review/reject-token" style="color:#b03a2e;font-weight:700">Reject and release the dates</a></p>
+  </td></tr>
+  <tr><td style="background:#f0f0f0;padding:16px 32px;color:#888;font-size:12px;text-align:center">
+    Kalawala Vacation Rentals · Puerto Viejo, Costa Rica
+  </td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>",
+    "subject": "[ACTION] Deposit booking awaiting confirmation: KWL-GOLDEN01",
+    "text": "A guest booked by bank transfer / SINPE. The dates are held in Smoobu on the blocked channel until you confirm or reject.
+
+Reservation ID: KWL-GOLDEN01
+Property: Geco
+Arrival: 2099-08-01
+Departure: 2099-08-05
+Guests: 2
+Total: USD 510.00
+Hold expires: 2099-07-01T11:00:00.000Z
+Guest contact: Ana <Guest> · ana@golden.test · +506 8888 8888
+Uploaded receipt: https://receipts.golden.test/receipt.jpg
+
+Confirm once the money has landed. Rejecting releases the hold and frees the dates immediately.
+
+Review and confirm: https://api.golden.test/prod/api/staff/deposit-review/confirm-token
+Reject and release the dates: https://api.golden.test/prod/api/staff/deposit-review/reject-token
+
+Kalawala Vacation Rentals · Puerto Viejo, Costa Rica",
+  },
+  "es": {
+    "html": "<!DOCTYPE html>
+<html lang="es" dir="ltr">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f5f5f5;font-family:'Urbanist',Arial,sans-serif">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f5f5f5;padding:32px 0">
+<tr><td align="center">
+<table width="600" cellpadding="0" cellspacing="0" dir="ltr" style="background:#ffffff;border-radius:8px;overflow:hidden;max-width:600px;width:100%">
+  <tr><td style="background:#0B3028;padding:24px 32px">
+    <span style="color:#ffffff;font-size:22px;font-weight:700;letter-spacing:1px">Kalawala</span>
+  </td></tr>
+  <tr><td style="padding:32px;color:#171717;font-size:15px;line-height:1.6;text-align:left">
+    <p>Un huésped reservó por transferencia / SINPE. Las fechas están bloqueadas en Smoobu en el canal Blocked hasta que confirmes o rechaces.</p>
+<table dir="ltr" style="border-collapse:collapse;margin:16px 0"><tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">ID de reserva</td><td style="padding:4px 0;color:#171717;font-weight:600">KWL-GOLDEN01</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Propiedad</td><td style="padding:4px 0;color:#171717;font-weight:600">Geco</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Llegada</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-01</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Salida</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-05</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Huéspedes</td><td style="padding:4px 0;color:#171717;font-weight:600">2</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Total</td><td style="padding:4px 0;color:#171717;font-weight:600">USD 510.00</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">La reserva expira</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-07-01T11:00:00.000Z</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Contacto del huésped</td><td style="padding:4px 0;color:#171717;font-weight:600">Ana <Guest> · ana@golden.test · +506 8888 8888</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Comprobante subido</td><td style="padding:4px 0;color:#171717;font-weight:600">https://receipts.golden.test/receipt.jpg</td></tr></table>
+<p style="font-weight:600">Confirma cuando el dinero haya ingresado. Rechazar libera la reserva y las fechas de inmediato.</p>
+<p><a href="https://api.golden.test/prod/api/staff/deposit-review/confirm-token" style="color:#294F44;font-weight:700">Revisar y confirmar</a></p>
+<p><a href="https://api.golden.test/prod/api/staff/deposit-review/reject-token" style="color:#b03a2e;font-weight:700">Rechazar y liberar las fechas</a></p>
+  </td></tr>
+  <tr><td style="background:#f0f0f0;padding:16px 32px;color:#888;font-size:12px;text-align:center">
+    Kalawala Vacation Rentals · Puerto Viejo, Costa Rica
+  </td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>",
+    "subject": "[ACCIÓN] Reserva por depósito pendiente de confirmar: KWL-GOLDEN01",
+    "text": "Un huésped reservó por transferencia / SINPE. Las fechas están bloqueadas en Smoobu en el canal Blocked hasta que confirmes o rechaces.
+
+ID de reserva: KWL-GOLDEN01
+Propiedad: Geco
+Llegada: 2099-08-01
+Salida: 2099-08-05
+Huéspedes: 2
+Total: USD 510.00
+La reserva expira: 2099-07-01T11:00:00.000Z
+Contacto del huésped: Ana <Guest> · ana@golden.test · +506 8888 8888
+Comprobante subido: https://receipts.golden.test/receipt.jpg
+
+Confirma cuando el dinero haya ingresado. Rechazar libera la reserva y las fechas de inmediato.
+
+Revisar y confirmar: https://api.golden.test/prod/api/staff/deposit-review/confirm-token
+Rechazar y liberar las fechas: https://api.golden.test/prod/api/staff/deposit-review/reject-token
+
+Kalawala Vacation Rentals · Puerto Viejo, Costa Rica",
+  },
+}
+`;
+
+exports[`Kalawala golden: emails staffHelpRequest: every language, byte for byte 1`] = `
+{
+  "de": {
+    "html": "0bcbe467bdddaf8761458fd10b37deb522a83171f13ae073344be70527caeedb",
+    "subject": "Hilfeanfrage: KWL-GOLDEN01",
+    "text": "7103b9b96063a64fc1913acef59cabae077364a34fdb835dea5d9d2f4464e00c",
+  },
+  "en": {
+    "html": "1a35b56d03781506a907eb9e1164bc6852d1baef434701a11c17076b3543e4b0",
+    "subject": "Help request: KWL-GOLDEN01",
+    "text": "92c88801b84a4aa3b050a7722ae739bf51b5006428aff1a420aa72a729c6db56",
+  },
+  "es": {
+    "html": "222fc2ba8e519fc46ba006a6032f6ca22faaf73d975ba23beffc58cfa3baf2b0",
+    "subject": "Solicitud de ayuda: KWL-GOLDEN01",
+    "text": "3db2cbf09e7ca0016d5b61cd6f2db0d2f76b96d4b5858ab4a670ea5faf08fbdd",
+  },
+  "fr": {
+    "html": "7c7dd8ee1ee688cc7e8899a85b045491c7eb93224d7ed8fce8de80af494e04c8",
+    "subject": "Demande d'aide : KWL-GOLDEN01",
+    "text": "685f67a364d23cef43e2fc18a0582d72647ba83108a2d5f1476914dadde906b5",
+  },
+  "he": {
+    "html": "495f50cd7cc5066f1713a003d6f825bd889c42ad1ffd65e7b295265beff83b3e",
+    "subject": "בקשת עזרה: KWL-GOLDEN01",
+    "text": "4a220072cef585328823d6908455d77676fc006bdcd2a0a23d1b2fc9b00d8207",
+  },
+  "hi": {
+    "html": "682a96d1d9749b5089a6d92140724468122a913e298e1da7dcf3108e97f5c479",
+    "subject": "सहायता अनुरोध: KWL-GOLDEN01",
+    "text": "eba7a10be9df9c0c3ec06f17d4fbc4bb85fc3c63a9b0486d3db3654c9b3f4a93",
+  },
+  "it": {
+    "html": "47a01445d264c935fe545996c092c6df330c4ad2f5ddfa6f8c072baed331ef7e",
+    "subject": "Richiesta di assistenza: KWL-GOLDEN01",
+    "text": "4c0cc53bb921dff1cdb8d51df4232bc2e8e3bf4c8bede1c51ba8ad2bd4218f29",
+  },
+  "nl": {
+    "html": "15594ca1144b56af8342c0e7f1a18471b30c85f2a67e0d73c1bab3d6e52c4f4b",
+    "subject": "Hulpverzoek: KWL-GOLDEN01",
+    "text": "3002b54f92bdfd88eba9eabf126854ecbeef9f48d4501ac4460f02f2390890a8",
+  },
+  "pt": {
+    "html": "67ff089ad76cacb6fdb96298a01bb57d919f7c5686c91374dcbddd9345777c00",
+    "subject": "Solicitação de ajuda: KWL-GOLDEN01",
+    "text": "4ca6bb8cd3979854974ef4f85aba1eb4ab966749cf5eaa31e111a32faaf7b4b5",
+  },
+}
+`;
+
+exports[`Kalawala golden: emails staffHelpRequest: full English and Spanish output 1`] = `
+{
+  "en": {
+    "html": "<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f5f5f5;font-family:'Urbanist',Arial,sans-serif">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f5f5f5;padding:32px 0">
+<tr><td align="center">
+<table width="600" cellpadding="0" cellspacing="0" dir="ltr" style="background:#ffffff;border-radius:8px;overflow:hidden;max-width:600px;width:100%">
+  <tr><td style="background:#0B3028;padding:24px 32px">
+    <span style="color:#ffffff;font-size:22px;font-weight:700;letter-spacing:1px">Kalawala</span>
+  </td></tr>
+  <tr><td style="padding:32px;color:#171717;font-size:15px;line-height:1.6;text-align:left">
+    <p>A guest sent a message through their booking portal.</p>
+<table dir="ltr" style="border-collapse:collapse;margin:16px 0"><tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Reservation ID</td><td style="padding:4px 0;color:#171717;font-weight:600">KWL-GOLDEN01</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Property</td><td style="padding:4px 0;color:#171717;font-weight:600">Geco</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Arrival</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-01</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Departure</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-05</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Type</td><td style="padding:4px 0;color:#171717;font-weight:600">general</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Guest contact</td><td style="padding:4px 0;color:#171717;font-weight:600">Ana &lt;Guest&gt; · ana@golden.test</td></tr></table>
+<p style="color:#555;margin-bottom:4px">Message</p>
+<p style="white-space:pre-wrap;background:#f5f5f5;border-radius:6px;padding:12px 16px;margin:0">Can we check in early? &lt;b&gt;thanks&lt;/b&gt;</p>
+  </td></tr>
+  <tr><td style="background:#f0f0f0;padding:16px 32px;color:#888;font-size:12px;text-align:center">
+    Kalawala Vacation Rentals · Puerto Viejo, Costa Rica
+  </td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>",
+    "subject": "Help request: KWL-GOLDEN01",
+    "text": "A guest sent a message through their booking portal.
+
+Reservation ID: KWL-GOLDEN01
+Property: Geco
+Arrival: 2099-08-01
+Departure: 2099-08-05
+Type: general
+Guest contact: Ana &lt;Guest&gt; · ana@golden.test
+
+Message:
+Can we check in early? <b>thanks</b>
+
+Kalawala Vacation Rentals · Puerto Viejo, Costa Rica",
+  },
+  "es": {
+    "html": "<!DOCTYPE html>
+<html lang="es" dir="ltr">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f5f5f5;font-family:'Urbanist',Arial,sans-serif">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f5f5f5;padding:32px 0">
+<tr><td align="center">
+<table width="600" cellpadding="0" cellspacing="0" dir="ltr" style="background:#ffffff;border-radius:8px;overflow:hidden;max-width:600px;width:100%">
+  <tr><td style="background:#0B3028;padding:24px 32px">
+    <span style="color:#ffffff;font-size:22px;font-weight:700;letter-spacing:1px">Kalawala</span>
+  </td></tr>
+  <tr><td style="padding:32px;color:#171717;font-size:15px;line-height:1.6;text-align:left">
+    <p>Un huésped envió un mensaje desde el portal de su reserva.</p>
+<table dir="ltr" style="border-collapse:collapse;margin:16px 0"><tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">ID de reserva</td><td style="padding:4px 0;color:#171717;font-weight:600">KWL-GOLDEN01</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Propiedad</td><td style="padding:4px 0;color:#171717;font-weight:600">Geco</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Llegada</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-01</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Salida</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-05</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Tipo</td><td style="padding:4px 0;color:#171717;font-weight:600">general</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Contacto del huésped</td><td style="padding:4px 0;color:#171717;font-weight:600">Ana &lt;Guest&gt; · ana@golden.test</td></tr></table>
+<p style="color:#555;margin-bottom:4px">Mensaje</p>
+<p style="white-space:pre-wrap;background:#f5f5f5;border-radius:6px;padding:12px 16px;margin:0">Can we check in early? &lt;b&gt;thanks&lt;/b&gt;</p>
+  </td></tr>
+  <tr><td style="background:#f0f0f0;padding:16px 32px;color:#888;font-size:12px;text-align:center">
+    Kalawala Vacation Rentals · Puerto Viejo, Costa Rica
+  </td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>",
+    "subject": "Solicitud de ayuda: KWL-GOLDEN01",
+    "text": "Un huésped envió un mensaje desde el portal de su reserva.
+
+ID de reserva: KWL-GOLDEN01
+Propiedad: Geco
+Llegada: 2099-08-01
+Salida: 2099-08-05
+Tipo: general
+Contacto del huésped: Ana &lt;Guest&gt; · ana@golden.test
+
+Mensaje:
+Can we check in early? <b>thanks</b>
+
+Kalawala Vacation Rentals · Puerto Viejo, Costa Rica",
+  },
+}
+`;
+
+exports[`Kalawala golden: flows Deposit: search → deposit hold → staff review page → staff confirm 1`] = `
+{
+  "depositHold": {
+    "emails": [
+      {
+        "Destination": {
+          "ToAddresses": [
+            "ana@golden.test",
+          ],
+        },
+        "Message": {
+          "Body": {
+            "Html": {
+              "Charset": "UTF-8",
+              "Data": "<!DOCTYPE html>
+<html lang="es" dir="ltr">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f5f5f5;font-family:'Urbanist',Arial,sans-serif">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f5f5f5;padding:32px 0">
+<tr><td align="center">
+<table width="600" cellpadding="0" cellspacing="0" dir="ltr" style="background:#ffffff;border-radius:8px;overflow:hidden;max-width:600px;width:100%">
+  <tr><td style="background:#0B3028;padding:24px 32px">
+    <span style="color:#ffffff;font-size:22px;font-weight:700;letter-spacing:1px">Kalawala</span>
+  </td></tr>
+  <tr><td style="padding:32px;color:#171717;font-size:15px;line-height:1.6;text-align:left">
+    <p>Hola Ana,</p>
+<p>Estamos reservando tus fechas mientras completas la transferencia. Envía el monto indicado por transferencia bancaria o SINPE Móvil y luego sube tu comprobante para que nuestro equipo lo verifique.</p>
+<table dir="ltr" style="border-collapse:collapse;margin:16px 0"><tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">ID de reserva</td><td style="padding:4px 0;color:#171717;font-weight:600">KWL-<1></td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Propiedad</td><td style="padding:4px 0;color:#171717;font-weight:600">Casa Delfines</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Llegada</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-01</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Salida</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-05</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Huéspedes</td><td style="padding:4px 0;color:#171717;font-weight:600">2</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Total</td><td style="padding:4px 0;color:#171717;font-weight:600">USD 880.00</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">La reserva expira</td><td style="padding:4px 0;color:#171717;font-weight:600">2026-06-02T22:00:00.000Z</td></tr></table>
+<table dir="ltr" style="border-collapse:collapse;margin:16px 0"><tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">SINPE Móvil</td><td style="padding:4px 0;color:#171717;font-weight:600">8772 7355 · Luciano Ribaudo</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Titular de la cuenta</td><td style="padding:4px 0;color:#171717;font-weight:600">AO DIMME</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Cuenta en colones</td><td style="padding:4px 0;color:#171717;font-weight:600">CR84010200009660483247</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Cuenta en dólares</td><td style="padding:4px 0;color:#171717;font-weight:600">CR94010200009660483164</td></tr></table>
+<p style="color:#b03a2e;font-weight:600">Tus fechas quedan reservadas solo hasta la hora indicada arriba. Si no confirmamos la transferencia antes, la reserva se libera y la propiedad vuelve a estar disponible.</p>
+<p><a href="https://www.reservaskalawala.com/es/book?bookingSessionId=<uuid-2>&depositAccessToken=<token-1>" style="color:#294F44;font-weight:700">Sube tu comprobante</a></p>
+<p style="color:#888;font-size:13px">Cuando nuestro equipo confirme el pago te enviaremos la confirmación y el acceso a tu portal.</p>
+  </td></tr>
+  <tr><td style="background:#f0f0f0;padding:16px 32px;color:#888;font-size:12px;text-align:center">
+    Kalawala Vacation Rentals · Puerto Viejo, Costa Rica
+  </td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>",
+            },
+            "Text": {
+              "Charset": "UTF-8",
+              "Data": "Hola Ana,
+
+Estamos reservando tus fechas mientras completas la transferencia. Envía el monto indicado por transferencia bancaria o SINPE Móvil y luego sube tu comprobante para que nuestro equipo lo verifique.
+
+ID de reserva: KWL-<1>
+Propiedad: Casa Delfines
+Llegada: 2099-08-01
+Salida: 2099-08-05
+Huéspedes: 2
+Total: USD 880.00
+La reserva expira: 2026-06-02T22:00:00.000Z
+
+SINPE Móvil: 8772 7355 · Luciano Ribaudo
+Titular de la cuenta: AO DIMME
+Cuenta en colones: CR84010200009660483247
+Cuenta en dólares: CR94010200009660483164
+
+Tus fechas quedan reservadas solo hasta la hora indicada arriba. Si no confirmamos la transferencia antes, la reserva se libera y la propiedad vuelve a estar disponible.
+
+Sube tu comprobante: https://www.reservaskalawala.com/es/book?bookingSessionId=<uuid-2>&depositAccessToken=<token-1>
+
+Cuando nuestro equipo confirme el pago te enviaremos la confirmación y el acceso a tu portal.
+
+Kalawala Vacation Rentals · Puerto Viejo, Costa Rica",
+            },
+          },
+          "Subject": {
+            "Charset": "UTF-8",
+            "Data": "Completa tu transferencia: KWL-<1>",
+          },
+        },
+        "Source": "reservations@kalawala.com",
+      },
+      {
+        "Destination": {
+          "ToAddresses": [
+            "staff@golden.test",
+          ],
+        },
+        "Message": {
+          "Body": {
+            "Html": {
+              "Charset": "UTF-8",
+              "Data": "<!DOCTYPE html>
+<html lang="es" dir="ltr">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f5f5f5;font-family:'Urbanist',Arial,sans-serif">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f5f5f5;padding:32px 0">
+<tr><td align="center">
+<table width="600" cellpadding="0" cellspacing="0" dir="ltr" style="background:#ffffff;border-radius:8px;overflow:hidden;max-width:600px;width:100%">
+  <tr><td style="background:#0B3028;padding:24px 32px">
+    <span style="color:#ffffff;font-size:22px;font-weight:700;letter-spacing:1px">Kalawala</span>
+  </td></tr>
+  <tr><td style="padding:32px;color:#171717;font-size:15px;line-height:1.6;text-align:left">
+    <p>Un huésped reservó por transferencia / SINPE. Las fechas están bloqueadas en Smoobu en el canal Blocked hasta que confirmes o rechaces.</p>
+<table dir="ltr" style="border-collapse:collapse;margin:16px 0"><tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">ID de reserva</td><td style="padding:4px 0;color:#171717;font-weight:600">KWL-<1></td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Propiedad</td><td style="padding:4px 0;color:#171717;font-weight:600">Casa Delfines</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Llegada</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-01</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Salida</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-05</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Huéspedes</td><td style="padding:4px 0;color:#171717;font-weight:600">2</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Total</td><td style="padding:4px 0;color:#171717;font-weight:600">USD 880.00</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">La reserva expira</td><td style="padding:4px 0;color:#171717;font-weight:600">2026-06-02T22:00:00.000Z</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Contacto del huésped</td><td style="padding:4px 0;color:#171717;font-weight:600">Ana · ana@golden.test · +50688888888</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Comprobante subido</td><td style="padding:4px 0;color:#171717;font-weight:600">Aún no se ha subido comprobante.</td></tr></table>
+<p style="font-weight:600">Confirma cuando el dinero haya ingresado. Rechazar libera la reserva y las fechas de inmediato.</p>
+<p><a href="https://api.golden.test/prod/api/staff/deposit-review/<token-2>" style="color:#294F44;font-weight:700">Revisar y confirmar</a></p>
+<p><a href="https://api.golden.test/prod/api/staff/deposit-review/<token-3>" style="color:#b03a2e;font-weight:700">Rechazar y liberar las fechas</a></p>
+  </td></tr>
+  <tr><td style="background:#f0f0f0;padding:16px 32px;color:#888;font-size:12px;text-align:center">
+    Kalawala Vacation Rentals · Puerto Viejo, Costa Rica
+  </td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>",
+            },
+            "Text": {
+              "Charset": "UTF-8",
+              "Data": "Un huésped reservó por transferencia / SINPE. Las fechas están bloqueadas en Smoobu en el canal Blocked hasta que confirmes o rechaces.
+
+ID de reserva: KWL-<1>
+Propiedad: Casa Delfines
+Llegada: 2099-08-01
+Salida: 2099-08-05
+Huéspedes: 2
+Total: USD 880.00
+La reserva expira: 2026-06-02T22:00:00.000Z
+Contacto del huésped: Ana · ana@golden.test · +50688888888
+Comprobante subido: Aún no se ha subido comprobante.
+
+Confirma cuando el dinero haya ingresado. Rechazar libera la reserva y las fechas de inmediato.
+
+Revisar y confirmar: https://api.golden.test/prod/api/staff/deposit-review/<token-2>
+Rechazar y liberar las fechas: https://api.golden.test/prod/api/staff/deposit-review/<token-3>
+
+Kalawala Vacation Rentals · Puerto Viejo, Costa Rica",
+            },
+          },
+          "Subject": {
+            "Charset": "UTF-8",
+            "Data": "[ACCIÓN] Reserva por depósito pendiente de confirmar: KWL-<1>",
+          },
+        },
+        "Source": "reservations@kalawala.com",
+      },
+    ],
+    "outbound": [
+      {
+        "body": {
+          "apartments": [
+            2946826,
+          ],
+          "arrivalDate": "2099-08-01",
+          "customerId": 9,
+          "departureDate": "2099-08-05",
+          "guests": 2,
+        },
+        "method": "POST",
+        "url": "https://login.smoobu.com/booking/checkApartmentAvailability",
+      },
+      {
+        "body": {
+          "adults": 2,
+          "apartmentId": 2946826,
+          "arrivalDate": "2099-08-01",
+          "channelId": 70,
+          "children": 0,
+          "country": "CR",
+          "departureDate": "2099-08-05",
+          "deposit": 0,
+          "depositStatus": 0,
+          "email": "ana@golden.test",
+          "firstName": "Ana",
+          "language": "es",
+          "lastName": "Golden",
+          "notice": "Kalawala manual deposit hold. Quote <quote-1>. Hold expires 2026-06-02T22:00:00.000Z. Awaiting bank transfer / SINPE. Not confirmed until staff verify the deposit.",
+          "phone": "+50688888888",
+          "prepayment": 0,
+          "prepaymentStatus": 0,
+          "price": 880,
+          "priceStatus": 0,
+        },
+        "method": "POST",
+        "url": "https://login.smoobu.com/api/reservations",
+      },
+    ],
+    "response": {
+      "body": {
+        "bankInfo": {
+          "bankAccount": {
+            "accountHolder": "AO DIMME",
+            "colonesIban": "CR84010200009660483247",
+            "dolaresIban": "CR94010200009660483164",
+          },
+          "sinpeName": "Luciano Ribaudo",
+          "sinpePhone": "8772 7355",
+        },
+        "booking": {
+          "arrivalDate": "2099-08-01",
+          "bookingSessionId": "<uuid-2>",
+          "departureDate": "2099-08-05",
+          "guests": 2,
+          "hold": {
+            "expiresAt": "2026-06-02T22:00:00.000Z",
+            "status": "active",
+          },
+          "language": "es",
+          "payment": {
+            "method": "manual_deposit",
+            "status": "pending",
+          },
+          "price": {
+            "currency": "USD",
+            "includesTaxes": false,
+            "nightlyAverageCents": 22000,
+            "nights": 4,
+            "rateSource": "smoobu",
+            "totalAmountCents": 88000,
+          },
+          "property": {
+            "amenities": [
+              {
+                "code": "bath",
+                "label": "2 bathrooms",
+              },
+              {
+                "code": "kitchen",
+                "label": "Private equipped kitchen",
+              },
+              {
+                "code": "ac",
+                "label": "A/C",
+              },
+              {
+                "code": "wifi",
+                "label": "100Mbps WiFi",
+              },
+              {
+                "code": "parking",
+                "label": "Private fenced parking",
+              },
+            ],
+            "guestCapacity": 6,
+            "listingUrl": "/es/Delfin",
+            "name": "Casa Delfines",
+            "propertyId": "<uuid-4>",
+            "slug": "Delfin",
+            "thumbnailUrl": "https://drive.google.com/thumbnail?id=1ui0cNzHTb2WM-k59OkwnJXw77m0P7PPW&sz=w1000",
+          },
+          "reservationPublicId": "KWL-<1>",
+          "status": "hold_active",
+        },
+        "depositAccessToken": "<token-1>",
+        "depositAccessTokenExpiresInSeconds": 86400,
+        "nextAction": "upload_deposit_receipt",
+        "payment": {
+          "method": "manual_deposit",
+          "status": "pending",
+        },
+      },
+      "headers": {
+        "Access-Control-Allow-Credentials": "true",
+        "Access-Control-Allow-Origin": "https://www.reservaskalawala.com",
+        "Cache-Control": "no-store",
+        "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+        "Content-Type": "application/json; charset=utf-8",
+        "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+        "Referrer-Policy": "no-referrer",
+        "Vary": "Origin",
+        "X-Content-Type-Options": "nosniff",
+        "X-Correlation-Id": "<uuid-5>",
+        "X-Frame-Options": "DENY",
+      },
+      "statusCode": 200,
+    },
+  },
+  "search": {
+    "emails": [],
+    "outbound": [
+      {
+        "body": {
+          "apartments": [
+            301061,
+            301064,
+            301055,
+            301058,
+            1829402,
+            1819085,
+            1516846,
+            1516849,
+            1597723,
+            2946826,
+            3591242,
+          ],
+          "arrivalDate": "2099-08-01",
+          "customerId": 9,
+          "departureDate": "2099-08-05",
+          "guests": 2,
+        },
+        "method": "POST",
+        "url": "https://login.smoobu.com/booking/checkApartmentAvailability",
+      },
+    ],
+    "response": {
+      "body": {
+        "arrivalDate": "2099-08-01",
+        "availabilityWarnings": [],
+        "bookingSessionId": "<uuid-2>",
+        "departureDate": "2099-08-05",
+        "guests": 2,
+        "language": "es",
+        "properties": [
+          {
+            "actions": {
+              "canCreatePayPalHold": true,
+              "canUseManualDepositHandoff": true,
+              "viewListingUrl": "/es/Geco",
+            },
+            "amenities": [
+              {
+                "code": "bath",
+                "label": "Baño privado equipado",
+              },
+              {
+                "code": "kitchen",
+                "label": "Cocina privada equipada",
+              },
+              {
+                "code": "ac",
+                "label": "A/C",
+              },
+              {
+                "code": "parking",
+                "label": "Parqueo privado cercado",
+              },
+              {
+                "code": "wifi",
+                "label": "WiFi 100Mbps",
+              },
+              {
+                "code": "pet",
+                "label": "Acepta mascotas",
+              },
+            ],
+            "guestCapacity": 5,
+            "listingUrl": "/es/Geco",
+            "name": "Casa Geco",
+            "price": {
+              "currency": "USD",
+              "includesTaxes": false,
+              "nightlyAverageCents": 12750,
+              "nights": 4,
+              "rateSource": "smoobu",
+              "totalAmountCents": 51000,
+            },
+            "propertyId": "<uuid-3>",
+            "slug": "Geco",
+            "thumbnailUrl": "https://drive.google.com/thumbnail?id=1tYQxiwEXhxhv2r0_mJQhXVAHOMrE0y_2&sz=w1000",
+          },
+          {
+            "actions": {
+              "canCreatePayPalHold": true,
+              "canUseManualDepositHandoff": true,
+              "viewListingUrl": "/es/Delfin",
+            },
+            "amenities": [
+              {
+                "code": "bath",
+                "label": "2 baños",
+              },
+              {
+                "code": "kitchen",
+                "label": "Cocina privada equipada",
+              },
+              {
+                "code": "ac",
+                "label": "A/C",
+              },
+              {
+                "code": "wifi",
+                "label": "WiFi 100Mbps",
+              },
+              {
+                "code": "parking",
+                "label": "Parqueo privado cercado",
+              },
+            ],
+            "guestCapacity": 6,
+            "listingUrl": "/es/Delfin",
+            "name": "Casa Delfines",
+            "price": {
+              "currency": "USD",
+              "includesTaxes": false,
+              "nightlyAverageCents": 22000,
+              "nights": 4,
+              "rateSource": "smoobu",
+              "totalAmountCents": 88000,
+            },
+            "propertyId": "<uuid-4>",
+            "slug": "Delfin",
+            "thumbnailUrl": "https://drive.google.com/thumbnail?id=1ui0cNzHTb2WM-k59OkwnJXw77m0P7PPW&sz=w1000",
+          },
+        ],
+        "quoteExpiresAt": "2026-06-01T10:10:00.000Z",
+        "quoteId": "<quote-1>",
+        "resultsCount": 2,
+      },
+      "headers": {
+        "Access-Control-Allow-Credentials": "true",
+        "Access-Control-Allow-Origin": "https://www.reservaskalawala.com",
+        "Cache-Control": "no-store",
+        "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+        "Content-Type": "application/json; charset=utf-8",
+        "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+        "Referrer-Policy": "no-referrer",
+        "Vary": "Origin",
+        "X-Content-Type-Options": "nosniff",
+        "X-Correlation-Id": "<uuid-1>",
+        "X-Frame-Options": "DENY",
+      },
+      "statusCode": 200,
+    },
+  },
+  "staffConfirm": {
+    "emails": [
+      {
+        "Destination": {
+          "ToAddresses": [
+            "ana@golden.test",
+          ],
+        },
+        "Message": {
+          "Body": {
+            "Html": {
+              "Charset": "UTF-8",
+              "Data": "<!DOCTYPE html>
+<html lang="es" dir="ltr">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f5f5f5;font-family:'Urbanist',Arial,sans-serif">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f5f5f5;padding:32px 0">
+<tr><td align="center">
+<table width="600" cellpadding="0" cellspacing="0" dir="ltr" style="background:#ffffff;border-radius:8px;overflow:hidden;max-width:600px;width:100%">
+  <tr><td style="background:#0B3028;padding:24px 32px">
+    <span style="color:#ffffff;font-size:22px;font-weight:700;letter-spacing:1px">Kalawala</span>
+  </td></tr>
+  <tr><td style="padding:32px;color:#171717;font-size:15px;line-height:1.6;text-align:left">
+    <p>Hola Ana,</p>
+<p>Hemos verificado tu depósito y tu reserva está confirmada. ¡Te esperamos!</p>
+<table dir="ltr" style="border-collapse:collapse;margin:16px 0"><tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">ID de reserva</td><td style="padding:4px 0;color:#171717;font-weight:600">KWL-<1></td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Propiedad</td><td style="padding:4px 0;color:#171717;font-weight:600">Casa Delfines</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Llegada</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-01</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Salida</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-05</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Huéspedes</td><td style="padding:4px 0;color:#171717;font-weight:600">2</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Total</td><td style="padding:4px 0;color:#171717;font-weight:600">USD 880.00</td></tr></table>
+<p style="color:#294F44;font-weight:600">Ya puedes gestionar tu reserva en línea con tu ID de reserva y la contraseña que elegiste durante el proceso de pago.</p>
+<p style="color:#888;font-size:13px">Si algo cambia en tu estadía, contáctanos y te ayudamos.</p>
+  </td></tr>
+  <tr><td style="background:#f0f0f0;padding:16px 32px;color:#888;font-size:12px;text-align:center">
+    Kalawala Vacation Rentals · Puerto Viejo, Costa Rica
+  </td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>",
+            },
+            "Text": {
+              "Charset": "UTF-8",
+              "Data": "Hola Ana,
+
+Hemos verificado tu depósito y tu reserva está confirmada. ¡Te esperamos!
+
+ID de reserva: KWL-<1>
+Propiedad: Casa Delfines
+Llegada: 2099-08-01
+Salida: 2099-08-05
+Huéspedes: 2
+Total: USD 880.00
+
+Ya puedes gestionar tu reserva en línea con tu ID de reserva y la contraseña que elegiste durante el proceso de pago.
+
+Si algo cambia en tu estadía, contáctanos y te ayudamos.
+
+Kalawala Vacation Rentals · Puerto Viejo, Costa Rica",
+            },
+          },
+          "Subject": {
+            "Charset": "UTF-8",
+            "Data": "Reserva confirmada: KWL-<1>",
+          },
+        },
+        "Source": "reservations@kalawala.com",
+      },
+    ],
+    "outbound": [
+      {
+        "body": {
+          "notice": "Kalawala manual deposit CONFIRMED by staff on 2026-06-01T10:00:00.000Z. Reservation KWL-<1>.",
+          "prepayment": 880,
+          "prepaymentStatus": 1,
+          "priceStatus": 1,
+        },
+        "method": "PUT",
+        "url": "https://login.smoobu.com/api/reservations/9900001",
+      },
+      {
+        "body": {
+          "apartments": [
+            2946826,
+          ],
+          "arrivalDate": "2099-08-01",
+          "customerId": 9,
+          "departureDate": "2099-08-05",
+          "guests": 2,
+        },
+        "method": "POST",
+        "url": "https://login.smoobu.com/booking/checkApartmentAvailability",
+      },
+      {
+        "body": {
+          "adults": 1,
+          "apartmentId": 2946826,
+          "arrivalDate": "2099-08-01",
+          "channelId": 11,
+          "children": 0,
+          "departureDate": "2099-08-05",
+          "firstName": "AUTOMATIC",
+          "lastName": "RE-BLOCK",
+          "notice": "AUTOMATIC RE-BLOCK 2026-06-01T10:00:00.000Z — these dates were found back on sale under a confirmed booking. Do not delete without checking hold <uuid-8>. Kalawala manual deposit CONFIRMED by staff on 2026-06-01T10:00:00.000Z. Reservation KWL-<1>.",
+        },
+        "method": "POST",
+        "url": "https://login.smoobu.com/api/reservations",
+      },
+      {
+        "body": {
+          "apartments": [
+            2946826,
+          ],
+          "arrivalDate": "2099-08-01",
+          "customerId": 9,
+          "departureDate": "2099-08-05",
+          "guests": 2,
+        },
+        "method": "POST",
+        "url": "https://login.smoobu.com/booking/checkApartmentAvailability",
+      },
+    ],
+    "response": {
+      "body": "<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Confirmed · Kalawala</title>
+<style>
+  body { margin:0; padding:32px 16px; background:#f5f5f5; font-family:system-ui,-apple-system,'Segoe UI',sans-serif; color:#171717; }
+  main { max-width:640px; margin:0 auto; background:#fff; border-radius:12px; overflow:hidden; }
+  header { background:#0B3028; color:#fff; padding:20px 28px; font-size:20px; font-weight:700; letter-spacing:1px; }
+  section { padding:28px; }
+  h1 { font-size:22px; margin:0 0 16px; color:#0B3028; }
+  table { border-collapse:collapse; width:100%; margin:0 0 20px; }
+  th { text-align:left; padding:6px 16px 6px 0; color:#555; font-weight:500; white-space:nowrap; vertical-align:top; }
+  td { padding:6px 0; font-weight:600; }
+  button { border:0; border-radius:8px; padding:14px 22px; font-size:16px; font-weight:700; color:#fff; cursor:pointer; }
+  button.primary { background:#294F44; }
+  button.danger { background:#b03a2e; }
+  a { color:#294F44; }
+  .note { color:#888; font-size:13px; }
+</style>
+</head>
+<body>
+<main>
+  <header>Kalawala</header>
+  <section>
+    <h1>Confirmed</h1>
+    <p>Reservation <strong>KWL-<1></strong> is confirmed. The guest has been emailed their portal access.</p>
+  </section>
+</main>
+</body>
+</html>",
+      "headers": {
+        "Cache-Control": "no-store",
+        "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src https: data:; frame-ancestors 'none'",
+        "Content-Type": "text/html; charset=utf-8",
+        "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+        "Referrer-Policy": "no-referrer",
+        "X-Content-Type-Options": "nosniff",
+        "X-Correlation-Id": "<uuid-7>",
+        "X-Frame-Options": "DENY",
+        "X-Robots-Tag": "noindex, nofollow",
+      },
+      "statusCode": 200,
+    },
+  },
+  "staffReviewPage": {
+    "emails": [],
+    "outbound": [],
+    "response": {
+      "body": "<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Confirm deposit booking · Kalawala</title>
+<style>
+  body { margin:0; padding:32px 16px; background:#f5f5f5; font-family:system-ui,-apple-system,'Segoe UI',sans-serif; color:#171717; }
+  main { max-width:640px; margin:0 auto; background:#fff; border-radius:12px; overflow:hidden; }
+  header { background:#0B3028; color:#fff; padding:20px 28px; font-size:20px; font-weight:700; letter-spacing:1px; }
+  section { padding:28px; }
+  h1 { font-size:22px; margin:0 0 16px; color:#0B3028; }
+  table { border-collapse:collapse; width:100%; margin:0 0 20px; }
+  th { text-align:left; padding:6px 16px 6px 0; color:#555; font-weight:500; white-space:nowrap; vertical-align:top; }
+  td { padding:6px 0; font-weight:600; }
+  button { border:0; border-radius:8px; padding:14px 22px; font-size:16px; font-weight:700; color:#fff; cursor:pointer; }
+  button.primary { background:#294F44; }
+  button.danger { background:#b03a2e; }
+  a { color:#294F44; }
+  .note { color:#888; font-size:13px; }
+</style>
+</head>
+<body>
+<main>
+  <header>Kalawala</header>
+  <section>
+    <h1>Confirm deposit booking</h1>
+    
+<table><tr><th>Reservation</th><td>KWL-<1></td></tr>
+<tr><th>Property</th><td>Casa Delfines</td></tr>
+<tr><th>Arrival</th><td>2099-08-01</td></tr>
+<tr><th>Departure</th><td>2099-08-05</td></tr>
+<tr><th>Guests</th><td>2</td></tr>
+<tr><th>Total</th><td>USD 880.00</td></tr>
+<tr><th>Guest</th><td>Ana Golden · ana@golden.test</td></tr>
+<tr><th>Hold expires</th><td>2026-06-02T22:00:00.000Z</td></tr></table><p class="note">No receipt uploaded yet.</p>
+<form method="POST" action="../deposit-review">
+  <input type="hidden" name="token" value="<token-2>" />
+  <button type="submit" class="primary">
+    Confirm — the money has arrived
+  </button>
+</form>
+<p class="note">This confirms the booking and emails the guest their portal access.</p>
+  </section>
+</main>
+</body>
+</html>",
+      "headers": {
+        "Cache-Control": "no-store",
+        "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src https: data:; frame-ancestors 'none'",
+        "Content-Type": "text/html; charset=utf-8",
+        "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+        "Referrer-Policy": "no-referrer",
+        "X-Content-Type-Options": "nosniff",
+        "X-Correlation-Id": "<uuid-6>",
+        "X-Frame-Options": "DENY",
+        "X-Robots-Tag": "noindex, nofollow",
+      },
+      "statusCode": 200,
+    },
+  },
+}
+`;
+
+exports[`Kalawala golden: flows PayPal: search → hold → order → capture → portal login → reservation 1`] = `
+{
+  "capture": {
+    "emails": [
+      {
+        "Destination": {
+          "ToAddresses": [
+            "ana@golden.test",
+          ],
+        },
+        "Message": {
+          "Body": {
+            "Html": {
+              "Charset": "UTF-8",
+              "Data": "<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f5f5f5;font-family:'Urbanist',Arial,sans-serif">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f5f5f5;padding:32px 0">
+<tr><td align="center">
+<table width="600" cellpadding="0" cellspacing="0" dir="ltr" style="background:#ffffff;border-radius:8px;overflow:hidden;max-width:600px;width:100%">
+  <tr><td style="background:#0B3028;padding:24px 32px">
+    <span style="color:#ffffff;font-size:22px;font-weight:700;letter-spacing:1px">Kalawala</span>
+  </td></tr>
+  <tr><td style="padding:32px;color:#171717;font-size:15px;line-height:1.6;text-align:left">
+    <p>Hi Ana,</p>
+<p>Your booking is confirmed. We look forward to welcoming you to Puerto Viejo!</p>
+<table dir="ltr" style="border-collapse:collapse;margin:16px 0"><tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Reservation ID</td><td style="padding:4px 0;color:#171717;font-weight:600">KWL-<1></td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Property</td><td style="padding:4px 0;color:#171717;font-weight:600">Casa Geco</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Arrival</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-01</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Departure</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-05</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Guests</td><td style="padding:4px 0;color:#171717;font-weight:600">2</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Total</td><td style="padding:4px 0;color:#171717;font-weight:600">USD 510.00</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">PayPal Capture</td><td style="padding:4px 0;color:#171717;font-weight:600">GOLDEN-CAP-001</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Confirmed at</td><td style="padding:4px 0;color:#171717;font-weight:600">2026-06-01</td></tr></table>
+<p style="color:#294F44;font-weight:600">You can view your reservation with your reservation ID and the password you set at checkout.</p>
+<p style="color:#888;font-size:13px">If you have any questions, please contact us at reservas.kalawala@gmail.com or via WhatsApp.</p>
+  </td></tr>
+  <tr><td style="background:#f0f0f0;padding:16px 32px;color:#888;font-size:12px;text-align:center">
+    Kalawala Vacation Rentals · Puerto Viejo, Costa Rica
+  </td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>",
+            },
+            "Text": {
+              "Charset": "UTF-8",
+              "Data": "Hi Ana,
+
+Your booking is confirmed. We look forward to welcoming you to Puerto Viejo!
+
+Reservation ID: KWL-<1>
+Property: Casa Geco
+Arrival: 2099-08-01
+Departure: 2099-08-05
+Guests: 2
+Total: USD 510.00
+PayPal Capture: GOLDEN-CAP-001
+Confirmed at: 2026-06-01
+
+You can view your reservation with your reservation ID and the password you set at checkout.
+
+If you have any questions, please contact us at reservas.kalawala@gmail.com or via WhatsApp.
+
+Kalawala Vacation Rentals · Puerto Viejo, Costa Rica",
+            },
+          },
+          "Subject": {
+            "Charset": "UTF-8",
+            "Data": "Booking confirmed: KWL-<1>",
+          },
+        },
+        "Source": "reservations@kalawala.com",
+      },
+    ],
+    "outbound": [
+      {
+        "body": {},
+        "method": "POST",
+        "url": "https://api-m.sandbox.paypal.com/v2/checkout/orders/GOLDEN-ORDER-001/capture",
+      },
+      {
+        "body": {
+          "notice": "Confirmed — PayPal payment received.
+Reservation ID: KWL-<1>
+PayPal capture: GOLDEN-CAP-001
+Confirmed at: 2026-06-01T10:00:00.000Z",
+          "prepayment": 510,
+          "prepaymentStatus": 1,
+          "priceStatus": 1,
+        },
+        "method": "PUT",
+        "url": "https://login.smoobu.com/api/reservations/9900001",
+      },
+      {
+        "body": {
+          "apartments": [
+            301061,
+          ],
+          "arrivalDate": "2099-08-01",
+          "customerId": 9,
+          "departureDate": "2099-08-05",
+          "guests": 2,
+        },
+        "method": "POST",
+        "url": "https://login.smoobu.com/booking/checkApartmentAvailability",
+      },
+      {
+        "body": {
+          "adults": 1,
+          "apartmentId": 301061,
+          "arrivalDate": "2099-08-01",
+          "channelId": 11,
+          "children": 0,
+          "departureDate": "2099-08-05",
+          "firstName": "AUTOMATIC",
+          "lastName": "RE-BLOCK",
+          "notice": "AUTOMATIC RE-BLOCK 2026-06-01T10:00:00.000Z — these dates were found back on sale under a confirmed booking. Do not delete without checking hold <uuid-8>. Confirmed — PayPal payment received.
+Reservation ID: KWL-<1>
+PayPal capture: GOLDEN-CAP-001
+Confirmed at: 2026-06-01T10:00:00.000Z",
+        },
+        "method": "POST",
+        "url": "https://login.smoobu.com/api/reservations",
+      },
+      {
+        "body": {
+          "apartments": [
+            301061,
+          ],
+          "arrivalDate": "2099-08-01",
+          "customerId": 9,
+          "departureDate": "2099-08-05",
+          "guests": 2,
+        },
+        "method": "POST",
+        "url": "https://login.smoobu.com/booking/checkApartmentAvailability",
+      },
+    ],
+    "response": {
+      "body": {
+        "booking": {
+          "arrivalDate": "2099-08-01",
+          "bookingSessionId": "<uuid-2>",
+          "confirmedAt": "2026-06-01T10:00:00.000Z",
+          "departureDate": "2099-08-05",
+          "guests": 2,
+          "language": "en",
+          "price": {
+            "currency": "USD",
+            "totalAmountCents": 51000,
+          },
+          "property": {
+            "listingUrl": "/Geco",
+            "name": "Casa Geco",
+            "propertyId": "<uuid-3>",
+            "slug": "Geco",
+          },
+          "reservationPublicId": "KWL-<1>",
+          "status": "booking_confirmed",
+        },
+        "payment": {
+          "capturedAt": "2026-06-01T10:00:00.000Z",
+          "method": "paypal",
+          "paypalCaptureId": "GOLDEN-CAP-001",
+          "paypalOrderId": "GOLDEN-ORDER-001",
+          "status": "captured",
+        },
+      },
+      "headers": {
+        "Access-Control-Allow-Credentials": "true",
+        "Access-Control-Allow-Origin": "https://www.reservaskalawala.com",
+        "Cache-Control": "no-store",
+        "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+        "Content-Type": "application/json; charset=utf-8",
+        "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+        "Referrer-Policy": "no-referrer",
+        "Vary": "Origin",
+        "X-Content-Type-Options": "nosniff",
+        "X-Correlation-Id": "<uuid-7>",
+        "X-Frame-Options": "DENY",
+      },
+      "statusCode": 200,
+    },
+  },
+  "hold": {
+    "emails": [
+      {
+        "Destination": {
+          "ToAddresses": [
+            "ana@golden.test",
+          ],
+        },
+        "Message": {
+          "Body": {
+            "Html": {
+              "Charset": "UTF-8",
+              "Data": "<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f5f5f5;font-family:'Urbanist',Arial,sans-serif">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f5f5f5;padding:32px 0">
+<tr><td align="center">
+<table width="600" cellpadding="0" cellspacing="0" dir="ltr" style="background:#ffffff;border-radius:8px;overflow:hidden;max-width:600px;width:100%">
+  <tr><td style="background:#0B3028;padding:24px 32px">
+    <span style="color:#ffffff;font-size:22px;font-weight:700;letter-spacing:1px">Kalawala</span>
+  </td></tr>
+  <tr><td style="padding:32px;color:#171717;font-size:15px;line-height:1.6;text-align:left">
+    <p>Hi Ana,</p>
+<p>Your hold is active, so the dates are yours for now.</p>
+<table dir="ltr" style="border-collapse:collapse;margin:16px 0"><tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Reservation ID</td><td style="padding:4px 0;color:#171717;font-weight:600">KWL-<1></td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Property</td><td style="padding:4px 0;color:#171717;font-weight:600">Casa Geco</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Arrival</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-01</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Departure</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-05</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Guests</td><td style="padding:4px 0;color:#171717;font-weight:600">2</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Total</td><td style="padding:4px 0;color:#171717;font-weight:600">USD 510.00</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Hold expires</td><td style="padding:4px 0;color:#171717;font-weight:600">2026-06-01</td></tr></table>
+<p style="color:#294F44;font-weight:600">Complete your PayPal payment before the hold expires and the booking is confirmed.</p>
+<p style="color:#888;font-size:13px">If the hold expires, the dates go back on sale and you will have to start a new search.</p>
+  </td></tr>
+  <tr><td style="background:#f0f0f0;padding:16px 32px;color:#888;font-size:12px;text-align:center">
+    Kalawala Vacation Rentals · Puerto Viejo, Costa Rica
+  </td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>",
+            },
+            "Text": {
+              "Charset": "UTF-8",
+              "Data": "Hi Ana,
+
+Your hold is active, so the dates are yours for now.
+
+Reservation ID: KWL-<1>
+Property: Casa Geco
+Arrival: 2099-08-01
+Departure: 2099-08-05
+Guests: 2
+Total: USD 510.00
+Hold expires: 2026-06-01
+
+Complete your PayPal payment before the hold expires and the booking is confirmed.
+
+If the hold expires, the dates go back on sale and you will have to start a new search.
+
+Kalawala Vacation Rentals · Puerto Viejo, Costa Rica",
+            },
+          },
+          "Subject": {
+            "Charset": "UTF-8",
+            "Data": "Your hold is active: KWL-<1>",
+          },
+        },
+        "Source": "reservations@kalawala.com",
+      },
+    ],
+    "outbound": [
+      {
+        "body": {
+          "apartments": [
+            301061,
+          ],
+          "arrivalDate": "2099-08-01",
+          "customerId": 9,
+          "departureDate": "2099-08-05",
+          "guests": 2,
+        },
+        "method": "POST",
+        "url": "https://login.smoobu.com/booking/checkApartmentAvailability",
+      },
+      {
+        "body": {
+          "adults": 2,
+          "apartmentId": 301061,
+          "arrivalDate": "2099-08-01",
+          "channelId": 70,
+          "children": 0,
+          "country": "CR",
+          "departureDate": "2099-08-05",
+          "deposit": 0,
+          "depositStatus": 0,
+          "email": "ana@golden.test",
+          "firstName": "Ana",
+          "language": "en",
+          "lastName": "Golden",
+          "notice": "Kalawala PayPal provisional hold. Quote <quote-1>. Hold expires 2026-06-01T11:00:00.000Z. Not confirmed until PayPal payment is verified.
+Guest note: Arriving late",
+          "phone": "+50688888888",
+          "prepayment": 0,
+          "prepaymentStatus": 0,
+          "price": 510,
+          "priceStatus": 0,
+        },
+        "method": "POST",
+        "url": "https://login.smoobu.com/api/reservations",
+      },
+    ],
+    "response": {
+      "body": {
+        "booking": {
+          "arrivalDate": "2099-08-01",
+          "bookingSessionId": "<uuid-2>",
+          "departureDate": "2099-08-05",
+          "guests": 2,
+          "hold": {
+            "expiresAt": "2026-06-01T11:00:00.000Z",
+            "status": "active",
+          },
+          "language": "en",
+          "payment": {
+            "method": "paypal",
+            "status": "pending",
+          },
+          "price": {
+            "currency": "USD",
+            "includesTaxes": false,
+            "nightlyAverageCents": 12750,
+            "nights": 4,
+            "rateSource": "smoobu",
+            "totalAmountCents": 51000,
+          },
+          "property": {
+            "amenities": [
+              {
+                "code": "bath",
+                "label": "Private equipped bathroom",
+              },
+              {
+                "code": "kitchen",
+                "label": "Private equipped kitchen",
+              },
+              {
+                "code": "ac",
+                "label": "A/C",
+              },
+              {
+                "code": "parking",
+                "label": "Private fenced parking",
+              },
+              {
+                "code": "wifi",
+                "label": "100Mbps WiFi",
+              },
+              {
+                "code": "pet",
+                "label": "Pet friendly",
+              },
+            ],
+            "guestCapacity": 5,
+            "listingUrl": "/Geco",
+            "name": "Casa Geco",
+            "propertyId": "<uuid-3>",
+            "slug": "Geco",
+            "thumbnailUrl": "https://drive.google.com/thumbnail?id=1tYQxiwEXhxhv2r0_mJQhXVAHOMrE0y_2&sz=w1000",
+          },
+          "reservationPublicId": "KWL-<1>",
+          "status": "hold_active",
+        },
+        "nextAction": "create_paypal_order",
+      },
+      "headers": {
+        "Access-Control-Allow-Credentials": "true",
+        "Access-Control-Allow-Origin": "https://www.reservaskalawala.com",
+        "Cache-Control": "no-store",
+        "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+        "Content-Type": "application/json; charset=utf-8",
+        "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+        "Referrer-Policy": "no-referrer",
+        "Vary": "Origin",
+        "X-Content-Type-Options": "nosniff",
+        "X-Correlation-Id": "<uuid-5>",
+        "X-Frame-Options": "DENY",
+      },
+      "statusCode": 200,
+    },
+  },
+  "login": {
+    "emails": [],
+    "outbound": [],
+    "response": {
+      "body": {
+        "expiresIn": 86400,
+        "reservationPublicId": "KWL-<1>",
+        "token": "<token-1>",
+      },
+      "headers": {
+        "Access-Control-Allow-Credentials": "true",
+        "Access-Control-Allow-Origin": "https://www.reservaskalawala.com",
+        "Cache-Control": "no-store",
+        "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+        "Content-Type": "application/json; charset=utf-8",
+        "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+        "Referrer-Policy": "no-referrer",
+        "Vary": "Origin",
+        "X-Content-Type-Options": "nosniff",
+        "X-Correlation-Id": "<uuid-9>",
+        "X-Frame-Options": "DENY",
+      },
+      "statusCode": 200,
+    },
+  },
+  "order": {
+    "emails": [
+      {
+        "Destination": {
+          "ToAddresses": [
+            "ana@golden.test",
+          ],
+        },
+        "Message": {
+          "Body": {
+            "Html": {
+              "Charset": "UTF-8",
+              "Data": "<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f5f5f5;font-family:'Urbanist',Arial,sans-serif">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#f5f5f5;padding:32px 0">
+<tr><td align="center">
+<table width="600" cellpadding="0" cellspacing="0" dir="ltr" style="background:#ffffff;border-radius:8px;overflow:hidden;max-width:600px;width:100%">
+  <tr><td style="background:#0B3028;padding:24px 32px">
+    <span style="color:#ffffff;font-size:22px;font-weight:700;letter-spacing:1px">Kalawala</span>
+  </td></tr>
+  <tr><td style="padding:32px;color:#171717;font-size:15px;line-height:1.6;text-align:left">
+    <p>Hi Ana,</p>
+<p>We created your PayPal order. Approve the payment and your booking is confirmed.</p>
+<table dir="ltr" style="border-collapse:collapse;margin:16px 0"><tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Reservation ID</td><td style="padding:4px 0;color:#171717;font-weight:600">KWL-<1></td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Property</td><td style="padding:4px 0;color:#171717;font-weight:600">Casa Geco</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Arrival</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-01</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Departure</td><td style="padding:4px 0;color:#171717;font-weight:600">2099-08-05</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Guests</td><td style="padding:4px 0;color:#171717;font-weight:600">2</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Total</td><td style="padding:4px 0;color:#171717;font-weight:600">USD 510.00</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">PayPal Order</td><td style="padding:4px 0;color:#171717;font-weight:600">GOLDEN-ORDER-001</td></tr>
+<tr><td style="padding:4px 12px 4px 0;color:#555;white-space:nowrap">Hold expires</td><td style="padding:4px 0;color:#171717;font-weight:600">2026-06-01</td></tr></table>
+<p style="color:#294F44;font-weight:600"><a href="https://www.reservaskalawala.com/en/book?bookingSessionId=<uuid-2>" style="color:#294F44;font-weight:600">Return to the booking page to approve your PayPal payment.</a></p>
+<p style="color:#888;font-size:13px">The hold expires if you do not complete the payment in time.</p>
+  </td></tr>
+  <tr><td style="background:#f0f0f0;padding:16px 32px;color:#888;font-size:12px;text-align:center">
+    Kalawala Vacation Rentals · Puerto Viejo, Costa Rica
+  </td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>",
+            },
+            "Text": {
+              "Charset": "UTF-8",
+              "Data": "Hi Ana,
+
+We created your PayPal order. Approve the payment and your booking is confirmed.
+
+Reservation ID: KWL-<1>
+Property: Casa Geco
+Arrival: 2099-08-01
+Departure: 2099-08-05
+Guests: 2
+Total: USD 510.00
+PayPal Order: GOLDEN-ORDER-001
+Hold expires: 2026-06-01
+
+Return to the booking page to approve your PayPal payment.: https://www.reservaskalawala.com/en/book?bookingSessionId=<uuid-2>
+
+The hold expires if you do not complete the payment in time.
+
+Kalawala Vacation Rentals · Puerto Viejo, Costa Rica",
+            },
+          },
+          "Subject": {
+            "Charset": "UTF-8",
+            "Data": "Complete your payment: KWL-<1>",
+          },
+        },
+        "Source": "reservations@kalawala.com",
+      },
+    ],
+    "outbound": [
+      {
+        "body": "grant_type=client_credentials",
+        "method": "POST",
+        "url": "https://api-m.sandbox.paypal.com/v1/oauth2/token",
+      },
+      {
+        "body": {
+          "application_context": {
+            "brand_name": "Kalawala",
+            "cancel_url": "https://www.reservaskalawala.com/en/book",
+            "landing_page": "NO_PREFERENCE",
+            "locale": "en-US",
+            "return_url": "https://www.reservaskalawala.com/en/book/return",
+            "shipping_preference": "NO_SHIPPING",
+            "user_action": "PAY_NOW",
+          },
+          "intent": "CAPTURE",
+          "purchase_units": [
+            {
+              "amount": {
+                "currency_code": "USD",
+                "value": "510.00",
+              },
+              "custom_id": "KWL-<1>",
+              "description": "Kalawala Casa Geco — 2099-08-01 to 2099-08-05 (4 nights)",
+              "reference_id": "<uuid-2>",
+            },
+          ],
+        },
+        "method": "POST",
+        "url": "https://api-m.sandbox.paypal.com/v2/checkout/orders",
+      },
+    ],
+    "response": {
+      "body": {
+        "booking": {
+          "arrivalDate": "2099-08-01",
+          "bookingSessionId": "<uuid-2>",
+          "departureDate": "2099-08-05",
+          "guests": 2,
+          "hold": {
+            "expiresAt": "2026-06-01T11:00:00.000Z",
+          },
+          "language": "en",
+          "price": {
+            "currency": "USD",
+            "totalAmountCents": 51000,
+          },
+          "property": {
+            "listingUrl": "/Geco",
+            "name": "Casa Geco",
+            "propertyId": "<uuid-3>",
+            "slug": "Geco",
+          },
+          "reservationPublicId": "KWL-<1>",
+          "status": "paypal_order_created",
+        },
+        "nextAction": "approve_paypal_order",
+        "paypal": {
+          "approvalUrl": "https://www.sandbox.paypal.com/checkoutnow?token=GOLDEN-ORDER-001",
+          "orderId": "GOLDEN-ORDER-001",
+        },
+      },
+      "headers": {
+        "Access-Control-Allow-Credentials": "true",
+        "Access-Control-Allow-Origin": "https://www.reservaskalawala.com",
+        "Cache-Control": "no-store",
+        "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+        "Content-Type": "application/json; charset=utf-8",
+        "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+        "Referrer-Policy": "no-referrer",
+        "Vary": "Origin",
+        "X-Content-Type-Options": "nosniff",
+        "X-Correlation-Id": "<uuid-6>",
+        "X-Frame-Options": "DENY",
+      },
+      "statusCode": 200,
+    },
+  },
+  "reservation": {
+    "emails": [],
+    "outbound": [],
+    "response": {
+      "body": {
+        "hold": {
+          "expiresAt": "2026-06-01T11:00:00.000Z",
+          "smoobuReservationId": 9900001,
+          "status": "converted",
+        },
+        "payment": {
+          "capturedAt": "2026-06-01T10:00:00.000Z",
+          "currency": "USD",
+          "method": "paypal",
+          "paypalOrderId": "GOLDEN-ORDER-001",
+          "status": "captured",
+          "totalAmountCents": 51000,
+        },
+        "reservation": {
+          "arrivalDate": "2099-08-01",
+          "availableActions": [
+            "request_help",
+            "update_guests",
+            "cancel_booking",
+          ],
+          "cancellation": {
+            "cancellable": true,
+            "deadline": "2099-07-31T21:00:00.000Z",
+          },
+          "confirmedAt": "2026-06-01T10:00:00.000Z",
+          "departureDate": "2099-08-05",
+          "guest": {
+            "email": "ana@golden.test",
+            "firstName": "Ana",
+            "lastName": "Golden",
+          },
+          "guests": 2,
+          "hasPet": false,
+          "language": "en",
+          "price": {
+            "currency": "USD",
+            "totalAmountCents": 51000,
+          },
+          "property": {
+            "amenities": [
+              {
+                "code": "bath",
+                "label": "Private equipped bathroom",
+              },
+              {
+                "code": "kitchen",
+                "label": "Private equipped kitchen",
+              },
+              {
+                "code": "ac",
+                "label": "A/C",
+              },
+              {
+                "code": "parking",
+                "label": "Private fenced parking",
+              },
+              {
+                "code": "wifi",
+                "label": "100Mbps WiFi",
+              },
+              {
+                "code": "pet",
+                "label": "Pet friendly",
+              },
+            ],
+            "guestCapacity": 5,
+            "listingUrl": "/Geco",
+            "name": "Casa Geco",
+            "propertyId": "<uuid-3>",
+            "slug": "Geco",
+            "thumbnailUrl": "https://drive.google.com/thumbnail?id=1tYQxiwEXhxhv2r0_mJQhXVAHOMrE0y_2&sz=w1000",
+          },
+          "ratePlan": "flexible",
+          "reservationPublicId": "KWL-<1>",
+          "status": "booking_confirmed",
+        },
+      },
+      "headers": {
+        "Access-Control-Allow-Credentials": "true",
+        "Access-Control-Allow-Origin": "https://www.reservaskalawala.com",
+        "Cache-Control": "no-store",
+        "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+        "Content-Type": "application/json; charset=utf-8",
+        "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+        "Referrer-Policy": "no-referrer",
+        "Vary": "Origin",
+        "X-Content-Type-Options": "nosniff",
+        "X-Correlation-Id": "<uuid-10>",
+        "X-Frame-Options": "DENY",
+      },
+      "statusCode": 200,
+    },
+  },
+  "search": {
+    "emails": [],
+    "outbound": [
+      {
+        "body": {
+          "apartments": [
+            301061,
+            301064,
+            301055,
+            301058,
+            1829402,
+            1819085,
+            1516846,
+            1516849,
+            1597723,
+            2946826,
+            3591242,
+          ],
+          "arrivalDate": "2099-08-01",
+          "customerId": 9,
+          "departureDate": "2099-08-05",
+          "guests": 2,
+        },
+        "method": "POST",
+        "url": "https://login.smoobu.com/booking/checkApartmentAvailability",
+      },
+    ],
+    "response": {
+      "body": {
+        "arrivalDate": "2099-08-01",
+        "availabilityWarnings": [],
+        "bookingSessionId": "<uuid-2>",
+        "departureDate": "2099-08-05",
+        "guests": 2,
+        "language": "en",
+        "properties": [
+          {
+            "actions": {
+              "canCreatePayPalHold": true,
+              "canUseManualDepositHandoff": true,
+              "viewListingUrl": "/Geco",
+            },
+            "amenities": [
+              {
+                "code": "bath",
+                "label": "Private equipped bathroom",
+              },
+              {
+                "code": "kitchen",
+                "label": "Private equipped kitchen",
+              },
+              {
+                "code": "ac",
+                "label": "A/C",
+              },
+              {
+                "code": "parking",
+                "label": "Private fenced parking",
+              },
+              {
+                "code": "wifi",
+                "label": "100Mbps WiFi",
+              },
+              {
+                "code": "pet",
+                "label": "Pet friendly",
+              },
+            ],
+            "guestCapacity": 5,
+            "listingUrl": "/Geco",
+            "name": "Casa Geco",
+            "price": {
+              "currency": "USD",
+              "includesTaxes": false,
+              "nightlyAverageCents": 12750,
+              "nights": 4,
+              "rateSource": "smoobu",
+              "totalAmountCents": 51000,
+            },
+            "propertyId": "<uuid-3>",
+            "slug": "Geco",
+            "thumbnailUrl": "https://drive.google.com/thumbnail?id=1tYQxiwEXhxhv2r0_mJQhXVAHOMrE0y_2&sz=w1000",
+          },
+          {
+            "actions": {
+              "canCreatePayPalHold": true,
+              "canUseManualDepositHandoff": true,
+              "viewListingUrl": "/Delfin",
+            },
+            "amenities": [
+              {
+                "code": "bath",
+                "label": "2 bathrooms",
+              },
+              {
+                "code": "kitchen",
+                "label": "Private equipped kitchen",
+              },
+              {
+                "code": "ac",
+                "label": "A/C",
+              },
+              {
+                "code": "wifi",
+                "label": "100Mbps WiFi",
+              },
+              {
+                "code": "parking",
+                "label": "Private fenced parking",
+              },
+            ],
+            "guestCapacity": 6,
+            "listingUrl": "/Delfin",
+            "name": "Casa Delfines",
+            "price": {
+              "currency": "USD",
+              "includesTaxes": false,
+              "nightlyAverageCents": 22000,
+              "nights": 4,
+              "rateSource": "smoobu",
+              "totalAmountCents": 88000,
+            },
+            "propertyId": "<uuid-4>",
+            "slug": "Delfin",
+            "thumbnailUrl": "https://drive.google.com/thumbnail?id=1ui0cNzHTb2WM-k59OkwnJXw77m0P7PPW&sz=w1000",
+          },
+        ],
+        "quoteExpiresAt": "2026-06-01T10:10:00.000Z",
+        "quoteId": "<quote-1>",
+        "resultsCount": 2,
+      },
+      "headers": {
+        "Access-Control-Allow-Credentials": "true",
+        "Access-Control-Allow-Origin": "https://www.reservaskalawala.com",
+        "Cache-Control": "no-store",
+        "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'",
+        "Content-Type": "application/json; charset=utf-8",
+        "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+        "Referrer-Policy": "no-referrer",
+        "Vary": "Origin",
+        "X-Content-Type-Options": "nosniff",
+        "X-Correlation-Id": "<uuid-1>",
+        "X-Frame-Options": "DENY",
+      },
+      "statusCode": 200,
+    },
+  },
+}
+`;
