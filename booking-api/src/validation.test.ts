@@ -231,7 +231,7 @@ const validHold = {
   guest: {
     firstName: "Jane",
     lastName: "Doe",
-    email: "jane@example.com",
+    email: "jane@example.com", phone: "+50688888888",
   },
   portalPassword: "correct-horse-battery",
   termsAccepted: true as const,
@@ -249,6 +249,33 @@ test("validateHoldRequest: rejects missing termsAccepted", () => {
     "termsAccepted",
     "terms_must_be_accepted"
   );
+});
+
+test("validateHoldRequest: rejects a missing or blank guest phone (Smoobu requires it)", () => {
+  const { phone: _omitted, ...guestWithoutPhone } = validHold.guest;
+  assertValidationError(
+    () => validateHoldRequest({ ...validHold, guest: guestWithoutPhone }),
+    "guest.phone",
+    "required"
+  );
+  assertValidationError(
+    () => validateHoldRequest({ ...validHold, guest: { ...validHold.guest, phone: "   " } }),
+    "guest.phone",
+    "required"
+  );
+});
+
+test("validateHoldRequest: requires the phone in international format with a country code", () => {
+  for (const phone of ["88888888", "506 8888 8888", "+506", "+1 555", "+50688888888x", "+1234567890123456"]) {
+    assertValidationError(
+      () => validateHoldRequest({ ...validHold, guest: { ...validHold.guest, phone } }),
+      "guest.phone",
+      "phone_invalid"
+    );
+  }
+  for (const phone of ["+50688888888", "+506 8888-8888", "+1 (555) 010-0101", "+44 20.7946.0958"]) {
+    expect(validateHoldRequest({ ...validHold, guest: { ...validHold.guest, phone } }).guest.phone).toBe(phone);
+  }
 });
 
 test("validateHoldRequest: rejects short portalPassword", () => {

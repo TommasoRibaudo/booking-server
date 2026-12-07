@@ -623,7 +623,7 @@ test("POST /api/holds replays successful responses for the same idempotency key 
     guest: {
       firstName: "Ana",
       lastName: "Mora",
-      email: "ana@example.com",
+      email: "ana@example.com", phone: "+50688888888",
     },
     portalPassword: "correct horse battery staple",
     termsAccepted: true,
@@ -679,7 +679,7 @@ test("POST /api/holds rejects when the just-in-time Smoobu availability recheck 
       guest: {
         firstName: "Ana",
         lastName: "Mora",
-        email: "ana@example.com",
+        email: "ana@example.com", phone: "+50688888888",
       },
       portalPassword: "correct horse battery staple",
       termsAccepted: true,
@@ -706,7 +706,7 @@ test("POST /api/holds rejects with 404 when bookingSessionId and quoteId do not 
       bookingSessionId: "a1b2c3d4-e5f6-4a7b-8c9d-e0f1a2b3c4d5",
       propertyId: "b2c3d4e5-f6a7-4b8c-9d0e-f1a2b3c4d5e6",
       paymentMethod: "paypal",
-      guest: { firstName: "Ana", lastName: "Mora", email: "ana@example.com" },
+      guest: { firstName: "Ana", lastName: "Mora", email: "ana@example.com", phone: "+50688888888" },
       portalPassword: "correct horse battery staple",
       termsAccepted: true,
     })
@@ -737,7 +737,7 @@ test("POST /api/holds rejects with 409 when the quote has expired", async () => 
       bookingSessionId: searchBody.bookingSessionId,
       propertyId: searchBody.properties[0].propertyId,
       paymentMethod: "paypal",
-      guest: { firstName: "Ana", lastName: "Mora", email: "ana@example.com" },
+      guest: { firstName: "Ana", lastName: "Mora", email: "ana@example.com", phone: "+50688888888" },
       portalPassword: "correct horse battery staple",
       termsAccepted: true,
     })
@@ -769,7 +769,7 @@ test("POST /api/holds rejects with 409 when the quoted price changed before hold
       bookingSessionId: searchBody.bookingSessionId,
       propertyId: searchBody.properties[0].propertyId,
       paymentMethod: "paypal",
-      guest: { firstName: "Ana", lastName: "Mora", email: "ana@example.com" },
+      guest: { firstName: "Ana", lastName: "Mora", email: "ana@example.com", phone: "+50688888888" },
       portalPassword: "correct horse battery staple",
       termsAccepted: true,
     })
@@ -800,7 +800,7 @@ test("POST /api/holds rejects with 409 when the same idempotency key is reused w
     bookingSessionId: searchBody.bookingSessionId,
     propertyId: searchBody.properties[0].propertyId,
     paymentMethod: "paypal",
-    guest: { firstName: "Ana", lastName: "Mora", email: "ana@example.com" },
+    guest: { firstName: "Ana", lastName: "Mora", email: "ana@example.com", phone: "+50688888888" },
     portalPassword: "correct horse battery staple",
     termsAccepted: true,
   };
@@ -830,7 +830,7 @@ test("POST /api/holds rejects with 409 when the booking session already has an a
     bookingSessionId: searchBody.bookingSessionId,
     propertyId: searchBody.properties[0].propertyId,
     paymentMethod: "paypal",
-    guest: { firstName: "Ana", lastName: "Mora", email: "ana@example.com" },
+    guest: { firstName: "Ana", lastName: "Mora", email: "ana@example.com", phone: "+50688888888" },
     portalPassword: "correct horse battery staple",
     termsAccepted: true,
   };
@@ -868,7 +868,7 @@ test("POST /api/holds rolls back to failed state when Smoobu reservation creatio
       bookingSessionId: searchBody.bookingSessionId,
       propertyId: searchBody.properties[0].propertyId,
       paymentMethod: "paypal",
-      guest: { firstName: "Ana", lastName: "Mora", email: "ana@example.com" },
+      guest: { firstName: "Ana", lastName: "Mora", email: "ana@example.com", phone: "+50688888888" },
       portalPassword: "correct horse battery staple",
       termsAccepted: true,
     })
@@ -910,7 +910,7 @@ test("POST /api/holds rejects with 409 when a different user races for the same 
     bookingSessionId: bodyA.bookingSessionId,
     propertyId: bodyA.properties[0].propertyId,
     paymentMethod: "paypal",
-    guest: { firstName: "Ana", lastName: "Mora", email: "ana@example.com" },
+    guest: { firstName: "Ana", lastName: "Mora", email: "ana@example.com", phone: "+50688888888" },
     portalPassword: "correct horse battery staple",
     termsAccepted: true,
   };
@@ -919,7 +919,7 @@ test("POST /api/holds rejects with 409 when a different user races for the same 
     bookingSessionId: bodyB.bookingSessionId,
     propertyId: bodyB.properties[0].propertyId,
     paymentMethod: "paypal",
-    guest: { firstName: "Bob", lastName: "Smith", email: "bob@example.com" },
+    guest: { firstName: "Bob", lastName: "Smith", email: "bob@example.com", phone: "+50688888888" },
     portalPassword: "another secure passphrase",
     termsAccepted: true,
   };
@@ -963,7 +963,7 @@ test("POST /api/holds records a pet on the booking and on the Smoobu notice", as
       // Casa Geco — one of the four pet-friendly homes.
       propertyId: searchBody.properties[0].propertyId,
       paymentMethod: "paypal",
-      guest: { firstName: "Ana", lastName: "Mora", email: "ana@example.com", message: "Arriving late" },
+      guest: { firstName: "Ana", lastName: "Mora", email: "ana@example.com", phone: "+50688888888", message: "Arriving late" },
       portalPassword: "correct horse battery staple",
       termsAccepted: true,
       withPet: true,
@@ -1011,7 +1011,7 @@ test("POST /api/holds applies the non-refundable discount via #norefundallowed a
       bookingSessionId: searchBody.bookingSessionId,
       propertyId: searchBody.properties[0].propertyId,
       paymentMethod: "paypal",
-      guest: { firstName: "Ana", lastName: "Mora", email: "ana@example.com" },
+      guest: { firstName: "Ana", lastName: "Mora", email: "ana@example.com", phone: "+50688888888" },
       portalPassword: "correct horse battery staple",
       termsAccepted: true,
       nonRefundable: true,
@@ -1057,7 +1057,7 @@ test("POST /api/holds rejects a pet on a home that does not accept pets", async 
       bookingSessionId: searchBody.bookingSessionId,
       propertyId: searchBody.properties[0].propertyId,
       paymentMethod: "paypal",
-      guest: { firstName: "Ana", lastName: "Mora", email: "ana@example.com" },
+      guest: { firstName: "Ana", lastName: "Mora", email: "ana@example.com", phone: "+50688888888" },
       portalPassword: "correct horse battery staple",
       termsAccepted: true,
       withPet: true,
@@ -1094,7 +1094,7 @@ test("POST /api/holds keeps hasPet false when the guest declares no pet", async 
       bookingSessionId: searchBody.bookingSessionId,
       propertyId: searchBody.properties[0].propertyId,
       paymentMethod: "paypal",
-      guest: { firstName: "Ana", lastName: "Mora", email: "ana@example.com" },
+      guest: { firstName: "Ana", lastName: "Mora", email: "ana@example.com", phone: "+50688888888" },
       portalPassword: "correct horse battery staple",
       termsAccepted: true,
     })
