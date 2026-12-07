@@ -173,6 +173,11 @@ describeIfDb("client isolation (real Postgres)", () => {
     }
   });
 
+  it("mints reservation ids with the client's own prefix", () => {
+    expect(kalawala.session.reservationPublicId).toMatch(/^KWL-[A-Z2-9]{8}$/);
+    expect(acme.session.reservationPublicId).toMatch(/^ACM-[A-Z2-9]{8}$/);
+  });
+
   it("cannot read the other client's booking by any id", async () => {
     for (const [self, other] of [
       [kalawala, acme],

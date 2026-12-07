@@ -171,3 +171,36 @@ Dry run on Postgres 15, with the deployed code and the new code against one data
 2. Drop the global uniques in the next deploy.
 
 Until then, two clients can't reuse the same `Idempotency-Key` or count the same pageview bucket. Kalawala is unaffected, and nothing else is live.
+
+### PR 5 status
+- **`configForClient(base, client)`** (`src/clientConfig.ts`): for Kalawala it returns the Lambda's config object itself. For any other client it returns a copy where these come from the client's `settings`:
+  - origins
+  - Smoobu account and hold channel
+  - PayPal API URL
+  - SES sender, staff and contact addresses
+  - booking page URL
+
+  Anything the client doesn't set stays empty rather than falling back to Kalawala's:
+  - no staff address, so staff emails are skipped;
+  - no GA4/Meta tracking;
+  - no env CAPTCHA key;
+  - no repositories.
+
+  Nothing calls it with another client yet. PR 6's routes and jobs will.
+- **Secrets** (`src/clientSecrets.ts`):
+  - Each other client reads its own entry `<BOOKING_API_CLIENT_SECRETS_ID_PREFIX><id>`, which holds:
+    - Smoobu key, secret and webhook secret;
+    - PayPal id, secret and webhook id;
+    - portal secret;
+    - optionally CAPTCHA, GA4 and Meta secrets.
+  - Only the DB connection string and the encryption key come from Kalawala's entry.
+  - An entry that reuses Kalawala's portal secret, or carries server-wide values, is rejected.
+  - With the prefix unset (prod today), another client gets a 503, never Kalawala's secrets.
+- **Tokens:** the `typ` header and signed-token key label are per client (`ClientConfig.tokens`). Kalawala keeps `KWL-portal`, `KWL-signed` and `kwl-signed-token-v1`, and a test pins its token bytes.
+- **Reservation ids:** the prefix is per client (`ClientConfig.reservationPrefix`); Kalawala keeps `KWL`.
+
+**Moved to PR 6 / Phase 3:**
+- Terraform: `BOOKING_API_CLIENT_SECRETS_ID_PREFIX` on the Lambdas, and IAM read on `booking-server/prod/client/*`. Added with Jaco's entry, so prod gains no permission before there is a secret to read.
+- The `AbuseProtection` instance and its CAPTCHA lookup are built once per Lambda; PR 6 makes them per client.
+- Staff deposit-review links point at `/api/staff/deposit-review/:token`, which verifies with Kalawala's keys. PR 6 needs a client-scoped staff route.
+- Receipt uploads share one S3 bucket (keys are by booking session uuid, and reads go through the client-scoped session lookup).

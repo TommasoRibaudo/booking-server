@@ -3,12 +3,15 @@
  * booking server. Everything Kalawala used to hard-code lives in a value of
  * this type: see clients/kalawala/index.ts.
  *
- * Settings that come from the environment or Secrets Manager (Smoobu and
- * PayPal credentials, SES sender, allowed origins, hold TTLs) are not here.
- * They stay in BookingApiConfig, which is per client already.
+ * Kalawala's environment-specific settings (Smoobu and PayPal credentials, SES
+ * sender, allowed origins, hold TTLs) still come from its Lambda environment and
+ * its Secrets Manager entry, so its Terraform is untouched. Every other client
+ * declares them in `settings`, and configForClient (clientConfig.ts) builds that
+ * client's BookingApiConfig from them.
  */
 
 import type { BookingLanguage } from "../bookingSessions";
+import type { SmoobuHoldChannelId } from "../holds";
 import type { BookingProperty } from "../propertyCatalog";
 import type { kalawalaEmailStrings } from "./kalawala/emailStrings";
 
@@ -49,6 +52,42 @@ export interface ClientBrand {
   accentColor: string;
   /** CSS font-family for emails. */
   emailFontFamily: string;
+}
+
+/**
+ * The envelope of the HMAC tokens a client issues. Each client also signs with
+ * its own portalSessionSecret, so this is a second, visible line of separation:
+ * verification compares the header verbatim, so one client's token is rejected
+ * by another before any signature work.
+ */
+export interface ClientTokenScheme {
+  /** `typ` of portal session tokens. */
+  portalType: string;
+  /** `typ` of deposit access and staff confirm/reject tokens. */
+  signedType: string;
+  /** Derives the signed-token key from portalSessionSecret. */
+  signedKeyLabel: string;
+}
+
+/** Where a non-default client's environment-specific settings come from. */
+export interface ClientRuntimeSettings {
+  /** Browser origins allowed to call this client's routes. */
+  allowedOrigins: readonly string[];
+  /** Fallback origin for guest-facing links when a request has no Origin header. */
+  bookingPageBaseUrl?: string;
+  smoobu: {
+    customerId: number;
+    holdChannelId: SmoobuHoldChannelId;
+  };
+  /** Overrides the PayPal API base URL (e.g. sandbox while the client is being tested). */
+  paypalBaseUrl?: string;
+  email: {
+    fromAddress: string;
+    /** Unset means staff notifications are skipped, never sent to another client's staff. */
+    staffNotificationEmail?: string;
+    contactEmail?: string;
+    contactWhatsAppUrl?: string;
+  };
 }
 
 export interface ClientConfig {
@@ -99,6 +138,17 @@ export interface ClientConfig {
     contactMethods: readonly ContactMethod[];
     bankInfoFor(property: BookingProperty | undefined): DepositBankInfo;
   };
+
+  /** Prefix of the reservation id guests see: "KWL" gives KWL-7H3K9QPA. */
+  reservationPrefix: string;
+
+  tokens: ClientTokenScheme;
+
+  /**
+   * Required for every client except the default one. Kalawala's come from its
+   * Lambda environment, exactly as before multi-client support.
+   */
+  settings?: ClientRuntimeSettings;
 
   cancellation: {
     /** Local check-in hour; arrival dates have no time, so this sets the cutoff instant. */

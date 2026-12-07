@@ -23,6 +23,15 @@ export function getClient(id: string): ClientConfig | undefined {
 export const defaultClient: ClientConfig = kalawalaClient;
 
 /**
+ * Prefix for new reservation ids. A client id that exists only in the database
+ * (the isolation tests' second client) gets the first three letters of its id,
+ * so it never mints an id that looks like another client's.
+ */
+export function reservationPrefixFor(clientId: string): string {
+  return getClient(clientId)?.reservationPrefix ?? clientId.slice(0, 3).toUpperCase();
+}
+
+/**
  * The client a request or job is running for. Configs built before clients
  * existed (Kalawala's Lambda config, older tests) carry none, which means
  * Kalawala.

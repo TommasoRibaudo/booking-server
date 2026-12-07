@@ -5,21 +5,25 @@
  *   header.payload.signature
  *
  * Where:
- *   header    = base64url({ alg: "HS256", typ: "KWL-portal" })
+ *   header    = base64url({ alg: "HS256", typ: <client portalType, Kalawala "KWL-portal"> })
  *   payload   = base64url({ sub: reservationPublicId, iat: epochSeconds, exp: epochSeconds })
  *   signature = HMAC-SHA256(header + "." + payload, secret)
  *
- * The secret is the `portalSessionSecret` from Secrets Manager.
+ * The secret is the client's `portalSessionSecret` from Secrets Manager.
  * Tokens are valid for PORTAL_SESSION_TTL_SECONDS (24 hours by default).
  */
 
-import { DEFAULT_CLIENT_ID } from "./clients";
+import { DEFAULT_CLIENT_ID, defaultClient } from "./clients";
+import type { ClientTokenScheme } from "./clients/types";
 import { createHash, createHmac, randomUUID, timingSafeEqual } from "crypto";
 import { ApiError } from "./http/errors";
 
 export const PORTAL_SESSION_TTL_SECONDS = 24 * 60 * 60; // 24 hours
 
-const HEADER_B64 = b64url(JSON.stringify({ alg: "HS256", typ: "KWL-portal" }));
+/** `typ` is per client (Kalawala: "KWL-portal"); see ClientTokenScheme. */
+function portalHeader(tokens: Pick<ClientTokenScheme, "portalType">): string {
+  return b64url(JSON.stringify({ alg: "HS256", typ: tokens.portalType }));
+}
 
 export interface PortalSessionPayload {
   sub: string; // reservationPublicId
@@ -299,7 +303,8 @@ export class InMemoryPortalSessionRepository implements PortalSessionRepository 
 export function issuePortalSessionToken(
   reservationPublicId: string,
   secret: string,
-  nowSeconds: number = Math.floor(Date.now() / 1000)
+  nowSeconds: number = Math.floor(Date.now() / 1000),
+  tokens: Pick<ClientTokenScheme, "portalType"> = defaultClient.tokens
 ): string {
   const payload: PortalSessionPayload = {
     sub: reservationPublicId,
@@ -308,7 +313,7 @@ export function issuePortalSessionToken(
   };
 
   const payloadB64 = b64url(JSON.stringify(payload));
-  const signingInput = `${HEADER_B64}.${payloadB64}`;
+  const signingInput = `${portalHeader(tokens)}.${payloadB64}`;
   const sig = hmacSha256(signingInput, secret);
 
   return `${signingInput}.${sig}`;
@@ -321,7 +326,8 @@ export function issuePortalSessionToken(
 export function verifyPortalSessionToken(
   token: string,
   secret: string,
-  nowSeconds: number = Math.floor(Date.now() / 1000)
+  nowSeconds: number = Math.floor(Date.now() / 1000),
+  tokens: Pick<ClientTokenScheme, "portalType"> = defaultClient.tokens
 ): PortalSessionPayload {
   const parts = token.split(".");
   if (parts.length !== 3) {
@@ -331,7 +337,7 @@ export function verifyPortalSessionToken(
   const [headerB64, payloadB64, providedSig] = parts;
 
   // Verify header
-  if (headerB64 !== HEADER_B64) {
+  if (headerB64 !== portalHeader(tokens)) {
     throw invalidToken();
   }
 

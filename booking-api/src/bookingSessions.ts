@@ -1,4 +1,4 @@
-import { DEFAULT_CLIENT_ID } from "./clients";
+import { DEFAULT_CLIENT_ID, reservationPrefixFor } from "./clients";
 import { randomBytes, randomUUID } from "crypto";
 
 export const BOOKING_LANGUAGES = ["en", "es", "de", "fr", "it", "pt", "he", "hi", "nl"] as const;
@@ -337,7 +337,7 @@ export class RdsBookingSessionRepository implements BookingSessionRepository {
     input: CreateQuotedBookingSessionInput,
     status: "quoted" | "no_availability"
   ): Promise<BookingSessionRecord> {
-    const record = createBookingSessionRecord(input, status);
+    const record = createBookingSessionRecord(input, status, reservationPrefixFor(this.clientId));
     const result = await this.pool.query<BookingSessionRow>(
       `
         insert into booking_sessions (
@@ -1098,12 +1098,13 @@ export function createNoAvailabilitySession(input: CreateQuotedBookingSessionInp
 
 function createBookingSessionRecord(
   input: CreateQuotedBookingSessionInput,
-  status: BookingSessionStatus
+  status: BookingSessionStatus,
+  reservationPrefix = reservationPrefixFor(DEFAULT_CLIENT_ID)
 ): BookingSessionRecord {
   const now = new Date();
   return {
     id: randomUUID(),
-    reservationPublicId: createReservationPublicId(),
+    reservationPublicId: createReservationPublicId(reservationPrefix),
     quoteId: createQuoteId(),
     status,
     language: input.language,
@@ -1142,14 +1143,14 @@ function createQuoteId(): string {
   return `qt_${timestamp}${entropy}`;
 }
 
-function createReservationPublicId(): string {
+function createReservationPublicId(prefix: string): string {
   const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   const bytes = randomBytes(8);
   let suffix = "";
   for (const byte of bytes) {
     suffix += alphabet[byte % alphabet.length];
   }
-  return `KWL-${suffix}`;
+  return `${prefix}-${suffix}`;
 }
 
 function mapRequiredBookingSessionRow(

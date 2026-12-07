@@ -11,7 +11,8 @@
  * lifecycle so that worker needs no changes.
  */
 
-import { clientFor } from "./clients";
+import { clientFor, defaultClient } from "./clients";
+import type { ClientTokenScheme } from "./clients/types";
 import { BookingSessionRecord } from "./bookingSessions";
 import type { DepositBankInfo } from "./depositHandoff";
 import { createEmailClient } from "./email";
@@ -63,7 +64,9 @@ export async function handleCreateDepositHold(
             purpose: "deposit_access",
             ttlSeconds: DEPOSIT_ACCESS_TOKEN_TTL_SECONDS,
           },
-          portalSessionSecret
+          portalSessionSecret,
+          undefined,
+          clientFor(cfg).tokens
         );
 
         const bankInfo = clientFor(config).deposit.bankInfoFor(property);
@@ -144,8 +147,8 @@ async function sendDepositNotifications(input: {
   }
 
   try {
-    const confirmUrl = buildStaffActionUrl(deposit.staffConfirmBaseUrl, "confirm", session, portalSessionSecret, deposit.confirmTokenTtlHours);
-    const rejectUrl = buildStaffActionUrl(deposit.staffConfirmBaseUrl, "reject", session, portalSessionSecret, deposit.confirmTokenTtlHours);
+    const confirmUrl = buildStaffActionUrl(deposit.staffConfirmBaseUrl, "confirm", session, portalSessionSecret, deposit.confirmTokenTtlHours, clientFor(config).tokens);
+    const rejectUrl = buildStaffActionUrl(deposit.staffConfirmBaseUrl, "reject", session, portalSessionSecret, deposit.confirmTokenTtlHours, clientFor(config).tokens);
 
     await emailClient.sendStaffDepositReview(session, property.name, {
       confirmUrl,
@@ -165,7 +168,8 @@ export function buildStaffActionUrl(
   action: "confirm" | "reject",
   session: BookingSessionRecord,
   portalSessionSecret: string,
-  ttlHours: number
+  ttlHours: number,
+  tokens: ClientTokenScheme = defaultClient.tokens
 ): string {
   const token = issueSignedToken(
     {
@@ -174,7 +178,9 @@ export function buildStaffActionUrl(
       purpose: action === "confirm" ? "deposit_confirm" : "deposit_reject",
       ttlSeconds: ttlHours * 60 * 60,
     },
-    portalSessionSecret
+    portalSessionSecret,
+    undefined,
+    tokens
   );
 
   // The token goes in a path segment, not a query string: base64url contains no

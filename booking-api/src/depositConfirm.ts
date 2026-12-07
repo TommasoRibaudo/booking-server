@@ -320,7 +320,13 @@ async function resolveToken(
   config: BookingApiConfig
 ): Promise<{ payload: SignedTokenPayload; session: BookingSessionRecord }> {
   const { portalSessionSecret } = await config.secrets.getSecrets();
-  const payload = verifySignedToken(token, portalSessionSecret, ["deposit_confirm", "deposit_reject"]);
+  const payload = verifySignedToken(
+    token,
+    portalSessionSecret,
+    ["deposit_confirm", "deposit_reject"],
+    undefined,
+    clientFor(config).tokens
+  );
 
   const sessions = requireRepository(config.bookingSessions, "Booking session storage");
   const session = await sessions.getById(payload.sub);

@@ -16,6 +16,7 @@
 
 import { randomUUID, scrypt as scryptCallback, ScryptOptions, timingSafeEqual } from "crypto";
 import { BookingLanguage, BookingSessionRepository } from "./bookingSessions";
+import { clientFor } from "./clients";
 import { ApiError } from "./http/errors";
 import { getHeader } from "./http/request";
 import { jsonResponse } from "./http/response";
@@ -75,7 +76,12 @@ export async function handlePortalLogin(
   }
 
   const issuedAtSeconds = Math.floor(Date.now() / 1000);
-  const token = issuePortalSessionToken(session.reservationPublicId, portalSessionSecret, issuedAtSeconds);
+  const token = issuePortalSessionToken(
+    session.reservationPublicId,
+    portalSessionSecret,
+    issuedAtSeconds,
+    clientFor(config).tokens
+  );
   const issuedAt = new Date(issuedAtSeconds * 1000).toISOString();
   const expiresAt = new Date((issuedAtSeconds + PORTAL_SESSION_TTL_SECONDS) * 1000).toISOString();
 
