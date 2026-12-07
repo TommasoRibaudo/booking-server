@@ -86,6 +86,7 @@ test("RdsPortalSessionRepository.getActiveSessionByToken requires active, unexpi
     sha256("portal-token"),
     "KWL-ABCD1234",
     "2026-04-15T19:00:00.000Z",
+    "kalawala",
   ]);
   expect(query).toHaveBeenCalledWith(expect.stringContaining("expires_at > $3"), expect.any(Array));
 });
@@ -113,6 +114,7 @@ test("RdsPortalSessionRepository.touchActiveSession updates last_seen_at for an 
     sha256("portal-token"),
     "KWL-ABCD1234",
     "2026-04-15T19:30:00.000Z",
+    "kalawala",
   ]);
 });
 
@@ -139,6 +141,7 @@ test("RdsPortalSessionRepository.revokeSession marks active tokens revoked", asy
   expect(query).toHaveBeenCalledWith(expect.stringContaining("status = 'revoked'"), [
     sha256("portal-token"),
     "2026-04-15T20:00:00.000Z",
+    "kalawala",
   ]);
 });
 

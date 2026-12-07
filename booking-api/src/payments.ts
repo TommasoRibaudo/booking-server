@@ -153,8 +153,8 @@ export class RdsPaymentRepository implements PaymentRepository {
 
   async getByBookingSessionId(bookingSessionId: string): Promise<PaymentRecord | undefined> {
     const result = await this.pool.query<PaymentRow>(
-      `${PAYMENT_SELECT} where booking_session_id = $1 limit 1`,
-      [bookingSessionId]
+      `${PAYMENT_SELECT} where booking_session_id = $1 and client_id = $2 limit 1`,
+      [bookingSessionId, this.clientId]
     );
     return mapOptionalPaymentRow(result.rows[0]);
   }
@@ -175,9 +175,10 @@ export class RdsPaymentRepository implements PaymentRepository {
           updated_at = now()
         where booking_session_id = $1
           and status = 'order_created'
+          and client_id = $4
         returning ${PAYMENT_COLUMNS}
       `,
-      [input.bookingSessionId, input.paypalCaptureId, input.capturedAt]
+      [input.bookingSessionId, input.paypalCaptureId, input.capturedAt, this.clientId]
     );
 
     if (result.rows[0]) {
@@ -207,9 +208,10 @@ export class RdsPaymentRepository implements PaymentRepository {
           updated_at = now()
         where booking_session_id = $1
           and status not in ('captured', 'failed')
+          and client_id = $2
         returning ${PAYMENT_COLUMNS}
       `,
-      [bookingSessionId]
+      [bookingSessionId, this.clientId]
     );
 
     if (result.rows[0]) {
@@ -234,9 +236,10 @@ export class RdsPaymentRepository implements PaymentRepository {
           updated_at = now()
         where booking_session_id = $1
           and status in ('captured', 'paid', 'refund_flagged')
+          and client_id = $3
         returning ${PAYMENT_COLUMNS}
       `,
-      [input.bookingSessionId, input.flaggedAt]
+      [input.bookingSessionId, input.flaggedAt, this.clientId]
     );
 
     if (result.rows[0]) {
@@ -255,8 +258,8 @@ export class RdsPaymentRepository implements PaymentRepository {
 
   async listByStatus(status: PaymentStatus, limit = 500): Promise<PaymentRecord[]> {
     const result = await this.pool.query<PaymentRow>(
-      `${PAYMENT_SELECT} where provider = 'paypal' and status = $1 order by created_at asc limit $2`,
-      [status, limit]
+      `${PAYMENT_SELECT} where provider = 'paypal' and status = $1 and client_id = $3 order by created_at asc limit $2`,
+      [status, limit, this.clientId]
     );
     return result.rows.map(mapPaymentRow);
   }

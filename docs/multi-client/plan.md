@@ -156,3 +156,18 @@ Dry run on Postgres 15, with the deployed code and the new code against one data
 - with `holds` locked, the migration fails after 5 s with nothing applied, then succeeds on retry.
 
 **Constraint for PR 4 (0023):** the deployed code uses `on conflict (scope, idempotency_key)` and `on conflict (day, path, language, device_category, referrer_category)`. If 0023 drops those uniques, rolling back to PR 3 code would fail every hold and every pageview. 0023 must either keep the old uniques alongside the new per-client ones, or PR 4's code must ship one deploy before the old uniques are dropped.
+
+### PR 4a status
+- Every repository read, update, delete and sweep now also requires `client_id` to match the repository's client. That covers 42 statements in sessions, holds, idempotency keys, payments, webhook events and portal sessions.
+- `0023_per_client_unique_indexes.sql` adds `(client_id, …)` unique indexes next to the global ones. They are strictly weaker than the global ones, so they can't fail on existing data, and today's `on conflict` targets keep working.
+- `src/clientIsolation.pg.test.ts` runs against a real Postgres 15. CI starts one, and locally you set `ISOLATION_DATABASE_URL`. With two clients it checks:
+  - neither client can read, list, overlap-check, update, expire, cancel or revoke the other's rows by any id;
+  - the expiry sweep claims only its own holds;
+  - an unknown client is rejected.
+  Removing a single filter makes it fail.
+
+**Still to do (4b, before a second client goes live):**
+1. Switch the `on conflict` targets for idempotency and pageviews to the per-client indexes, in one deploy.
+2. Drop the global uniques in the next deploy.
+
+Until then, two clients can't reuse the same `Idempotency-Key` or count the same pageview bucket. Kalawala is unaffected, and nothing else is live.
