@@ -1,0 +1,38 @@
+# Dependencies and build output
+node_modules/
+booking-api/dist/
+coverage/
+*.zip
+
+# Local environment files (real values never belong in this public repo)
+.env
+.env.*
+!.env.example
+!.env.local.example
+booking-api/.env
+booking-api/.env.*
+!booking-api/.env.example
+!booking-api/.env.local.example
+
+# Terraform: state, real tfvars and backend config stay out of git
+*.tfstate
+*.tfstate.*
+infra/environments/*.tfvars
+!infra/environments/example.tfvars
+infra/backend*.hcl
+infra/response.json
+
+# Private working docs and vendor material kept outside the public repo
+docs/own_booking_engine/threat_model.md
+docs/own_booking_engine/runbooks.md
+docs/own_booking_engine/prompts.md
+docs/own_booking_engine/tasks_remaining.md
+docs/own_booking_engine/Introduction*Smoobu*.pdf
+
+# Tooling
+npm-debug.log*
+.DS_Store
+.vscode/settings.json
+/.claude
+AGENTS.md
+CLAUDE.md
