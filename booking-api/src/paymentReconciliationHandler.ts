@@ -1,3 +1,4 @@
+import { clientFor } from "./clients";
 import { loadConfig } from "./config";
 import { RdsBookingSessionRepository } from "./bookingSessions";
 import { getPool } from "./db";
@@ -63,9 +64,9 @@ async function ensureRepositories(config: BookingApiConfig): Promise<void> {
 
   const pool = await getPool({ secretProvider: config.secrets });
   if (!config.bookingSessions) {
-    config.bookingSessions = new RdsBookingSessionRepository(pool);
+    config.bookingSessions = new RdsBookingSessionRepository(pool, clientFor(config).id);
   }
   if (!config.payments) {
-    config.payments = new RdsPaymentRepository(pool);
+    config.payments = new RdsPaymentRepository(pool, clientFor(config).id);
   }
 }

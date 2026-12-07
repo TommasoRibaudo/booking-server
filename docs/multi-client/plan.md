@@ -137,3 +137,22 @@ With two clients A and B, each with a property and a booking:
 - **Code:** redeploy the previous Lambda package from `s3://$TF_STATE_BUCKET/lambda-packages/prod/`. The exact commands are in the runbook (PR 7, but written before PR 3 deploys).
 - **Schema:** never rolled back. Every migration is additive and defaults to Kalawala, so older code keeps working.
 - **Infra:** revert the PR and apply. The API Gateway resources are additive.
+
+### PR 3 status
+- `0021_clients.sql` creates `clients` and seeds Kalawala as active.
+- `0022_client_id_columns.sql` adds `client_id text not null default 'kalawala' references clients(id)` to:
+  - `properties`, `booking_sessions`, `holds`, `payments`;
+  - `webhook_events`, `idempotency_keys`, `portal_sessions`, `site_pageview_counts`.
+- Not tagged yet: `audit_log`, `booking_state_transitions`, `portal_login_attempts` and `provider_reconciliation_runs`. Nothing writes to them, so each gets a column when code starts using it.
+- Each RDS repository is built with a client id and writes it on every insert. So does `recordPageview`.
+- `lock_timeout = 5s` for the whole migration transaction. A busy table makes the migration fail fast, and the deploy stops before the new code ships.
+
+Dry run on Postgres 15, with the deployed code and the new code against one database:
+- no table rewritten;
+- deployed code still writes valid rows after 0022, so rollback is safe;
+- new code writes `kalawala`;
+- an unknown client is rejected by the foreign key;
+- the real runner is idempotent;
+- with `holds` locked, the migration fails after 5 s with nothing applied, then succeeds on retry.
+
+**Constraint for PR 4 (0023):** the deployed code uses `on conflict (scope, idempotency_key)` and `on conflict (day, path, language, device_category, referrer_category)`. If 0023 drops those uniques, rolling back to PR 3 code would fail every hold and every pageview. 0023 must either keep the old uniques alongside the new per-client ones, or PR 4's code must ship one deploy before the old uniques are dropped.

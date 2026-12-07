@@ -13,6 +13,7 @@
  * Tokens are valid for PORTAL_SESSION_TTL_SECONDS (24 hours by default).
  */
 
+import { DEFAULT_CLIENT_ID } from "./clients";
 import { createHash, createHmac, randomUUID, timingSafeEqual } from "crypto";
 import { ApiError } from "./http/errors";
 
@@ -108,7 +109,11 @@ const PORTAL_SESSION_COLUMNS = `
 const PORTAL_SESSION_SELECT = `select ${PORTAL_SESSION_COLUMNS} from portal_sessions`;
 
 export class RdsPortalSessionRepository implements PortalSessionRepository {
-  constructor(private readonly pool: Queryable) {}
+  /** `clientId` is written on every row this repository inserts. */
+  constructor(
+    private readonly pool: Queryable,
+    private readonly clientId: string = DEFAULT_CLIENT_ID
+  ) {}
 
   async createSession(input: CreatePortalSessionInput): Promise<PortalSessionRecord> {
     const result = await this.pool.query<PortalSessionRow>(
@@ -121,9 +126,10 @@ export class RdsPortalSessionRepository implements PortalSessionRepository {
           issued_at,
           expires_at,
           request_ip,
-          user_agent_hash
+          user_agent_hash,
+          client_id
         )
-        values ($1, $2, $3, 'active', $4, $5, $6::inet, $7)
+        values ($1, $2, $3, 'active', $4, $5, $6::inet, $7, $8)
         returning ${PORTAL_SESSION_COLUMNS}
       `,
       [
@@ -134,6 +140,7 @@ export class RdsPortalSessionRepository implements PortalSessionRepository {
         input.expiresAt,
         normalizeOptionalString(input.requestIp),
         input.userAgent ? hashUserAgent(input.userAgent) : null,
+        this.clientId,
       ]
     );
 

@@ -103,6 +103,7 @@ describe("recordPageview", () => {
     const [sql, values] = query.mock.calls[0];
     expect(sql).toMatch(/insert into site_pageview_counts/i);
     expect(sql).toMatch(/on conflict/i);
-    expect(values).toEqual(["2026-05-01", "/Geco", "en", "desktop", "direct"]);
+    // The client id is written explicitly; with no client given it is Kalawala.
+    expect(values).toEqual(["2026-05-01", "/Geco", "en", "desktop", "direct", "kalawala"]);
   });
 });

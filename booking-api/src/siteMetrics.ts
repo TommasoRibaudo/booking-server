@@ -1,3 +1,4 @@
+import { clientFor, DEFAULT_CLIENT_ID } from "./clients";
 import { getHeader } from "./http/request";
 import { jsonResponse } from "./http/response";
 import { getPool } from "./db";
@@ -98,13 +99,17 @@ export interface PageviewCounterKey {
   referrerCategory: ReferrerCategory;
 }
 
-export async function recordPageview(pool: Queryable, key: PageviewCounterKey): Promise<void> {
+export async function recordPageview(
+  pool: Queryable,
+  key: PageviewCounterKey,
+  clientId: string = DEFAULT_CLIENT_ID
+): Promise<void> {
   await pool.query(
-    `insert into site_pageview_counts (day, path, language, device_category, referrer_category, pageview_count)
-     values ($1, $2, $3, $4, $5, 1)
+    `insert into site_pageview_counts (day, path, language, device_category, referrer_category, pageview_count, client_id)
+     values ($1, $2, $3, $4, $5, 1, $6)
      on conflict (day, path, language, device_category, referrer_category)
      do update set pageview_count = site_pageview_counts.pageview_count + 1, updated_at = now()`,
-    [key.day, key.path, key.language, key.deviceCategory, key.referrerCategory]
+    [key.day, key.path, key.language, key.deviceCategory, key.referrerCategory, clientId]
   );
 }
 
@@ -131,7 +136,7 @@ export async function handleRecordPageview(
     language: body.language,
     deviceCategory: classifyDeviceCategory(request.userAgent ?? getHeader(request.headers, "user-agent")),
     referrerCategory: classifyReferrerCategory(getHeader(request.headers, "referer"), config.allowedOrigins),
-  });
+  }, clientFor(config).id);
 
   return jsonResponse(200, { status: "ok" }, request.responseHeaders);
 }
