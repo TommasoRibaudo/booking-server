@@ -193,7 +193,7 @@ function makeHoldEvent(overrides: {
       guest: {
         firstName: "Bot",
         lastName: "Tester",
-        email: "bot@example.com",
+        email: "bot@example.com", phone: "+50688888888",
       },
       portalPassword: "correct-horse-battery",
       termsAccepted: true,

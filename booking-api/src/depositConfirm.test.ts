@@ -230,7 +230,7 @@ it("promotes the Smoobu reservation to the Homepage channel on confirm, instead 
       quoteId: searchBody.quoteId,
       bookingSessionId: searchBody.bookingSessionId,
       propertyId: searchBody.properties[0].propertyId,
-      guest: { firstName: "Ana", lastName: "Mora", email: "ana@example.com" },
+      guest: { firstName: "Ana", lastName: "Mora", email: "ana@example.com", phone: "+50688888888" },
       portalPassword: "correct horse battery staple",
       termsAccepted: true,
     })
@@ -302,7 +302,7 @@ it("emails the guest when staff reject the deposit", async () => {
       quoteId: searchBody.quoteId,
       bookingSessionId: searchBody.bookingSessionId,
       propertyId: searchBody.properties[0].propertyId,
-      guest: { firstName: "Ivan", lastName: "Reyes", email: "ivan@example.com" },
+      guest: { firstName: "Ivan", lastName: "Reyes", email: "ivan@example.com", phone: "+50688888888" },
       portalPassword: "correct horse battery staple",
       termsAccepted: true,
     })

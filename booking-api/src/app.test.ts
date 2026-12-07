@@ -60,7 +60,7 @@ const validHoldBody = {
   guest: {
     firstName: "Jane",
     lastName: "Doe",
-    email: "jane@example.com",
+    email: "jane@example.com", phone: "+50688888888",
   },
   portalPassword: "correct-horse-battery",
   termsAccepted: true,

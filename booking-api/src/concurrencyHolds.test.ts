@@ -154,7 +154,7 @@ test("simultaneous holds for the same property and dates: exactly one succeeds a
     bookingSessionId: bodyA.bookingSessionId,
     propertyId,
     paymentMethod: "paypal",
-    guest: { firstName: "Alice", lastName: "A", email: "alice@example.com" },
+    guest: { firstName: "Alice", lastName: "A", email: "alice@example.com", phone: "+50688888888" },
     portalPassword: "alice-secure-password",
     termsAccepted: true,
   };
@@ -163,7 +163,7 @@ test("simultaneous holds for the same property and dates: exactly one succeeds a
     bookingSessionId: bodyB.bookingSessionId,
     propertyId,
     paymentMethod: "paypal",
-    guest: { firstName: "Bob", lastName: "B", email: "bob@example.com" },
+    guest: { firstName: "Bob", lastName: "B", email: "bob@example.com", phone: "+50688888888" },
     portalPassword: "bob-secure-password",
     termsAccepted: true,
   };
@@ -233,14 +233,14 @@ test("simultaneous holds for non-overlapping dates both succeed", async () => {
   const [holdA, holdB] = await Promise.all([
     handler(holdEvent(
       { quoteId: bA.quoteId, bookingSessionId: bA.bookingSessionId, propertyId: bA.properties[0].propertyId,
-        paymentMethod: "paypal", guest: { firstName: "Alice", lastName: "A", email: "alice@example.com" },
+        paymentMethod: "paypal", guest: { firstName: "Alice", lastName: "A", email: "alice@example.com", phone: "+50688888888" },
         portalPassword: "alice-secure-passphrase", termsAccepted: true },
       "nonoverlap-idem-A-0001",
       "203.0.113.20"
     )),
     handler(holdEvent(
       { quoteId: bB.quoteId, bookingSessionId: bB.bookingSessionId, propertyId: bB.properties[0].propertyId,
-        paymentMethod: "paypal", guest: { firstName: "Bob", lastName: "B", email: "bob@example.com" },
+        paymentMethod: "paypal", guest: { firstName: "Bob", lastName: "B", email: "bob@example.com", phone: "+50688888888" },
         portalPassword: "bob-secure-passphrase", termsAccepted: true },
       "nonoverlap-idem-B-0001",
       "203.0.113.21"
@@ -294,7 +294,7 @@ test("R4: cancels the just-created Smoobu reservation when hold activation fails
     bookingSessionId: body.bookingSessionId,
     propertyId: body.properties[0].propertyId,
     paymentMethod: "paypal",
-    guest: { firstName: "Ana", lastName: "Mora", email: "ana@example.com" },
+    guest: { firstName: "Ana", lastName: "Mora", email: "ana@example.com", phone: "+50688888888" },
     portalPassword: "correct horse battery staple",
     termsAccepted: true,
   };

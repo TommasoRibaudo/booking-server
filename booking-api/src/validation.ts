@@ -456,12 +456,19 @@ function validateGuestDetails(value: unknown, errors: FieldErrors): GuestDetails
   const firstName = requireTrimmedString(body, "firstName", errors, 80, "guest.firstName");
   const lastName = requireTrimmedString(body, "lastName", errors, 80, "guest.lastName");
   const email = requireTrimmedString(body, "email", errors, 254, "guest.email");
-  const phone = optionalTrimmedString(body, "phone", errors, 40, "guest.phone");
+  // Required: Smoobu rejects a reservation without a phone ("Value is required
+  // and can't be empty"), so a hold without one would fail at the provider with
+  // a 502 after the guest had filled in the whole checkout.
+  const phone = requireTrimmedString(body, "phone", errors, 40, "guest.phone");
   const country = optionalTrimmedString(body, "country", errors, 100, "guest.country");
   const message = optionalTrimmedString(body, "message", errors, 2000, "guest.message");
 
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     addError(errors, "guest.email", "email_invalid");
+  }
+
+  if (phone && !isInternationalPhone(phone)) {
+    addError(errors, "guest.phone", "phone_invalid");
   }
 
   return { firstName, lastName, email, phone, country, message };
@@ -486,6 +493,19 @@ function requireTrimmedString(
   }
 
   return trimmed;
+}
+
+/**
+ * International format: a leading "+", then 8-15 digits (E.164 allows at most
+ * 15) with optional spaces, dashes, dots or brackets, e.g. "+506 8888-8888".
+ * Staff contact guests across countries, so the country code is mandatory.
+ */
+export function isInternationalPhone(value: string): boolean {
+  if (!/^\+[0-9 ().-]+$/.test(value)) {
+    return false;
+  }
+  const digits = value.replace(/[^0-9]/g, "").length;
+  return digits >= 8 && digits <= 15;
 }
 
 function optionalTrimmedString(

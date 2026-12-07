@@ -166,7 +166,7 @@ async function setupSessionWithActiveHold(handler: ReturnType<typeof createBooki
       bookingSessionId: searchBody.bookingSessionId,
       propertyId: searchBody.properties[0].propertyId,
       paymentMethod: "paypal",
-      guest: { firstName: "Ana", lastName: "Mora", email: "ana@example.com" },
+      guest: { firstName: "Ana", lastName: "Mora", email: "ana@example.com", phone: "+50688888888" },
       portalPassword: "correct horse battery staple",
       termsAccepted: true,
     }),
