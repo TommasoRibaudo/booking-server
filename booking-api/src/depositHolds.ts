@@ -11,12 +11,13 @@
  * lifecycle so that worker needs no changes.
  */
 
+import { clientFor } from "./clients";
 import { BookingSessionRecord } from "./bookingSessions";
-import { buildBankInfo, DepositBankInfo } from "./depositHandoff";
+import type { DepositBankInfo } from "./depositHandoff";
 import { createEmailClient } from "./email";
 import { buildBookingPageUrl } from "./frontendLinks";
 import { ApiError } from "./http/errors";
-import { checkInInstantMs } from "./cancellationPolicy";
+import { CancellationPolicy, checkInInstantMs } from "./cancellationPolicy";
 import { createSmoobuBackedHold } from "./holds";
 import { BookingProperty } from "./propertyCatalog";
 import { issueSignedToken } from "./signedTokens";
@@ -45,8 +46,9 @@ export async function handleCreateDepositHold(
       // discount they were shown (#307).
       ratePlan: holdRequest.nonRefundable ? "non_refundable" : "flexible",
       idempotencyScope: DEPOSIT_HOLD_IDEMPOTENCY_SCOPE,
-      ttlMsFor: (session) => depositHoldTtlMs(deposit.holdTtlHours, session.arrivalDate),
-      noticePrefix: "Kalawala manual deposit hold.",
+      ttlMsFor: (session) =>
+        depositHoldTtlMs(deposit.holdTtlHours, session.arrivalDate, Date.now(), clientFor(config).cancellation),
+      noticePrefix: clientFor(config).smoobuNotices.depositHoldPrefix,
       noticeCaveat: "Awaiting bank transfer / SINPE. Not confirmed until staff verify the deposit.",
       allowNonRefundable: true,
       async finalize({ session, property, config: cfg, request: req }) {
@@ -64,7 +66,7 @@ export async function handleCreateDepositHold(
           portalSessionSecret
         );
 
-        const bankInfo = buildBankInfo(property);
+        const bankInfo = clientFor(config).deposit.bankInfoFor(property);
 
         await sendDepositNotifications({
           session,
@@ -96,13 +98,18 @@ export async function handleCreateDepositHold(
  * that is imminent is a real cost. Never hold past half the time remaining until
  * check-in, and never longer than the configured maximum.
  */
-export function depositHoldTtlMs(configuredHours: number, arrivalDate: string | undefined, nowMs = Date.now()): number {
+export function depositHoldTtlMs(
+  configuredHours: number,
+  arrivalDate: string | undefined,
+  nowMs = Date.now(),
+  policy?: CancellationPolicy
+): number {
   const configuredMs = configuredHours * 60 * 60 * 1000;
   if (!arrivalDate) {
     return configuredMs;
   }
 
-  const msUntilCheckIn = checkInInstantMs(arrivalDate) - nowMs;
+  const msUntilCheckIn = checkInInstantMs(arrivalDate, policy) - nowMs;
   if (!Number.isFinite(msUntilCheckIn) || msUntilCheckIn <= 0) {
     return configuredMs;
   }
@@ -122,7 +129,7 @@ async function sendDepositNotifications(input: {
 }): Promise<void> {
   const { session, property, bankInfo, depositAccessToken, config, request, portalSessionSecret } = input;
   const deposit = requireDepositConfig(config);
-  const emailClient = createEmailClient(config.email, request.observability.logger);
+  const emailClient = createEmailClient(config.email, request.observability.logger, clientFor(config));
 
   // Non-fatal: the hold exists and the dates are blocked. A mail failure must
   // not roll that back, but staff need to know it happened.

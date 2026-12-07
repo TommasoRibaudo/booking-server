@@ -1,0 +1,32 @@
+/**
+ * Client registry. Each business served by this API has one entry.
+ *
+ * Kalawala is the default client: every route, webhook and scheduled job that
+ * existed before multi-client support means Kalawala, and code that is handed
+ * a config without a client falls back to it (see clientFor).
+ */
+
+import type { BookingApiConfig } from "../types";
+import { kalawalaClient } from "./kalawala";
+import type { ClientConfig } from "./types";
+
+export type { ClientConfig } from "./types";
+
+export const DEFAULT_CLIENT_ID = "kalawala";
+
+const CLIENTS: ReadonlyMap<string, ClientConfig> = new Map([[kalawalaClient.id, kalawalaClient]]);
+
+export function getClient(id: string): ClientConfig | undefined {
+  return CLIENTS.get(id);
+}
+
+export const defaultClient: ClientConfig = kalawalaClient;
+
+/**
+ * The client a request or job is running for. Configs built before clients
+ * existed (Kalawala's Lambda config, older tests) carry none, which means
+ * Kalawala.
+ */
+export function clientFor(config: Pick<BookingApiConfig, "client">): ClientConfig {
+  return config.client ?? defaultClient;
+}

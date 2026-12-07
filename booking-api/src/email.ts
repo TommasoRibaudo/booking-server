@@ -11,6 +11,8 @@
  */
 
 import type { BookingLanguage, BookingSessionRecord } from "./bookingSessions";
+import { defaultClient } from "./clients";
+import type { ClientConfig } from "./clients/types";
 import type { ObservabilityLogger } from "./types";
 import {
   EmailTemplateInput,
@@ -96,7 +98,8 @@ async function sesSend(input: SesInput): Promise<void> {
 export class EmailClient {
   constructor(
     private readonly config: EmailConfig,
-    private readonly logger: ObservabilityLogger
+    private readonly logger: ObservabilityLogger,
+    private readonly client: ClientConfig = defaultClient
   ) {}
 
   private async send(
@@ -137,7 +140,7 @@ export class EmailClient {
 
   async sendHoldCreated(session: BookingSessionRecord, propertyName: string): Promise<void> {
     if (!session.guest?.email) return;
-    const input = buildTemplateInput(session, propertyName);
+    const input = buildTemplateInput(session, propertyName, this.client);
     const { subject, html, text } = renderHoldCreatedEmail(input);
     await this.send(session.guest.email, subject, html, text, {
       template: "hold_created",
@@ -154,7 +157,7 @@ export class EmailClient {
   ): Promise<void> {
     if (!session.guest?.email) return;
     const input: EmailTemplateInput = {
-      ...buildTemplateInput(session, propertyName),
+      ...buildTemplateInput(session, propertyName, this.client),
       paypalOrderId,
       ...(paypalResumeUrl ? { paypalResumeUrl } : {}),
     };
@@ -173,7 +176,7 @@ export class EmailClient {
   ): Promise<void> {
     if (!session.guest?.email) return;
     const input: EmailTemplateInput = {
-      ...buildTemplateInput(session, propertyName),
+      ...buildTemplateInput(session, propertyName, this.client),
       paypalCaptureId,
       confirmedAt: session.confirmedAt,
     };
@@ -198,7 +201,7 @@ export class EmailClient {
   ): Promise<void> {
     if (!session.guest?.email) return;
     const input: EmailTemplateInput = {
-      ...buildTemplateInput(session, propertyName),
+      ...buildTemplateInput(session, propertyName, this.client),
       ...(options.paypalCaptureId ? { paypalCaptureId: options.paypalCaptureId } : {}),
       refundExpected: options.refundExpected,
       ...(session.cancellationReason ? { cancellationReason: session.cancellationReason } : {}),
@@ -231,7 +234,7 @@ export class EmailClient {
     }
 
     const input: EmailTemplateInput = {
-      ...buildTemplateInput(session, propertyName),
+      ...buildTemplateInput(session, propertyName, this.client),
       ...(options.paypalCaptureId ? { paypalCaptureId: options.paypalCaptureId } : {}),
       refundExpected: options.refundExpected,
       ...(session.cancellationReason ? { cancellationReason: session.cancellationReason } : {}),
@@ -265,7 +268,7 @@ export class EmailClient {
     }
 
     const input: EmailTemplateInput = {
-      ...buildTemplateInput(session, propertyName),
+      ...buildTemplateInput(session, propertyName, this.client),
       ...(options.type ? { helpRequestType: options.type } : {}),
       guestMessage: options.message,
     };
@@ -298,7 +301,7 @@ export class EmailClient {
     }
 
     const input: EmailTemplateInput = {
-      ...buildTemplateInput(session, propertyName),
+      ...buildTemplateInput(session, propertyName, this.client),
       cancellationReason: options.reason,
       ...(options.message ? { guestMessage: options.message } : {}),
     };
@@ -319,7 +322,7 @@ export class EmailClient {
   ): Promise<void> {
     if (!session.guest?.email) return;
     const input: EmailTemplateInput = {
-      ...buildTemplateInput(session, propertyName),
+      ...buildTemplateInput(session, propertyName, this.client),
       ...(bankInfo ? { bankInfo } : {}),
       ...(depositUploadUrl ? { depositUploadUrl } : {}),
     };
@@ -334,7 +337,7 @@ export class EmailClient {
   /** Guest-facing confirmation once staff verify the transfer. */
   async sendDepositConfirmed(session: BookingSessionRecord, propertyName: string): Promise<void> {
     if (!session.guest?.email) return;
-    const { subject, html, text } = renderDepositConfirmedEmail(buildTemplateInput(session, propertyName));
+    const { subject, html, text } = renderDepositConfirmedEmail(buildTemplateInput(session, propertyName, this.client));
     await this.send(session.guest.email, subject, html, text, {
       template: "deposit_confirmed",
       reservationPublicId: session.reservationPublicId,
@@ -345,7 +348,7 @@ export class EmailClient {
   /** Guest-facing notice when staff reject a manual deposit (no matching transfer found). */
   async sendDepositRejected(session: BookingSessionRecord, propertyName: string): Promise<void> {
     if (!session.guest?.email) return;
-    const { subject, html, text } = renderDepositRejectedEmail(buildTemplateInput(session, propertyName));
+    const { subject, html, text } = renderDepositRejectedEmail(buildTemplateInput(session, propertyName, this.client));
     await this.send(session.guest.email, subject, html, text, {
       template: "deposit_rejected",
       reservationPublicId: session.reservationPublicId,
@@ -378,7 +381,7 @@ export class EmailClient {
     }
 
     const input: EmailTemplateInput = {
-      ...buildTemplateInput(session, propertyName),
+      ...buildTemplateInput(session, propertyName, this.client),
       depositConfirmUrl: options.confirmUrl,
       depositRejectUrl: options.rejectUrl,
       ...(options.bankInfo ? { bankInfo: options.bankInfo } : {}),
@@ -394,7 +397,7 @@ export class EmailClient {
 
   async sendCancelled(session: BookingSessionRecord, propertyName: string): Promise<void> {
     if (!session.guest?.email) return;
-    const input = buildTemplateInput(session, propertyName);
+    const input = buildTemplateInput(session, propertyName, this.client);
     const { subject, html, text } = renderCancelledEmail(input);
     await this.send(session.guest.email, subject, html, text, {
       template: "cancelled",
@@ -412,9 +415,8 @@ export class EmailClient {
     departureDate: string,
     guests: number
   ): Promise<void> {
-    const DEFAULT_WHATSAPP = "https://wa.me/50684632276";
-    const DEFAULT_CONTACT_EMAIL = "reservas.kalawala@gmail.com";
     const input: EmailTemplateInput = {
+      client: this.client,
       language,
       guestFirstName,
       guestEmail,
@@ -423,8 +425,8 @@ export class EmailClient {
       arrivalDate,
       departureDate,
       guests,
-      contactWhatsApp: this.config.contactWhatsAppUrl ?? DEFAULT_WHATSAPP,
-      contactEmail: this.config.contactEmail ?? DEFAULT_CONTACT_EMAIL,
+      contactWhatsApp: this.config.contactWhatsAppUrl ?? this.client.email.defaultContactWhatsAppUrl,
+      contactEmail: this.config.contactEmail ?? this.client.email.defaultContactEmail,
     };
     const { subject, html, text } = renderDepositHandoffEmail(input);
     await this.send(guestEmail, subject, html, text, {
@@ -436,8 +438,13 @@ export class EmailClient {
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-function buildTemplateInput(session: BookingSessionRecord, propertyName: string): EmailTemplateInput {
+function buildTemplateInput(
+  session: BookingSessionRecord,
+  propertyName: string,
+  client: ClientConfig
+): EmailTemplateInput {
   return {
+    client,
     language: session.language,
     guestFirstName: session.guest?.firstName ?? "",
     guestEmail: session.guest?.email ?? "",
@@ -455,6 +462,10 @@ function buildTemplateInput(session: BookingSessionRecord, propertyName: string)
 
 // ─── Factory ──────────────────────────────────────────────────────────────────
 
-export function createEmailClient(config: EmailConfig, logger: ObservabilityLogger): EmailClient {
-  return new EmailClient(config, logger);
+export function createEmailClient(
+  config: EmailConfig,
+  logger: ObservabilityLogger,
+  client: ClientConfig = defaultClient
+): EmailClient {
+  return new EmailClient(config, logger, client);
 }

@@ -1,7 +1,9 @@
+import { clientFor } from "./clients";
+import type { ClientConfig } from "./clients/types";
 import { createHash } from "crypto";
 import { BookingSessionRecord, BookingSessionRepository } from "./bookingSessions";
 import { createEmailClient } from "./email";
-import { bookPathForLanguage, buildBookingPageUrl } from "./frontendLinks";
+import { buildBookingPageUrl } from "./frontendLinks";
 import { HoldRepository } from "./holds";
 import { ApiError } from "./http/errors";
 import { reportServerConversion } from "./serverConversions";
@@ -9,7 +11,7 @@ import { getHeader } from "./http/request";
 import { jsonResponse } from "./http/response";
 import { PaymentRecord, PaymentRepository } from "./payments";
 import { createPayPalClient, PayPalProviderError } from "./paypalClient";
-import { BOOKING_PROPERTIES_BY_ID, listingUrlForLanguage } from "./propertyCatalog";
+import type { BookingProperty } from "./propertyCatalog";
 import { promoteSmoobuReservation } from "./smoobuPromotion";
 import { ApiResponse, BookingApiConfig, RouteObservability, RouteRequest } from "./types";
 
@@ -60,13 +62,13 @@ export async function handleCreatePayPalOrder(
   // Idempotency: if an order already exists for this session, return it
   const existingPayment = await payments.getByBookingSessionId(session.id);
   if (existingPayment) {
-    return handleExistingPayment(existingPayment, session, request);
+    return handleExistingPayment(existingPayment, session, request, clientFor(config));
   }
 
   // Session must be hold_active and not expired
   assertSessionReadyForPayment(session);
 
-  const property = BOOKING_PROPERTIES_BY_ID.get(session.propertyId ?? "");
+  const property = clientFor(config).propertiesById.get(session.propertyId ?? "");
   if (!property) {
     throw new ApiError(409, "invalid_booking_state", "The booking session has no property associated.");
   }
@@ -98,7 +100,7 @@ export async function handleCreatePayPalOrder(
   // legacy redirect covering "/book" the way there is for prerendered
   // listing pages, so a bare "/book" path 404s.
   const requestOrigin = getHeader(request.headers, "origin")?.trim();
-  const bookPath = bookPathForLanguage(session.language);
+  const bookPath = clientFor(config).links.bookPath(session.language);
   const returnUrl = requestOrigin
     ? `${requestOrigin}${bookPath}/return`
     : config.paypal.orderReturnUrl;
@@ -120,6 +122,7 @@ export async function handleCreatePayPalOrder(
         language: session.language,
         returnUrl,
         cancelUrl,
+        branding: clientFor(config).paypal,
       },
       paypalRequestIdOrder,
       request.observability
@@ -186,11 +189,11 @@ export async function handleCreatePayPalOrder(
   });
 
   // Send payment_pending email — non-fatal
-  const emailClient = createEmailClient(config.email, request.observability.logger);
+  const emailClient = createEmailClient(config.email, request.observability.logger, clientFor(config));
   const resumeUrl = buildBookingPageUrl(session, request, config);
   await emailClient.sendPaymentPending(session, property.name, paypalOrderResult.orderId, resumeUrl);
 
-  const responseBody = buildCreateOrderResponse(session, paypalOrderResult, property);
+  const responseBody = buildCreateOrderResponse(session, paypalOrderResult, property, clientFor(config));
   return jsonResponse(200, responseBody, request.responseHeaders);
 }
 
@@ -226,8 +229,8 @@ export async function handleCapturePayPalOrder(
 
   // Idempotency: already captured
   if (payment.status === "captured" && session.status === "booking_confirmed") {
-    const property = BOOKING_PROPERTIES_BY_ID.get(session.propertyId ?? "");
-    return jsonResponse(200, buildConfirmedResponse(session, payment, property), request.responseHeaders);
+    const property = clientFor(config).propertiesById.get(session.propertyId ?? "");
+    return jsonResponse(200, buildConfirmedResponse(session, payment, property, clientFor(config)), request.responseHeaders);
   }
 
   if (payment.status === "failed") {
@@ -237,7 +240,7 @@ export async function handleCapturePayPalOrder(
   // Session must be paypal_order_created and not expired
   assertSessionReadyForCapture(session);
 
-  const property = BOOKING_PROPERTIES_BY_ID.get(session.propertyId ?? "");
+  const property = clientFor(config).propertiesById.get(session.propertyId ?? "");
   if (!property) {
     throw new ApiError(409, "invalid_booking_state", "The booking session has no property associated.");
   }
@@ -381,7 +384,7 @@ export async function handleCapturePayPalOrder(
   // already-`booking_confirmed` session prevents a double-send there too).
   if (justConfirmed) {
     try {
-      const emailClient = createEmailClient(config.email, request.observability.logger);
+      const emailClient = createEmailClient(config.email, request.observability.logger, clientFor(config));
       await emailClient.sendBookingConfirmed(confirmedSession, property.name, captureResult.captureId);
     } catch (emailError) {
       request.observability.logger.error("booking_confirmed_email_failed", {
@@ -394,7 +397,7 @@ export async function handleCapturePayPalOrder(
   const updatedPayment = await payments.getByBookingSessionId(session.id);
   return jsonResponse(
     200,
-    buildConfirmedResponse(confirmedSession, updatedPayment ?? payment, property),
+    buildConfirmedResponse(confirmedSession, updatedPayment ?? payment, property, clientFor(config)),
     request.responseHeaders
   );
 }
@@ -442,22 +445,23 @@ function assertSessionReadyForCapture(session: BookingSessionRecord): void {
 function handleExistingPayment(
   payment: PaymentRecord,
   session: BookingSessionRecord,
-  request: RouteRequest
+  request: RouteRequest,
+  client: ClientConfig
 ): ApiResponse {
   if (payment.status === "failed") {
     throw new ApiError(409, "payment_already_failed", "A previous payment attempt failed. Please start a new booking.");
   }
 
   if (payment.status === "captured") {
-    const property = BOOKING_PROPERTIES_BY_ID.get(session.propertyId ?? "");
-    return jsonResponse(200, buildConfirmedResponse(session, payment, property), request.responseHeaders);
+    const property = client.propertiesById.get(session.propertyId ?? "");
+    return jsonResponse(200, buildConfirmedResponse(session, payment, property, client), request.responseHeaders);
   }
 
   // order_created — return the existing order for idempotent retry
-  const property = BOOKING_PROPERTIES_BY_ID.get(session.propertyId ?? "");
+  const property = client.propertiesById.get(session.propertyId ?? "");
   return jsonResponse(
     200,
-    buildCreateOrderResponse(session, { orderId: payment.paypalOrderId, approvalUrl: "" }, property),
+    buildCreateOrderResponse(session, { orderId: payment.paypalOrderId, approvalUrl: "" }, property, client),
     request.responseHeaders
   );
 }
@@ -465,7 +469,8 @@ function handleExistingPayment(
 function buildCreateOrderResponse(
   session: BookingSessionRecord,
   order: { orderId: string; approvalUrl: string },
-  property: ReturnType<typeof BOOKING_PROPERTIES_BY_ID.get>
+  property: BookingProperty | undefined,
+  client: ClientConfig
 ) {
   return {
     booking: {
@@ -481,7 +486,7 @@ function buildCreateOrderResponse(
             property: {
               propertyId: property.propertyId,
               slug: property.slug,
-              listingUrl: listingUrlForLanguage(property.slug, session.language),
+              listingUrl: client.links.listingPath(property.slug, session.language),
               name: property.name,
             },
           }
@@ -505,7 +510,8 @@ function buildCreateOrderResponse(
 function buildConfirmedResponse(
   session: BookingSessionRecord,
   payment: PaymentRecord,
-  property: ReturnType<typeof BOOKING_PROPERTIES_BY_ID.get>
+  property: BookingProperty | undefined,
+  client: ClientConfig
 ) {
   return {
     booking: {
@@ -522,7 +528,7 @@ function buildConfirmedResponse(
             property: {
               propertyId: property.propertyId,
               slug: property.slug,
-              listingUrl: listingUrlForLanguage(property.slug, session.language),
+              listingUrl: client.links.listingPath(property.slug, session.language),
               name: property.name,
             },
           }

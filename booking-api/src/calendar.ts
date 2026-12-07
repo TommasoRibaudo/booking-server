@@ -1,7 +1,9 @@
 import { BookingLanguage } from "./bookingSessions";
 import { ApiError } from "./http/errors";
 import { jsonResponse } from "./http/response";
-import { BOOKING_PROPERTIES, BookingProperty } from "./propertyCatalog";
+import { clientFor } from "./clients";
+import type { ClientConfig } from "./clients/types";
+import type { BookingProperty } from "./propertyCatalog";
 import { createSmoobuClient } from "./smoobuClient";
 import { ApiResponse, BookingApiConfig, HeadersMap, JsonBody, RouteObservability } from "./types";
 import { CacheAdapter } from "./memoryCache";
@@ -93,7 +95,7 @@ export async function handleCalendarRequest(
   observability: RouteObservability,
   now: () => number = Date.now
 ): Promise<ApiResponse> {
-  const property = getPropertyBySlug(request.apartmentSlug);
+  const property = getPropertyBySlug(clientFor(config), request.apartmentSlug);
   if (!property) {
     throw new ApiError(404, "property_not_found", "Property was not found.");
   }
@@ -378,9 +380,9 @@ function normalizeMinStay(value: unknown): number | null {
   return null;
 }
 
-function getPropertyBySlug(slug: string): BookingProperty | undefined {
+function getPropertyBySlug(client: ClientConfig, slug: string): BookingProperty | undefined {
   const normalized = slug.toLowerCase();
-  return BOOKING_PROPERTIES.find((property) => property.slug.toLowerCase() === normalized);
+  return client.properties.find((property) => property.slug.toLowerCase() === normalized);
 }
 
 function withCache(payload: CalendarPayload, status: CacheStatus, generatedAt: string, ttlSeconds: number) {

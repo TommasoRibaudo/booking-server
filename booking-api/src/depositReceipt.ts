@@ -4,14 +4,13 @@
  * booking session and appending the S3 link to the Smoobu reservation notice.
  */
 
+import { clientFor } from "./clients";
 import { BookingSessionRepository } from "./bookingSessions";
-import { buildBankInfo } from "./depositHandoff";
 import { buildStaffActionUrl } from "./depositHolds";
 import { createEmailClient } from "./email";
 import { HoldRepository } from "./holds";
 import { ApiError } from "./http/errors";
 import { jsonResponse } from "./http/response";
-import { BOOKING_PROPERTIES_BY_ID } from "./propertyCatalog";
 import { extractBearerToken, SignedTokenPayload, verifySignedToken } from "./signedTokens";
 import { createSmoobuClient } from "./smoobuClient";
 import { ApiResponse, BookingApiConfig, HeadersMap, RouteObservability, S3UploadConfig } from "./types";
@@ -341,17 +340,17 @@ export async function handleDepositReceiptConfirm(
   // have no way to learn a transfer proof is waiting on them short of
   // checking Smoobu's notice field themselves.
   try {
-    const property = BOOKING_PROPERTIES_BY_ID.get(updatedSession.propertyId ?? "");
+    const property = clientFor(config).propertiesById.get(updatedSession.propertyId ?? "");
     const deposit = config.deposit;
     if (property && deposit) {
       const { portalSessionSecret } = await config.secrets.getSecrets();
       const confirmUrl = buildStaffActionUrl(deposit.staffConfirmBaseUrl, "confirm", updatedSession, portalSessionSecret, deposit.confirmTokenTtlHours);
       const rejectUrl = buildStaffActionUrl(deposit.staffConfirmBaseUrl, "reject", updatedSession, portalSessionSecret, deposit.confirmTokenTtlHours);
-      const emailClient = createEmailClient(config.email, observability.logger);
+      const emailClient = createEmailClient(config.email, observability.logger, clientFor(config));
       await emailClient.sendStaffDepositReview(updatedSession, property.name, {
         confirmUrl,
         rejectUrl,
-        bankInfo: buildBankInfo(property),
+        bankInfo: clientFor(config).deposit.bankInfoFor(property),
         receiptUrl: s3Link,
       });
     } else {

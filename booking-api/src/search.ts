@@ -1,8 +1,10 @@
+import { clientFor } from "./clients";
+import type { ClientConfig } from "./clients/types";
 import { BookingLanguage } from "./bookingSessions";
 import { ApiError } from "./http/errors";
 import { reportServerConversion } from "./serverConversions";
 import { jsonResponse } from "./http/response";
-import { BOOKING_PROPERTIES, BOOKING_PROPERTIES_BY_SMOOBU_ID, BookingProperty, listingUrlForLanguage } from "./propertyCatalog";
+import type { BookingProperty } from "./propertyCatalog";
 import { createSmoobuClient } from "./smoobuClient";
 import { ApiResponse, BookingApiConfig, HeadersMap, RouteObservability } from "./types";
 import { SearchRequest } from "./validation";
@@ -91,7 +93,7 @@ export async function handleAvailabilitySearch(
   }
 
   const smoobuClient = await createSmoobuClient(config);
-  const apartmentIds = BOOKING_PROPERTIES.map((property) => property.smoobuApartmentId);
+  const apartmentIds = clientFor(config).properties.map((property) => property.smoobuApartmentId);
   const smoobuPayload = {
     arrivalDate: request.arrivalDate,
     departureDate: request.departureDate,
@@ -108,7 +110,7 @@ export async function handleAvailabilitySearch(
     smoobuClient.checkApartmentAvailability<SmoobuAvailabilityResponse>(smoobuPayload, observability),
     fetchStayBaselines(smoobuClient, apartmentIds, request, observability),
   ]);
-  const normalized = normalizeAvailability(availability.data, request, baselines);
+  const normalized = normalizeAvailability(clientFor(config), availability.data, request, baselines);
 
   const bookingSessions = config.bookingSessions;
   if (!bookingSessions) {
@@ -178,6 +180,7 @@ export async function handleAvailabilitySearch(
 }
 
 function normalizeAvailability(
+  client: ClientConfig,
   data: SmoobuAvailabilityResponse,
   request: SearchRequest,
   baselines: Map<number, number> = new Map()
@@ -186,7 +189,7 @@ function normalizeAvailability(
   const availableIds = parseAvailableApartmentIds(data.availableApartments).filter((id) => !unavailableIds.has(id));
   const properties = availableIds
     .map((apartmentId) => {
-      const property = BOOKING_PROPERTIES_BY_SMOOBU_ID.get(apartmentId);
+      const property = client.propertiesBySmoobuId.get(apartmentId);
       if (!property) {
         return undefined;
       }
@@ -196,13 +199,13 @@ function normalizeAvailability(
         return undefined;
       }
 
-      return buildPublicProperty(property, withDiscount(price, baselines.get(apartmentId), request), request.language);
+      return buildPublicProperty(client, property, withDiscount(price, baselines.get(apartmentId), request), request.language);
     })
     .filter((property): property is ReturnType<typeof buildPublicProperty> => property !== undefined);
 
   return {
     properties,
-    availabilityWarnings: mapAvailabilityWarnings(data.errorMessages),
+    availabilityWarnings: mapAvailabilityWarnings(client, data.errorMessages),
   };
 }
 
@@ -358,8 +361,8 @@ function enumerateStayNights(arrivalDate: string, departureDate: string): string
   return dates;
 }
 
-function buildPublicProperty(property: BookingProperty, price: PriceQuote, language: BookingLanguage) {
-  const listingUrl = listingUrlForLanguage(property.slug, language);
+function buildPublicProperty(client: ClientConfig, property: BookingProperty, price: PriceQuote, language: BookingLanguage) {
+  const listingUrl = client.links.listingPath(property.slug, language);
 
   return {
     propertyId: property.propertyId,
@@ -524,14 +527,14 @@ function normalizeCurrencyCode(raw: string): string {
   return CURRENCY_SYMBOL_MAP[raw.trim()] ?? "USD";
 }
 
-function mapAvailabilityWarnings(errorMessages: unknown): AvailabilityWarning[] {
+function mapAvailabilityWarnings(client: ClientConfig, errorMessages: unknown): AvailabilityWarning[] {
   if (!errorMessages || typeof errorMessages !== "object" || Array.isArray(errorMessages)) {
     return [];
   }
 
   return Object.entries(errorMessages as Record<string, unknown>)
     .map(([apartmentId, value]) => {
-      const property = BOOKING_PROPERTIES_BY_SMOOBU_ID.get(Number(apartmentId));
+      const property = client.propertiesBySmoobuId.get(Number(apartmentId));
       const code = mapSmoobuErrorToSafeCode(value);
       return {
         code,
