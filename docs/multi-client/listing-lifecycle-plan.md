@@ -53,7 +53,7 @@ Per client, the server reads Smoobu's apartment list (`GET /api/apartments`: id 
   1. If its name matches the stored `smoobu_name` of exactly one `missing` home of the same client (normalised: case, spaces, brackets), **re-link it automatically**: the home becomes `live` again with the new apartment id, and we get a notice.
   2. Otherwise it becomes a `draft` and we get an alert to onboard it or link it by hand.
 - **Renamed apartment:** same id, so nothing changes except the stored name.
-- **Circuit breaker:** if the fetch fails, returns nothing, or would mark more than a third of a client's live homes missing at once, the sync changes nothing and alerts instead.
+- **Circuit breaker:** if the fetch fails, returns no apartments, or contains none of the client's live homes (wrong account, API trouble), the sync changes nothing and alerts instead. A fraction-based limit was dropped: a client with five homes that deletes two would have been blocked for good.
 
 ### 2.4 Holds and in-flight bookings
 
@@ -184,8 +184,11 @@ Sources: https://docs.smoobu.com/, https://support.smoobu.com/hc/en-us/articles/
 ## 7. Order of work (one PR and one deploy each)
 
 1. **DB-backed catalog.** Migration 0024: `smoobu_link`, `smoobu_name`, `missing_since`, `last_seen_at`, `display_order`; Kalawala rows `live` and set to exactly the built-in list. Server reads the catalog from the DB (`propertyCatalogStore.ts`), cached 60 s per instance; a failed read keeps the last catalog or the built-in list. No behaviour change, proven by the golden snapshots. `is_active` stays until a later migration drops it.
-   - Known limit, for step 2: the calendar route doesn't open the database, so it uses the catalog last loaded on that instance, or the built-in list. Identical in step 1; step 2 must give the calendar a fresh read before ids can change.
+   - Known limit, fixed in step 2: the calendar route didn't open the database. In step 2 it does (Lambda and dev server only; tests pass their own catalog), and a failure to open it keeps the calendar on the catalog it has.
 2. **Smoobu sync.** The 60 s apartment list in search, the scheduled sync, auto re-link by name, drafts, circuit breaker, alerts. Holds check the link fresh.
+   - Built as `smoobuApartments.ts` (list, cached 60 s), `propertySync.ts` (plan + apply + alerts), migration 0025 (`smoobu_unmapped_apartments`), `infra/listing_sync_alerts.tf` (one alarm per sync event, emailed through the existing SNS topic).
+   - The sync runs inside search and calendar requests when Smoobu's list changed since that instance last synced, and on every watchdog run (10 min). Writes are conditional, so concurrent instances apply and alert each change once.
+   - Search and calendar consult Smoobu's list only where the catalog is database-backed; tests without a catalog repository behave exactly as before.
 3. **Onboard/link command** (2.5).
 4. **`GET /properties`** and the Kalawala site reading it (kalawala-web PR).
 5. **Parent/child:** column, claims table and constraint, claim backfill, combined availability, cache cascade, group cross-check, concurrency tests.

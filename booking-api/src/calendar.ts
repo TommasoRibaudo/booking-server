@@ -9,6 +9,7 @@ import { ApiResponse, BookingApiConfig, HeadersMap, JsonBody, RouteObservability
 import { CacheAdapter } from "./memoryCache";
 import { createCacheAdapter, getCacheBackend, TTL_SCOPES } from "./cacheFactory";
 import { catalogFor, type PropertyCatalog } from "./propertyCatalogStore";
+import { currentlyBookableProperties } from "./propertySync";
 
 const DEFAULT_CURRENCY = "USD";
 const LOW_PRICE_THRESHOLD = 0.9;
@@ -99,6 +100,12 @@ export async function handleCalendarRequest(
   const property = getPropertyBySlug(catalogFor(config), request.apartmentSlug);
   if (!property) {
     throw new ApiError(404, "property_not_found", "Property was not found.");
+  }
+  // A home deleted in Smoobu keeps its page (it may come back) but has nothing
+  // to book, and its old apartment id would make the rates call fail.
+  const bookable = await currentlyBookableProperties(config, observability);
+  if (!bookable.some((candidate) => candidate.propertyId === property.propertyId)) {
+    throw new ApiError(404, "property_not_bookable", "This home is not available for booking right now.");
   }
 
   const cacheKey = calendarCacheKey(property.smoobuApartmentId, request.month);

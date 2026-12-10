@@ -11,6 +11,7 @@ import { SearchRequest } from "./validation";
 import { CacheAdapter } from "./memoryCache";
 import { createCacheAdapter, getCacheBackend, TTL_SCOPES } from "./cacheFactory";
 import { catalogFor, type PropertyCatalog } from "./propertyCatalogStore";
+import { currentlyBookableProperties } from "./propertySync";
 
 const QUOTE_TTL_MS = 10 * 60 * 1000;
 
@@ -94,7 +95,11 @@ export async function handleAvailabilitySearch(
   }
 
   const smoobuClient = await createSmoobuClient(config);
-  const apartmentIds = catalogFor(config).properties.map((property) => property.smoobuApartmentId);
+  // Live homes only, and only apartments Smoobu still has: a listing the client
+  // just deleted in Smoobu must not reach the availability call, which would
+  // otherwise fail for every home (docs/multi-client/listing-lifecycle-plan.md).
+  const bookable = await currentlyBookableProperties(config, observability);
+  const apartmentIds = bookable.map((property) => property.smoobuApartmentId);
   const smoobuPayload = {
     arrivalDate: request.arrivalDate,
     departureDate: request.departureDate,
@@ -107,10 +112,13 @@ export async function handleAvailabilitySearch(
   // Run together: the rack-rate lookup is only used to annotate the prices the
   // availability call returns, so serialising them would add latency for
   // nothing. A rates failure resolves to "no baselines" rather than rejecting.
-  const [availability, baselines] = await Promise.all([
-    smoobuClient.checkApartmentAvailability<SmoobuAvailabilityResponse>(smoobuPayload, observability),
-    fetchStayBaselines(smoobuClient, apartmentIds, request, observability, clientFor(config).id),
-  ]);
+  const [availability, baselines] =
+    apartmentIds.length === 0
+      ? [{ data: {} as SmoobuAvailabilityResponse }, new Map<number, number>()]
+      : await Promise.all([
+          smoobuClient.checkApartmentAvailability<SmoobuAvailabilityResponse>(smoobuPayload, observability),
+          fetchStayBaselines(smoobuClient, apartmentIds, request, observability, clientFor(config).id),
+        ]);
   const normalized = normalizeAvailability(clientFor(config), catalogFor(config), availability.data, request, baselines);
 
   const bookingSessions = config.bookingSessions;

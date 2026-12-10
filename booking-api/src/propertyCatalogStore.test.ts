@@ -5,7 +5,9 @@ import { kalawalaProperties } from "./clients/kalawala/properties";
 import type { BookingProperty } from "./propertyCatalog";
 import {
   CATALOG_TTL_MS,
+  CatalogEntry,
   catalogFor,
+  InMemoryPropertyCatalogRepository,
   PropertyCatalogRepository,
   refreshPropertyCatalog,
 } from "./propertyCatalogStore";
@@ -16,16 +18,19 @@ import type { BookingApiConfig, LambdaHttpRequest, ObservabilityLogger } from ".
 const geco = kalawalaProperties.find((property) => property.slug === "Geco")!;
 const rana = kalawalaProperties.find((property) => property.slug === "Rana")!;
 
-class StubCatalogRepository implements PropertyCatalogRepository {
+/** Reads return `result` (every home live); writes behave like the in-memory repository. */
+class StubCatalogRepository extends InMemoryPropertyCatalogRepository {
   calls = 0;
-  constructor(public result: BookingProperty[] | Error) {}
+  constructor(public result: BookingProperty[] | Error) {
+    super(result instanceof Error ? [] : result);
+  }
 
-  async listProperties(): Promise<BookingProperty[]> {
+  override async listEntries(): Promise<CatalogEntry[]> {
     this.calls += 1;
     if (this.result instanceof Error) {
       throw this.result;
     }
-    return this.result;
+    return this.result.map((property) => ({ property, smoobuLink: "live", smoobuName: property.name }));
   }
 }
 

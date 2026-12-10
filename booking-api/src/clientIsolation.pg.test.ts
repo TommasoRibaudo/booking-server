@@ -276,13 +276,13 @@ describeIfDb("client isolation (real Postgres)", () => {
   // table must hold exactly the built-in list (migration 0024), or moving the
   // catalog to the database would change what guests see.
   it("stores Kalawala's homes exactly as the built-in list, in the same order", async () => {
-    const stored = await new RdsPropertyCatalogRepository(pool, "kalawala").listProperties();
-    expect(stored).toEqual(kalawalaProperties);
+    const stored = await new RdsPropertyCatalogRepository(pool, "kalawala").listEntries();
+    expect(stored.map((entry) => entry.property)).toEqual(kalawalaProperties);
   });
 
   it("lists only the client's own homes", async () => {
-    const stored = await new RdsPropertyCatalogRepository(pool, "acme").listProperties();
-    expect(stored.map((property) => property.propertyId)).toEqual([ACME_PROPERTY]);
+    const stored = await new RdsPropertyCatalogRepository(pool, "acme").listEntries();
+    expect(stored.map((entry) => entry.property.propertyId)).toEqual([ACME_PROPERTY]);
   });
 
   it("starts every home as live in Smoobu, with its Smoobu name", async () => {
@@ -300,5 +300,67 @@ describeIfDb("client isolation (real Postgres)", () => {
     await expect(
       pool.query(`update properties set smoobu_link = 'gone' where id = $1`, [ACME_PROPERTY])
     ).rejects.toThrow(/properties_smoobu_link_check/);
+  });
+
+  // The Smoobu sync's writes (propertySync.ts), on Acme's home so Kalawala's
+  // rows stay as the earlier tests checked them.
+  describe("Smoobu sync writes", () => {
+    const now = "2031-07-01T12:00:00.000Z";
+
+    it("can't touch another client's home", async () => {
+      const kalawalaRepo = new RdsPropertyCatalogRepository(pool, "kalawala");
+      expect(await kalawalaRepo.markMissing(ACME_PROPERTY, 990001, now)).toBe(false);
+      expect(await kalawalaRepo.relink(ACME_PROPERTY, 990009, "x", now)).toBe(false);
+      expect(await new RdsPropertyCatalogRepository(pool, "acme").getSmoobuLink(ACME_PROPERTY)).toBe("live");
+    });
+
+    it("marks missing once, then re-links to a new apartment id", async () => {
+      const repo = new RdsPropertyCatalogRepository(pool, "acme");
+      expect(await repo.markMissing(ACME_PROPERTY, 990001, now)).toBe(true);
+      // A second instance applying the same plan changes nothing and reports nothing.
+      expect(await repo.markMissing(ACME_PROPERTY, 990001, now)).toBe(false);
+      expect(await repo.getSmoobuLink(ACME_PROPERTY)).toBe("missing");
+      const missing = await pool.query(`select missing_since from properties where id = $1`, [ACME_PROPERTY]);
+      expect(missing.rows[0].missing_since).not.toBeNull();
+
+      expect(await repo.relink(ACME_PROPERTY, 990002, "Casa Acme", now)).toBe(true);
+      expect(await repo.relink(ACME_PROPERTY, 990003, "Casa Acme", now)).toBe(false);
+      const [entry] = await repo.listEntries();
+      expect(entry).toMatchObject({ smoobuLink: "live", smoobuName: "Casa Acme" });
+      expect(entry!.property.smoobuApartmentId).toBe(990002);
+    });
+
+    it("restores a home whose apartment came back, and records the name it is seen under", async () => {
+      const repo = new RdsPropertyCatalogRepository(pool, "acme");
+      await repo.markMissing(ACME_PROPERTY, 990002, now);
+      expect(await repo.restore(ACME_PROPERTY, 990002, now)).toBe(true);
+      await repo.markSeen([{ propertyId: ACME_PROPERTY, smoobuApartmentId: 990002, smoobuName: "[ACM] Casa Acme" }], now);
+      const row = await pool.query(`select smoobu_link, smoobu_name, missing_since, last_seen_at from properties where id = $1`, [
+        ACME_PROPERTY,
+      ]);
+      expect(row.rows[0]).toMatchObject({ smoobu_link: "live", smoobu_name: "[ACM] Casa Acme", missing_since: null });
+      expect(row.rows[0].last_seen_at).not.toBeNull();
+    });
+
+    it("records unmapped apartments, reports only first sightings, and forgets them", async () => {
+      const repo = new RdsPropertyCatalogRepository(pool, "acme");
+      expect(await repo.recordUnmapped([{ id: 991001, name: "Casa Nueva" }, { id: 991002, name: "Casa Otra" }], now)).toEqual(
+        expect.arrayContaining([991001, 991002])
+      );
+      expect(await repo.recordUnmapped([{ id: 991001, name: "Casa Nueva" }], now)).toEqual([]);
+      // Another client may see the same apartment id in its own account.
+      expect(await new RdsPropertyCatalogRepository(pool, "kalawala").recordUnmapped([{ id: 991001, name: "x" }], now)).toEqual([
+        991001,
+      ]);
+
+      await repo.forgetUnmappedExcept([991002]);
+      const rows = await pool.query(
+        `select client_id, smoobu_apartment_id from smoobu_unmapped_apartments order by client_id, smoobu_apartment_id`
+      );
+      expect(rows.rows).toEqual([
+        { client_id: "acme", smoobu_apartment_id: 991002 },
+        { client_id: "kalawala", smoobu_apartment_id: 991001 },
+      ]);
+    });
   });
 });
