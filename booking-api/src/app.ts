@@ -179,7 +179,7 @@ export function createBookingApiHandler(config?: BookingApiConfig, options: Book
       // The pool always opens with the server's own secrets, so one client's
       // broken secret entry can never fail the shared pool.
       await ensurePersistenceRepositories(requestConfig, route.pattern, body, runtimeConfig.secrets);
-      if (openCatalogDatabase && route.pattern === "/api/calendar/:apartmentSlug") {
+      if (openCatalogDatabase && CATALOG_ROUTES.has(route.pattern)) {
         await ensureCatalogRepository(requestConfig, runtimeConfig.secrets, request.observability.logger);
       }
       // Set by the step above wherever the database is open; otherwise a no-op
@@ -294,10 +294,13 @@ async function ensurePersistenceRepositories(
   await initPromise;
 }
 
+/** Routes that read only the catalog: they open the database for it alone. */
+const CATALOG_ROUTES = new Set(["/api/calendar/:apartmentSlug", "/api/properties"]);
+
 /**
- * The calendar needs the catalog (which homes exist, which apartment each is
+ * The calendar and the property list need the catalog (which homes exist, which apartment each is
  * linked to) but no other repository. Opening the database must not cost the
- * calendar its availability: on failure it carries on with the catalog it has.
+ * route its availability: on failure it carries on with the catalog it has.
  */
 async function ensureCatalogRepository(
   config: BookingApiConfig,
