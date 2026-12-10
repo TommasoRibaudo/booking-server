@@ -1,3 +1,4 @@
+import { unitsOf } from "./propertyFamilies";
 import { DEFAULT_CLIENT_ID } from "./clients";
 import { clientFor } from "./clients";
 import type { ClientConfig } from "./clients/types";
@@ -1396,10 +1397,15 @@ async function requireQuotedSession(
  * hold is created (docs/multi-client/listing-lifecycle-plan.md, 2.4).
  */
 async function requireBookable(config: BookingApiConfig, property: BookingProperty): Promise<void> {
-  let bookable = catalogFor(config).isBookable(property.propertyId);
+  const catalog = catalogFor(config);
+  let bookable = catalog.isBookable(property.propertyId);
   if (config.propertyCatalog) {
+    // A complex needs every unit live too: one deleted unit takes the whole
+    // complex off sale, never the other units.
+    const mustBeLive = [property, ...unitsOf(catalog.families, property)];
     try {
-      bookable = (await config.propertyCatalog.getSmoobuLink(property.propertyId)) === "live";
+      const links = await Promise.all(mustBeLive.map((home) => config.propertyCatalog!.getSmoobuLink(home.propertyId)));
+      bookable = links.every((link) => link === "live");
     } catch {
       // Keep the cached answer: a database blip must not block every booking.
     }

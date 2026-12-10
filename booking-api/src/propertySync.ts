@@ -25,6 +25,7 @@
  * Never throws: a sync problem must not fail a search.
  */
 
+import { withCompleteComplexes } from "./propertyFamilies";
 import type { BookingProperty } from "./propertyCatalog";
 import {
   CatalogEntry,
@@ -308,6 +309,13 @@ export async function currentlyBookableProperties(
   }
   await syncPropertyCatalog(config, { observability });
   const list = await getSmoobuApartments(config, { observability });
-  const bookable = catalogFor(config).bookable;
-  return list ? bookable.filter((property) => list.ids.has(property.smoobuApartmentId)) : bookable;
+  const catalog = catalogFor(config);
+  if (!list) {
+    return catalog.bookable;
+  }
+  // A complex whose unit Smoobu no longer lists drops out with it.
+  return withCompleteComplexes(
+    catalog.families,
+    catalog.bookable.filter((property) => list.ids.has(property.smoobuApartmentId))
+  );
 }

@@ -13,6 +13,7 @@
  */
 
 import { jsonResponse } from "./http/response";
+import { unitsOf } from "./propertyFamilies";
 import { isPetFriendly } from "./propertyCatalog";
 import { catalogFor } from "./propertyCatalogStore";
 import { currentlyBookableProperties } from "./propertySync";
@@ -29,8 +30,9 @@ export interface PublicPropertySummary {
   amenities: { code: string; label: string }[];
   petFriendly: boolean;
   bookable: boolean;
-  /** Parent/child homes (a complex and its units) come with step 5; null and [] until then. */
+  /** A unit's complex (Casa Colibri 01 → Villas Colibri); null for other homes. */
   parentSlug: string | null;
+  /** A complex's units, in display order; [] for other homes. */
   unitSlugs: string[];
 }
 
@@ -41,7 +43,8 @@ export async function handlePropertyListRequest(
 ): Promise<ApiResponse> {
   const bookable = new Set((await currentlyBookableProperties(config, observability)).map((property) => property.propertyId));
   // Read after the call above, which may just have synced the catalog.
-  const properties: PublicPropertySummary[] = catalogFor(config).properties.map((property) => ({
+  const catalog = catalogFor(config);
+  const properties: PublicPropertySummary[] = catalog.properties.map((property) => ({
     propertyId: property.propertyId,
     slug: property.slug,
     name: property.name,
@@ -50,8 +53,8 @@ export async function handlePropertyListRequest(
     amenities: property.amenities.map(({ code, label }) => ({ code, label })),
     petFriendly: isPetFriendly(property),
     bookable: bookable.has(property.propertyId),
-    parentSlug: null,
-    unitSlugs: [],
+    parentSlug: property.parentPropertyId ? catalog.propertiesById.get(property.parentPropertyId)?.slug ?? null : null,
+    unitSlugs: unitsOf(catalog.families, property).map((unit) => unit.slug),
   }));
 
   return jsonResponse(

@@ -21,6 +21,7 @@
  * The Smoobu sync (propertySync.ts) is the only writer of the link state.
  */
 
+import { buildFamilies, PropertyFamilies, withCompleteComplexes } from "./propertyFamilies";
 import { clientFor } from "./clients";
 import type { ClientConfig } from "./clients/types";
 import type { BookingProperty, PublicAmenity } from "./propertyCatalog";
@@ -43,6 +44,8 @@ export interface PropertyCatalog {
   propertiesById: ReadonlyMap<string, BookingProperty>;
   propertiesBySmoobuId: ReadonlyMap<number, BookingProperty>;
   entries: readonly CatalogEntry[];
+  /** Complexes and their units (propertyFamilies.ts); empty for most clients. */
+  families: PropertyFamilies;
   isBookable(propertyId: string): boolean;
 }
 
@@ -90,6 +93,7 @@ interface PropertyRow {
   amenities: unknown;
   smoobu_link: SmoobuLink;
   smoobu_name: string | null;
+  parent_property_id: string | null;
 }
 
 export class RdsPropertyCatalogRepository implements PropertyCatalogRepository {
@@ -102,7 +106,7 @@ export class RdsPropertyCatalogRepository implements PropertyCatalogRepository {
     const result = await this.pool.query<PropertyRow>(
       `
         select id, smoobu_apartment_id, canonical_slug, display_name_en,
-               guest_capacity, thumbnail_url, amenities, smoobu_link, smoobu_name
+               guest_capacity, thumbnail_url, amenities, smoobu_link, smoobu_name, parent_property_id
         from properties
         where client_id = $1
         order by display_order, canonical_slug
@@ -222,6 +226,7 @@ function propertyFromRow(row: PropertyRow): BookingProperty {
     guestCapacity: Number(row.guest_capacity),
     thumbnailUrl: row.thumbnail_url ?? "",
     amenities: parseAmenities(row.amenities),
+    ...(row.parent_property_id ? { parentPropertyId: row.parent_property_id } : {}),
   };
 }
 
@@ -329,14 +334,22 @@ export class InMemoryPropertyCatalogRepository implements PropertyCatalogReposit
 
 export function buildCatalog(entries: readonly CatalogEntry[]): PropertyCatalog {
   const properties = entries.map((entry) => entry.property);
+  const families = buildFamilies(properties);
   const live = new Set(entries.filter((entry) => entry.smoobuLink === "live").map((entry) => entry.property.propertyId));
+  // A complex is bookable only while every unit is live.
+  const bookable = withCompleteComplexes(
+    families,
+    properties.filter((property) => live.has(property.propertyId))
+  );
+  const bookableIds = new Set(bookable.map((property) => property.propertyId));
   return {
     properties,
-    bookable: properties.filter((property) => live.has(property.propertyId)),
+    bookable,
     propertiesById: new Map(properties.map((property) => [property.propertyId, property])),
     propertiesBySmoobuId: new Map(properties.map((property) => [property.smoobuApartmentId, property])),
     entries,
-    isBookable: (propertyId) => live.has(propertyId),
+    families,
+    isBookable: (propertyId) => bookableIds.has(propertyId),
   };
 }
 

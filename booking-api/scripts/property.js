@@ -10,7 +10,7 @@
  *
  *   onboard <client> <smoobuApartmentId> --slug CasaJenga --thumbnail https://…
  *           [--name "Casa Jenga"] [--name-es "Casa Jenga"] [--capacity 4]
- *           [--amenities "wifi:100Mbps WiFi,ac,kitchen,pet"]
+ *           [--amenities "wifi:100Mbps WiFi,ac,kitchen,pet"] [--parent VillasColibri]
  *       Publishes a Smoobu listing we have never seen as a new home. Name
  *       defaults to the Smoobu name without its [XYZ] prefix, capacity and
  *       amenities to what Smoobu says. Known amenities: bath, kitchen, ac,
@@ -19,6 +19,11 @@
  *   link    <client> <slug> <smoobuApartmentId>
  *       Attaches a re-added listing to its old home, for when the automatic
  *       re-link couldn't (renamed on re-add, or two homes with that name).
+ *
+ *   set-parent <client> <slug> <parentSlug|none>
+ *       Makes a home a unit of a complex (CasaColibri01 → VillasColibri), or
+ *       standalone again with "none". Booking the complex then takes every
+ *       unit; booking a unit takes the complex. onboard takes --parent too.
  *
  * Every command takes --dry-run (show what would change) and
  * --env prod|staging|dev (default prod). It invokes the property-admin Lambda,
@@ -86,11 +91,15 @@ function buildEvent({ positional, flags }) {
       if (flags["name-es"]) event.nameEs = flags["name-es"];
       if (flags.capacity) event.guestCapacity = Number(flags.capacity);
       if (flags.amenities) event.amenities = flags.amenities.split(",");
+      if (flags.parent) event.parentSlug = flags.parent;
       return event;
     }
     case "link":
       if (rest.length !== 2) usage("link needs <slug> <smoobuApartmentId>.");
       return { client, command, slug: rest[0], smoobuApartmentId: apartmentId(rest[1]), dryRun };
+    case "set-parent":
+      if (rest.length !== 2) usage("set-parent needs <slug> <parentSlug|none>.");
+      return { client, command, slug: rest[0], parentSlug: rest[1] === "none" ? null : rest[1], dryRun };
     default:
       usage(`Unknown command '${command}'.`);
   }

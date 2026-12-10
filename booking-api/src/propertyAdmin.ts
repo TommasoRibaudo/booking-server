@@ -52,9 +52,13 @@ export type PropertyCommand =
       guestCapacity?: number;
       /** "wifi", or "wifi:100Mbps WiFi" for a label of its own. */
       amenities?: readonly string[];
+      /** The complex this home is a unit of (Villas Colibri). */
+      parentSlug?: string;
       dryRun?: boolean;
     }
-  | { command: "link"; slug: string; smoobuApartmentId: number; dryRun?: boolean };
+  | { command: "link"; slug: string; smoobuApartmentId: number; dryRun?: boolean }
+  /** Makes a home a unit of a complex, or (parentSlug null) standalone again. */
+  | { command: "set-parent"; slug: string; parentSlug: string | null; dryRun?: boolean };
 
 export class PropertyCommandError extends Error {
   constructor(
@@ -99,6 +103,7 @@ interface HomeRow {
   smoobu_link: "live" | "missing";
   smoobu_name: string | null;
   missing_since: string | null;
+  parent_property_id: string | null;
 }
 
 export async function runPropertyCommand(
@@ -120,6 +125,8 @@ export async function runPropertyCommand(
       return onboard(db, clientId, smoobu, apartments, input, now);
     case "link":
       return link(db, clientId, apartments, input, now);
+    case "set-parent":
+      return setParent(db, clientId, input);
     default:
       throw new PropertyCommandError("unknown_command", `Unknown command '${(input as { command?: string }).command}'.`);
   }
@@ -128,7 +135,8 @@ export async function runPropertyCommand(
 async function loadHomes(db: Queryable, clientId: string): Promise<HomeRow[]> {
   const result = await db.query<HomeRow>(
     `
-      select id, canonical_slug, display_name_en, smoobu_apartment_id, smoobu_link, smoobu_name, missing_since
+      select id, canonical_slug, display_name_en, smoobu_apartment_id, smoobu_link, smoobu_name, missing_since,
+             parent_property_id
       from properties
       where client_id = $1
       order by display_order, canonical_slug
@@ -151,6 +159,9 @@ async function status(db: Queryable, clientId: string, apartments: readonly Smoo
       smoobuApartmentId: home.smoobu_apartment_id,
       smoobuName: home.smoobu_name,
       inSmoobu: inSmoobu.has(home.smoobu_apartment_id),
+      ...(home.parent_property_id
+        ? { parentSlug: homes.find((parent) => parent.id === home.parent_property_id)?.canonical_slug }
+        : {}),
       ...(home.missing_since ? { missingSince: new Date(home.missing_since).toISOString() } : {}),
     })),
     // Listings in Smoobu that no home uses: onboard them or link them.
@@ -205,6 +216,17 @@ async function onboard(
     throw new PropertyCommandError("slug_taken", `Slug '${input.slug}' is already used.`);
   }
 
+  let parent: HomeRow | undefined;
+  if (input.parentSlug) {
+    parent = homes.find((home) => home.canonical_slug.toLowerCase() === input.parentSlug!.toLowerCase());
+    if (!parent) {
+      throw new PropertyCommandError("unknown_home", `No home '${input.parentSlug}' for this client to be the parent.`);
+    }
+    if (parent.parent_property_id) {
+      throw new PropertyCommandError("parent_is_a_unit", `'${parent.canonical_slug}' is itself a unit; a complex can't be a unit.`);
+    }
+  }
+
   const details = asRecord(await smoobu.getApartment(apartment.id));
   const rooms = asRecord(details?.rooms);
   const smoobuCapacity = Number(rooms?.maxOccupancy);
@@ -226,6 +248,7 @@ async function onboard(
     amenities,
     smoobuApartmentId: apartment.id,
     smoobuName: apartment.name,
+    ...(parent ? { parentSlug: parent.canonical_slug } : {}),
   };
   const fromSmoobu = { capacity: Number.isFinite(smoobuCapacity) ? smoobuCapacity : null, equipment };
 
@@ -241,13 +264,25 @@ async function onboard(
         insert into properties (
           client_id, smoobu_apartment_id, canonical_slug, english_slug, spanish_slug,
           display_name_en, display_name_es, guest_capacity, thumbnail_url, amenities,
-          smoobu_link, smoobu_name, last_seen_at, display_order
+          smoobu_link, smoobu_name, last_seen_at, display_order, parent_property_id
         )
         select $1, $2, $3, $3, $3 || 'ES', $4, $5, $6, $7, $8::jsonb, 'live', $9, $10,
-               coalesce((select max(display_order) + 1 from properties where client_id = $1), 0)
+               coalesce((select max(display_order) + 1 from properties where client_id = $1), 0), $11
         returning id
       `,
-      [clientId, apartment.id, input.slug, name, home.nameEs, guestCapacity, input.thumbnailUrl, JSON.stringify(amenities), apartment.name, nowIso]
+      [
+        clientId,
+        apartment.id,
+        input.slug,
+        name,
+        home.nameEs,
+        guestCapacity,
+        input.thumbnailUrl,
+        JSON.stringify(amenities),
+        apartment.name,
+        nowIso,
+        parent?.id ?? null,
+      ]
     );
   } catch (error) {
     // Two staff onboarding the same listing or slug at once: the unique
@@ -334,6 +369,59 @@ async function link(
   return {
     linked: change,
     reminder: "If this listing belongs to a group in Smoobu (main/sub-units), set the group up again there.",
+  };
+}
+
+async function setParent(db: Queryable, clientId: string, input: Extract<PropertyCommand, { command: "set-parent" }>) {
+  const homes = await loadHomes(db, clientId);
+  const find = (slug: string) => homes.find((home) => home.canonical_slug.toLowerCase() === slug.toLowerCase());
+  const home = find(input.slug);
+  if (!home) {
+    throw new PropertyCommandError("unknown_home", `No home '${input.slug}' for this client.`);
+  }
+  const parent = input.parentSlug ? find(input.parentSlug) : undefined;
+  if (input.parentSlug && !parent) {
+    throw new PropertyCommandError("unknown_home", `No home '${input.parentSlug}' for this client to be the parent.`);
+  }
+  if ((parent?.id ?? null) === home.parent_property_id) {
+    throw new PropertyCommandError("unchanged", `'${home.canonical_slug}' already has that parent.`);
+  }
+
+  const previousParent = homes.find((candidate) => candidate.id === home.parent_property_id);
+  const change = {
+    slug: home.canonical_slug,
+    parentSlug: parent?.canonical_slug ?? null,
+    previousParentSlug: previousParent?.canonical_slug ?? null,
+  };
+  if (input.dryRun) {
+    return { dryRun: true, wouldSetParent: change };
+  }
+
+  try {
+    // The database moves the claims of existing bookings with it, and refuses
+    // if the unit is booked on nights the complex is (migration 0026).
+    await db.query(`update properties set parent_property_id = $3, updated_at = now() where client_id = $1 and id = $2`, [
+      clientId,
+      home.id,
+      parent?.id ?? null,
+    ]);
+  } catch (error) {
+    const pgError = error as { code?: string; constraint?: string; message?: string };
+    if (pgError.code === "23P01") {
+      throw new PropertyCommandError(
+        "overlapping_bookings",
+        `'${home.canonical_slug}' and '${parent?.canonical_slug}' are both booked on overlapping nights; resolve that first.`
+      );
+    }
+    if (pgError.code === "23514") {
+      throw new PropertyCommandError("invalid_parent", pgError.message ?? "That parent isn't allowed.");
+    }
+    throw error;
+  }
+
+  return {
+    parentSet: change,
+    reminder: "Set the same group up in Smoobu (Group accommodations: the complex as main unit, the units as sub-units).",
   };
 }
 
