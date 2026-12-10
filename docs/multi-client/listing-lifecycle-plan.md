@@ -65,10 +65,16 @@ Per client, the server reads Smoobu's apartment list (`GET /api/apartments`: id 
 Smoobu's API gives no photos and no copy, so a home never seen before can't publish itself. A `draft` stays invisible until we run one command (no UI):
 
 ```
-npm run property:onboard -- jaco <smoobuApartmentId> --slug casa-jenga --thumbnail <url> [--parent villas-colibri]
+npm run property -- status  jaco
+npm run property -- onboard jaco <smoobuApartmentId> --slug CasaJenga --thumbnail <url> [--name ...] [--capacity 4] [--amenities "wifi:100Mbps WiFi,ac,pet"] [--dry-run]
+npm run property -- link    jaco <slug> <smoobuApartmentId> [--dry-run]
 ```
 
-It fills capacity and amenities from Smoobu's apartment details where available, and links the home. The same command, with `--link <slug>`, fixes a re-add that didn't auto-link (renamed on re-add, or ambiguous).
+- `onboard` fills the name (Smoobu's, without its `[XYZ]` prefix), capacity and amenities from Smoobu's apartment details unless given. It refuses a listing whose name matches a missing home, pointing to `link`, so a re-add never becomes a second page.
+- `link` fixes a re-add that didn't auto-link (renamed on re-add, or ambiguous). It refuses to move a home off a listing that is still in Smoobu.
+- Slugs are letters and digits (they become the page URL; the Spanish page is `<slug>ES`), and unique across clients.
+- `--parent` comes with step 5.
+- The database is private, so the command invokes the `property-admin` Lambda in the VPC (`infra/property_admin.tf`, code deployed by CI with the workers). It needs the AWS CLI signed in. Changes are logged as `property_admin_change`; API instances pick them up within a minute.
 
 ### 2.6 Websites follow the catalog
 

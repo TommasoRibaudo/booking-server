@@ -23,6 +23,10 @@ import { recordPageview } from "./siteMetrics";
 const DATABASE_URL = process.env.ISOLATION_DATABASE_URL;
 const describeIfDb = DATABASE_URL ? describe : describe.skip;
 
+// Rebuilding the schema from every migration takes a few seconds, more while
+// the other suites run alongside; jest's 5 s default failed whole suites.
+jest.setTimeout(60_000);
+
 const KALAWALA_PROPERTY = "b8a1f2e7-86d3-4c30-8f6a-8046a5f9a111"; // Casa Geco, seeded by 0010
 const ACME_PROPERTY = "00000000-0000-4000-8000-00000000a001";
 

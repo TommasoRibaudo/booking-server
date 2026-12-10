@@ -342,6 +342,7 @@ jobs:
           echo "hold_expiry_lambda_name=$(terraform output -raw hold_expiry_lambda_name)" >> $GITHUB_OUTPUT
           echo "payment_reconciliation_lambda_name=$(terraform output -raw payment_reconciliation_lambda_name)" >> $GITHUB_OUTPUT
           echo "availability_watchdog_lambda_name=$(terraform output -raw availability_watchdog_lambda_name)" >> $GITHUB_OUTPUT
+          echo "property_admin_lambda_name=$(terraform output -raw property_admin_lambda_name)" >> $GITHUB_OUTPUT
           echo "api_gateway_invoke_url=$(terraform output -raw api_gateway_invoke_url)" >> $GITHUB_OUTPUT
 
     outputs:
@@ -351,6 +352,7 @@ jobs:
       hold_expiry_lambda_name: ${{ steps.tf_outputs.outputs.hold_expiry_lambda_name }}
       payment_reconciliation_lambda_name: ${{ steps.tf_outputs.outputs.payment_reconciliation_lambda_name }}
       availability_watchdog_lambda_name: ${{ steps.tf_outputs.outputs.availability_watchdog_lambda_name }}
+      property_admin_lambda_name: ${{ steps.tf_outputs.outputs.property_admin_lambda_name }}
       api_gateway_invoke_url: ${{ steps.tf_outputs.outputs.api_gateway_invoke_url }}
 
   # ---------------------------------------------------------------------------
@@ -466,7 +468,7 @@ jobs:
       # of runway.
       - name: Update worker Lambda function code
         run: |
-          for FN in "${{ needs.terraform-apply.outputs.hold_expiry_lambda_name }}"                     "${{ needs.terraform-apply.outputs.payment_reconciliation_lambda_name }}"                     "${{ needs.terraform-apply.outputs.availability_watchdog_lambda_name }}"; do
+          for FN in "${{ needs.terraform-apply.outputs.hold_expiry_lambda_name }}"                     "${{ needs.terraform-apply.outputs.payment_reconciliation_lambda_name }}"                     "${{ needs.terraform-apply.outputs.availability_watchdog_lambda_name }}"                     "${{ needs.terraform-apply.outputs.property_admin_lambda_name }}"; do
             aws lambda update-function-code --region ${{ needs.setup.outputs.aws_region }}               --function-name "$FN"               --zip-file fileb://lambda-booking-api.zip               --publish
             aws lambda wait function-updated --region ${{ needs.setup.outputs.aws_region }} --function-name "$FN"
             echo "Updated $FN"

@@ -13,7 +13,8 @@
     "dev": "npm run build && node scripts/devAll.js",
     "dev:api": "node scripts/devServer.js",
     "dev:mocks": "node scripts/mockProviders.js",
-    "migrate:local": "node scripts/migrateLocal.js"
+    "migrate:local": "node scripts/migrateLocal.js",
+    "property": "node scripts/property.js"
   },
   "jest": {
     "preset": "ts-jest",
