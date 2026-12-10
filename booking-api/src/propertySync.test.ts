@@ -396,3 +396,69 @@ describe("the calendar follows the listings in Smoobu", () => {
     expect(calledPaths).not.toContain("/api/rates");
   });
 });
+
+describe("GET /api/properties follows the listings in Smoobu", () => {
+  function listEvent(): LambdaHttpRequest {
+    return {
+      version: "2.0",
+      rawPath: "/api/properties",
+      headers: { origin: "https://kalawala.test", "user-agent": "Jest" },
+      requestContext: { http: { method: "GET", path: "/api/properties", sourceIp: "203.0.113.40", userAgent: "Jest" } },
+    };
+  }
+
+  type Listed = { slug: string; bookable: boolean; propertyId: string; petFriendly: boolean };
+
+  it("lists every built-in home as bookable without asking Smoobu when there is no database", async () => {
+    const fetchFn = jest.fn();
+    global.fetch = fetchFn as unknown as typeof fetch;
+    const response = await createBookingApiHandler(baseConfig)(listEvent());
+
+    expect(response.statusCode).toBe(200);
+    expect(response.headers?.["Cache-Control"]).toBe("public, max-age=60");
+    expect(response.headers?.["Access-Control-Allow-Origin"]).toBe("https://kalawala.test");
+    const properties: Listed[] = JSON.parse(response.body).properties;
+    expect(properties.map((p) => p.slug)).toEqual(kalawalaProperties.map((p) => p.slug));
+    expect(properties.every((p) => p.bookable)).toBe(true);
+    expect(properties.find((p) => p.slug === "Geco")).toMatchObject({
+      name: "Casa Geco",
+      guestCapacity: 5,
+      petFriendly: true,
+      parentSlug: null,
+      unitSlugs: [],
+    });
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it("keeps a deleted home in the list, not bookable, and makes it bookable again when re-added", async () => {
+    const smoobu = mockSmoobu(liveApartments().filter((a) => a.id !== rana.smoobuApartmentId));
+    const config = { ...baseConfig, propertyCatalog: new InMemoryPropertyCatalogRepository(kalawalaProperties, smoobuNames) };
+    clearSmoobuApartmentCache(config);
+    const handler = createBookingApiHandler(config);
+
+    let properties: Listed[] = JSON.parse((await handler(listEvent())).body).properties;
+    expect(properties).toHaveLength(kalawalaProperties.length);
+    expect(properties.find((p) => p.slug === "Rana")?.bookable).toBe(false);
+    expect(properties.filter((p) => p.bookable)).toHaveLength(kalawalaProperties.length - 1);
+
+    // Re-added in Smoobu; a minute later the cached list expires.
+    smoobu.apartments = [...smoobu.apartments, { id: 4_444_444, name: "Casa Rana" }];
+    const later = Date.now() + 61_000;
+    const clock = jest.spyOn(Date, "now").mockReturnValue(later);
+    properties = JSON.parse((await handler(listEvent())).body).properties;
+    expect(properties.find((p) => p.slug === "Rana")).toMatchObject({ bookable: true, propertyId: rana.propertyId });
+    clock.mockRestore();
+  });
+
+  it("shows a home as not bookable the moment Smoobu stops listing it, before the sync has written", async () => {
+    mockSmoobu(liveApartments().filter((a) => a.id !== geco.smoobuApartmentId));
+    // A catalog that never changes: the database write is what is "late".
+    const repository = new InMemoryPropertyCatalogRepository(kalawalaProperties, smoobuNames);
+    repository.markMissing = async () => false;
+    const config = { ...baseConfig, propertyCatalog: repository };
+    clearSmoobuApartmentCache(config);
+
+    const properties: Listed[] = JSON.parse((await createBookingApiHandler(config)(listEvent())).body).properties;
+    expect(properties.find((p) => p.slug === "Geco")?.bookable).toBe(false);
+  });
+});

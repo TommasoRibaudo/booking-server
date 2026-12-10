@@ -80,6 +80,21 @@ npm run property -- link    jaco <slug> <smoobuApartmentId> [--dry-run]
 
 New public endpoint: `GET /api/properties` (and `/api/c/:client/properties`), cached for 60 s. It returns, for every non-draft home: slug, name, capacity, thumbnail, amenities, `bookable` (true when live), `parentSlug`, `unitSlugs`.
 
+Built in step 4 (`booking-api/src/propertyList.ts`):
+
+```json
+{ "properties": [
+  { "propertyId": "…", "slug": "Geco", "name": "Casa Geco", "guestCapacity": 5,
+    "thumbnailUrl": "https://…", "amenities": [{ "code": "wifi", "label": "100Mbps WiFi" }],
+    "petFriendly": true, "bookable": true, "parentSlug": null, "unitSlugs": [] } ] }
+```
+
+- Order is the catalog's display order. Deleted homes stay listed with `bookable: false`, so their pages stay up.
+- `bookable` follows Smoobu the same way search does: false as soon as Smoobu's list (cached 60 s) lacks the listing, even before the sync has written.
+- If Smoobu or the database can't be read, it answers from the catalog it has; it never fails because of them.
+- `Cache-Control: public, max-age=60`. CORS: each client's own origins.
+- `parentSlug` / `unitSlugs` are `null` / `[]` until step 5.
+
 - **Kalawala site:** grids, the booking page and every Book button read `bookable`. A static listing page whose home isn't bookable shows "not available for booking right now" and suggests similar homes. It stays at the same URL, so it comes back as it was when the home is re-added. Its hard-coded copy stays.
 - **Jaco Astro site:** listing pages generated from this endpoint at build time (so a newly onboarded home appears at the next build), `bookable` read at runtime (so a deletion or re-add shows within a minute, no rebuild).
 

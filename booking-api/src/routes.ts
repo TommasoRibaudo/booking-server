@@ -4,6 +4,7 @@ import { ApiError } from "./http/errors";
 import { Router } from "./http/router";
 import { handleCalendarRequest } from "./calendar";
 import { handleExchangeRateRequest } from "./exchangeRate";
+import { handlePropertyListRequest } from "./propertyList";
 import { handlePortalLogin } from "./portalAuth";
 import { handlePortalReservation, handlePortalHelpRequest, handlePortalCancellationRequest, handlePortalCancelBooking, handlePortalGuestUpdate } from "./portalPages";
 import { handleManualDepositHandoff, handleManualDepositHandoffEvent } from "./depositHandoff";
@@ -60,6 +61,11 @@ export function createRouter(config: BookingApiConfig): Router {
   // one currency pair, one cached answer for every caller.
   router.get("/api/exchange-rate", async (request) => {
     return handleExchangeRateRequest(config, request.responseHeaders, request.observability);
+  }, { abuseProtection: "publicRead" });
+
+  // The client's homes and whether each can be booked right now, for its website.
+  router.get("/api/properties", async (request) => {
+    return handlePropertyListRequest(config, request.responseHeaders, request.observability);
   }, { abuseProtection: "publicRead" });
 
   router.get("/api/calendar/:apartmentSlug", async (request) => {
