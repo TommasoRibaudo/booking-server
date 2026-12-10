@@ -1115,6 +1115,7 @@ export async function createSmoobuBackedHold(
   try {
     const session = await requireQuotedSession(bookingSessions, holdRequest);
     const property = requireProperty(catalogFor(config), holdRequest.propertyId);
+    await requireBookable(config, property);
     // The frontend hides non-pet-friendly homes once the guest ticks the pet
     // toggle, but the toggle lives in the browser: refuse the combination here so
     // a stale or hand-made request cannot book a pet into a home that bans them.
@@ -1386,6 +1387,26 @@ async function requireQuotedSession(
   }
 
   return session;
+}
+
+/**
+ * Refuses a new booking on a home the client deleted in Smoobu. Read from the
+ * database, not the cached catalog, so a deletion seconds ago already counts.
+ * A guest who already holds the dates is not affected: this runs only when a
+ * hold is created (docs/multi-client/listing-lifecycle-plan.md, 2.4).
+ */
+async function requireBookable(config: BookingApiConfig, property: BookingProperty): Promise<void> {
+  let bookable = catalogFor(config).isBookable(property.propertyId);
+  if (config.propertyCatalog) {
+    try {
+      bookable = (await config.propertyCatalog.getSmoobuLink(property.propertyId)) === "live";
+    } catch {
+      // Keep the cached answer: a database blip must not block every booking.
+    }
+  }
+  if (!bookable) {
+    throw new ApiError(409, "property_not_bookable", "This home is not available for booking right now.");
+  }
 }
 
 function requireProperty(catalog: PropertyCatalog, propertyId: string): BookingProperty {

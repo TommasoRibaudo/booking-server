@@ -2,6 +2,7 @@ import { clientFor } from "./clients";
 import { loadConfig } from "./config";
 import { getPool } from "./db";
 import { RdsPropertyCatalogRepository, refreshPropertyCatalog } from "./propertyCatalogStore";
+import { syncPropertyCatalog } from "./propertySync";
 import { RdsHoldRepository } from "./holds";
 import { createObservability } from "./observability";
 import { createSmoobuClient } from "./smoobuClient";
@@ -82,6 +83,10 @@ async function runWatchdog(
   }
 
   await refreshPropertyCatalog(config, logger);
+  // Clients take homes off the market by deleting them in Smoobu, which sends
+  // no webhook. Searches catch it within a minute; this catches it when nobody
+  // is searching.
+  await syncPropertyCatalog(config, { logger, force: true });
   const smoobuClient = await createSmoobuClient(config);
 
   return runAvailabilityWatchdog({

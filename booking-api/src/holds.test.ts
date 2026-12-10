@@ -1,12 +1,16 @@
 import { createBookingApiHandler } from "./app";
 import { InMemoryBookingSessionRepository } from "./bookingSessions";
 import { InMemoryHoldRepository, RdsHoldRepository } from "./holds";
+import { BOOKING_PROPERTIES } from "./propertyCatalog";
+import { InMemoryPropertyCatalogRepository } from "./propertyCatalogStore";
 import { StaticSecretProvider } from "./secrets";
 import { BookingApiConfig, LambdaHttpRequest } from "./types";
 
 let bookingSessions: InMemoryBookingSessionRepository;
 let holds: InMemoryHoldRepository;
 let config: BookingApiConfig;
+
+const GECO_ID = "b8a1f2e7-86d3-4c30-8f6a-8046a5f9a111";
 
 const BASE_HOLD_ROW = {
   id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
@@ -1109,4 +1113,50 @@ test("POST /api/holds keeps hasPet false when the guest declares no pet", async 
   expect(response.statusCode).toBe(200);
   const storedSession = await bookingSessions.getById(searchBody.bookingSessionId);
   expect(storedSession?.hasPet).toBe(false);
+});
+
+test("POST /api/holds refuses a home deleted in Smoobu after the guest was quoted", async () => {
+  // Every Kalawala apartment exists in Smoobu at search time.
+  const apartments = BOOKING_PROPERTIES.map((property) => ({ id: property.smoobuApartmentId, name: property.name }));
+  const fetchFn = jest.fn(async (url: string | URL) => {
+    const pathname = new URL(url.toString()).pathname;
+    if (pathname === "/api/apartments") {
+      return jsonResponse({ apartments });
+    }
+    if (pathname === "/booking/checkApartmentAvailability") {
+      return jsonResponse({
+        availableApartments: [301061],
+        prices: { "301061": { price: 510, currency: "USD" } },
+        errorMessages: {},
+      });
+    }
+    return jsonResponse({ id: 987654 });
+  });
+  global.fetch = fetchFn as typeof fetch;
+  const propertyCatalog = new InMemoryPropertyCatalogRepository(BOOKING_PROPERTIES);
+  const handler = createBookingApiHandler({ ...config, propertyCatalog });
+
+  const searchBody = JSON.parse((await handler(makeSearchEvent())).body);
+  expect(searchBody.properties[0].propertyId).toBe(GECO_ID);
+
+  // Another instance's sync saw Casa Geco deleted in Smoobu a moment later.
+  await propertyCatalog.markMissing(GECO_ID, 301061);
+
+  const response = await handler(
+    makeHoldEvent({
+      quoteId: searchBody.quoteId,
+      bookingSessionId: searchBody.bookingSessionId,
+      propertyId: GECO_ID,
+      paymentMethod: "paypal",
+      guest: { firstName: "Ana", lastName: "Mora", email: "ana@example.com", phone: "+50688888888" },
+      portalPassword: "correct horse battery staple",
+      termsAccepted: true,
+    })
+  );
+
+  expect(response.statusCode).toBe(409);
+  expect(JSON.parse(response.body).error.code).toBe("property_not_bookable");
+  const calledPaths = fetchFn.mock.calls.map(([url]) => new URL(url.toString()).pathname);
+  expect(calledPaths).not.toContain("/api/reservations");
+  expect((await bookingSessions.getById(searchBody.bookingSessionId))?.status).toBe("quoted");
 });

@@ -33,6 +33,7 @@ import {
   BookingSecretProvider,
   HttpMethod,
   LambdaHttpRequest,
+  ObservabilityLogger,
   RouteRequest,
 } from "./types";
 
@@ -57,6 +58,12 @@ export interface BookingApiHandlerOptions {
   clientSecretEntries?: Readonly<Record<string, ClientSecretEntry>>;
   /** Test seam: values laid over a client's derived config (e.g. in-memory repositories), by client id. */
   clientConfigOverrides?: Readonly<Record<string, Partial<BookingApiConfig>>>;
+  /**
+   * Open the database for routes that need only the property catalog (the
+   * calendar). Defaults to true when the handler builds its own config from the
+   * environment (the Lambda and the dev server) and false when a test passes one.
+   */
+  openCatalogDatabase?: boolean;
 }
 
 /** `/api/c/<client id>/<rest>`; the id follows the clients.id check constraint. */
@@ -83,11 +90,9 @@ function createRuntime(config: BookingApiConfig, clientId?: string): ClientRunti
  * A `/api/c/...` path whose client isn't enabled is handed to Kalawala's router
  * unchanged, which answers 404 "Endpoint not found." as it always has.
  */
-export function createBookingApiHandler(
-  config: BookingApiConfig = loadConfig(),
-  options: BookingApiHandlerOptions = {}
-) {
-  const runtimeConfig: BookingApiConfig = { ...config };
+export function createBookingApiHandler(config?: BookingApiConfig, options: BookingApiHandlerOptions = {}) {
+  const runtimeConfig: BookingApiConfig = { ...(config ?? loadConfig()) };
+  const openCatalogDatabase = options.openCatalogDatabase ?? config === undefined;
   const defaultRuntime = createRuntime(runtimeConfig);
   const observability = createObservability(runtimeConfig.observability);
   const clientsById = new Map(enabledClients(runtimeConfig, options.clients).map((client) => [client.id, client]));
@@ -174,6 +179,9 @@ export function createBookingApiHandler(
       // The pool always opens with the server's own secrets, so one client's
       // broken secret entry can never fail the shared pool.
       await ensurePersistenceRepositories(requestConfig, route.pattern, body, runtimeConfig.secrets);
+      if (openCatalogDatabase && route.pattern === "/api/calendar/:apartmentSlug") {
+        await ensureCatalogRepository(requestConfig, runtimeConfig.secrets, request.observability.logger);
+      }
       // Set by the step above wherever the database is open; otherwise a no-op
       // and the client's built-in list is used.
       await refreshPropertyCatalog(requestConfig, request.observability.logger);
@@ -284,6 +292,31 @@ async function ensurePersistenceRepositories(
   }
 
   await initPromise;
+}
+
+/**
+ * The calendar needs the catalog (which homes exist, which apartment each is
+ * linked to) but no other repository. Opening the database must not cost the
+ * calendar its availability: on failure it carries on with the catalog it has.
+ */
+async function ensureCatalogRepository(
+  config: BookingApiConfig,
+  poolSecrets: BookingSecretProvider,
+  logger: ObservabilityLogger
+): Promise<void> {
+  if (config.propertyCatalog) {
+    return;
+  }
+  try {
+    const pool = await getPool({ secretProvider: poolSecrets });
+    config.propertyCatalog ??= new RdsPropertyCatalogRepository(pool, clientFor(config).id);
+    // The sync reports upcoming website stays on a home it finds deleted.
+    config.holds ??= new RdsHoldRepository(pool, clientFor(config).id);
+  } catch (error) {
+    logger.warn("property_catalog_database_unavailable", {
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
 }
 
 function isStaffDepositReviewRoute(routePattern: string): boolean {
