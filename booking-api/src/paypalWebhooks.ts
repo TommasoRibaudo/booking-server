@@ -13,6 +13,7 @@ import { createPayPalClient, PayPalVerifySignatureInput } from "./paypalClient";
 import { buildPaypalConfirmedNotice } from "./paypalOrders";
 import { promoteSmoobuReservation } from "./smoobuPromotion";
 import { ApiResponse, BookingApiConfig, RouteRequest } from "./types";
+import { catalogFor } from "./propertyCatalogStore";
 
 // ─── Webhook event repository ─────────────────────────────────────────────────
 
@@ -637,7 +638,7 @@ async function handleCaptureCompleted(
 
   // Send booking_confirmed email — non-fatal; must not affect webhook 2xx response
   try {
-    const property = clientFor(config).propertiesById.get(session.propertyId ?? "");
+    const property = catalogFor(config).propertiesById.get(session.propertyId ?? "");
     const emailClient = createEmailClient(config.email, request.observability.logger, clientFor(config));
     await emailClient.sendBookingConfirmed(
       { ...session, confirmedAt, status: "booking_confirmed" },

@@ -14,6 +14,7 @@ import type { BookingApiConfig, LambdaHttpRequest } from "../types";
 import { clientFor, defaultClient, DEFAULT_CLIENT_ID, getClient } from "./index";
 import { kalawalaClient } from "./kalawala";
 import type { ClientConfig } from "./types";
+import { catalogFor } from "../propertyCatalogStore";
 
 const acmeProperty: BookingProperty = {
   propertyId: "00000000-0000-4000-8000-00000000a001",
@@ -32,8 +33,6 @@ const acmeClient: ClientConfig = {
   name: "Acme Stays",
   brand: { name: "Acme Stays", primaryColor: "#111111", accentColor: "#222222", emailFontFamily: "Georgia,serif" },
   properties: [acmeProperty],
-  propertiesById: new Map([[acmeProperty.propertyId, acmeProperty]]),
-  propertiesBySmoobuId: new Map([[acmeProperty.smoobuApartmentId, acmeProperty]]),
   links: {
     bookPath: (language) => `/${language}/reservar`,
     listingPath: (slug, language) => `/${language}/casas/${slug}`,
@@ -67,7 +66,7 @@ describe("client registry", () => {
   });
 
   it("indexes every Kalawala property by id and Smoobu apartment, with no duplicates", () => {
-    const { properties, propertiesById, propertiesBySmoobuId } = kalawalaClient;
+    const { properties, propertiesById, propertiesBySmoobuId } = catalogFor({ client: kalawalaClient });
     expect(propertiesById.size).toBe(properties.length);
     expect(propertiesBySmoobuId.size).toBe(properties.length);
     for (const property of properties) {

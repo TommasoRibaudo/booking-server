@@ -7,6 +7,7 @@ import { SmoobuProviderError } from "./smoobuClient";
 import { ObservabilityLogger, BookingApiConfig } from "./types";
 
 import type { SmoobuClient } from "./smoobuClient";
+import { catalogFor, type PropertyCatalogRepository } from "./propertyCatalogStore";
 
 export interface HoldExpiryResult {
   processed: number;
@@ -28,6 +29,8 @@ export interface HoldExpiryError {
 export interface HoldExpiryDependencies {
   /** Whose holds to expire. Unset means Kalawala. */
   client?: ClientConfig;
+  /** The client's homes from the database; unset means its built-in list. */
+  propertyCatalog?: PropertyCatalogRepository;
   holds: HoldRepository;
   bookingSessions: BookingSessionRepository;
   smoobuClient: SmoobuClient;
@@ -187,7 +190,7 @@ async function processOneHold(
       try {
         const session = await bookingSessions.getById(hold.bookingSessionId);
         if (session?.guest?.email) {
-          const property = clientFor(deps).propertiesById.get(session.propertyId ?? "");
+          const property = catalogFor(deps).propertiesById.get(session.propertyId ?? "");
           const emailClient = createEmailClient(deps.emailConfig, logger, clientFor(deps));
           await emailClient.sendCancelled(session, property?.name ?? session.propertyId ?? "");
         }

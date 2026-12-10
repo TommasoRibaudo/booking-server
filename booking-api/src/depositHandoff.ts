@@ -6,6 +6,7 @@ import { ApiError } from "./http/errors";
 import { jsonResponse } from "./http/response";
 import type { BookingProperty } from "./propertyCatalog";
 import { ApiResponse, BookingApiConfig, HeadersMap, RouteObservability } from "./types";
+import { catalogFor } from "./propertyCatalogStore";
 
 export interface DepositHandoffQuery {
   language: BookingLanguage;
@@ -36,7 +37,7 @@ export async function handleManualDepositHandoff(
   observability: RouteObservability
 ): Promise<ApiResponse> {
   const bookingContext = await buildBookingContext(query, config);
-  const property = query.propertyId ? clientFor(config).propertiesById.get(query.propertyId) : undefined;
+  const property = query.propertyId ? catalogFor(config).propertiesById.get(query.propertyId) : undefined;
   const bankInfo = clientFor(config).deposit.bankInfoFor(property);
 
   observability.logger.info("manual_deposit_handoff_instructions_served", {
@@ -112,7 +113,7 @@ export async function handleManualDepositHandoffEvent(
       const guestEmail = session?.guest?.email;
       const guestFirstName = session?.guest?.firstName ?? "";
       if (guestEmail) {
-        const property = event.propertyId ? clientFor(config).propertiesById.get(event.propertyId) : undefined;
+        const property = event.propertyId ? catalogFor(config).propertiesById.get(event.propertyId) : undefined;
         const emailClient = createEmailClient(config.email, observability.logger, clientFor(config));
         await emailClient.sendDepositHandoff(
           guestEmail,
@@ -151,7 +152,7 @@ async function buildBookingContext(query: DepositHandoffQuery, config: BookingAp
     throw new ApiError(503, "database_unavailable", "Booking storage is not configured.", { retryable: true });
   }
   const session = query.quoteId ? await repository.getByQuoteId(query.quoteId) : undefined;
-  const property = query.propertyId ? clientFor(config).propertiesById.get(query.propertyId) : undefined;
+  const property = query.propertyId ? catalogFor(config).propertiesById.get(query.propertyId) : undefined;
 
   if (query.propertyId && !property) {
     throw new ApiError(404, "deposit_context_not_found", "Manual deposit context was not found.");

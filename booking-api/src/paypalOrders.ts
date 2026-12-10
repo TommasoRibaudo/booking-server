@@ -14,6 +14,7 @@ import { createPayPalClient, PayPalProviderError } from "./paypalClient";
 import type { BookingProperty } from "./propertyCatalog";
 import { promoteSmoobuReservation } from "./smoobuPromotion";
 import { ApiResponse, BookingApiConfig, RouteObservability, RouteRequest } from "./types";
+import { catalogFor, type PropertyCatalog } from "./propertyCatalogStore";
 
 /**
  * Stable PayPal-Request-Id for a given client Idempotency-Key + session + phase.
@@ -62,13 +63,13 @@ export async function handleCreatePayPalOrder(
   // Idempotency: if an order already exists for this session, return it
   const existingPayment = await payments.getByBookingSessionId(session.id);
   if (existingPayment) {
-    return handleExistingPayment(existingPayment, session, request, clientFor(config));
+    return handleExistingPayment(existingPayment, session, request, clientFor(config), catalogFor(config));
   }
 
   // Session must be hold_active and not expired
   assertSessionReadyForPayment(session);
 
-  const property = clientFor(config).propertiesById.get(session.propertyId ?? "");
+  const property = catalogFor(config).propertiesById.get(session.propertyId ?? "");
   if (!property) {
     throw new ApiError(409, "invalid_booking_state", "The booking session has no property associated.");
   }
@@ -229,7 +230,7 @@ export async function handleCapturePayPalOrder(
 
   // Idempotency: already captured
   if (payment.status === "captured" && session.status === "booking_confirmed") {
-    const property = clientFor(config).propertiesById.get(session.propertyId ?? "");
+    const property = catalogFor(config).propertiesById.get(session.propertyId ?? "");
     return jsonResponse(200, buildConfirmedResponse(session, payment, property, clientFor(config)), request.responseHeaders);
   }
 
@@ -240,7 +241,7 @@ export async function handleCapturePayPalOrder(
   // Session must be paypal_order_created and not expired
   assertSessionReadyForCapture(session);
 
-  const property = clientFor(config).propertiesById.get(session.propertyId ?? "");
+  const property = catalogFor(config).propertiesById.get(session.propertyId ?? "");
   if (!property) {
     throw new ApiError(409, "invalid_booking_state", "The booking session has no property associated.");
   }
@@ -446,19 +447,20 @@ function handleExistingPayment(
   payment: PaymentRecord,
   session: BookingSessionRecord,
   request: RouteRequest,
-  client: ClientConfig
+  client: ClientConfig,
+  catalog: PropertyCatalog
 ): ApiResponse {
   if (payment.status === "failed") {
     throw new ApiError(409, "payment_already_failed", "A previous payment attempt failed. Please start a new booking.");
   }
 
   if (payment.status === "captured") {
-    const property = client.propertiesById.get(session.propertyId ?? "");
+    const property = catalog.propertiesById.get(session.propertyId ?? "");
     return jsonResponse(200, buildConfirmedResponse(session, payment, property, client), request.responseHeaders);
   }
 
   // order_created — return the existing order for idempotent retry
-  const property = client.propertiesById.get(session.propertyId ?? "");
+  const property = catalog.propertiesById.get(session.propertyId ?? "");
   return jsonResponse(
     200,
     buildCreateOrderResponse(session, { orderId: payment.paypalOrderId, approvalUrl: "" }, property, client),

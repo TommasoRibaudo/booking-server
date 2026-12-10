@@ -44,8 +44,6 @@ export const kalawalaClient: ClientConfig = {
   },
 
   properties: kalawalaProperties,
-  propertiesById: new Map(kalawalaProperties.map((property) => [property.propertyId, property])),
-  propertiesBySmoobuId: new Map(kalawalaProperties.map((property) => [property.smoobuApartmentId, property])),
 
   links: {
     // The SPA registers "book" under a locale prefix only ("/en/book",

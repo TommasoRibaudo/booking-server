@@ -57,8 +57,6 @@ const acmeClient: ClientConfig = {
   id: "acme",
   name: "Acme Stays",
   properties: [acmeProperty],
-  propertiesById: new Map([[acmeProperty.propertyId, acmeProperty]]),
-  propertiesBySmoobuId: new Map([[acmeProperty.smoobuApartmentId, acmeProperty]]),
   reservationPrefix: "ACM",
   tokens: { portalType: "ACM-portal", signedType: "ACM-signed", signedKeyLabel: "acm-signed-token-v1" },
   settings: {

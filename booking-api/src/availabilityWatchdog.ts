@@ -45,6 +45,7 @@ import { HoldRecord, HoldRepository, SmoobuHoldChannelId } from "./holds";
 import { checkSmoobuHasStayBlocked, reassertChannelBlock } from "./availabilityGuard";
 import type { SmoobuClient } from "./smoobuClient";
 import { ObservabilityLogger } from "./types";
+import { catalogFor, type PropertyCatalogRepository } from "./propertyCatalogStore";
 
 export type WatchdogMode = "reassert" | "sweep";
 
@@ -75,6 +76,8 @@ export interface AvailabilityWatchdogResult {
 export interface AvailabilityWatchdogDependencies {
   /** Whose holds and properties to check. Unset means Kalawala. */
   client?: ClientConfig;
+  /** The client's homes from the database; unset means its built-in list. */
+  propertyCatalog?: PropertyCatalogRepository;
   holds: HoldRepository;
   smoobuClient: SmoobuClient;
   logger: ObservabilityLogger;
@@ -148,7 +151,7 @@ async function runReassertPass(
   }
 
   for (const hold of stays) {
-    const property = clientFor(deps).propertiesById.get(hold.propertyId);
+    const property = catalogFor(deps).propertiesById.get(hold.propertyId);
     if (!property || !hold.smoobuReservationId) {
       continue;
     }
@@ -243,7 +246,7 @@ async function sweepOneStay(
 ): Promise<void> {
   const { smoobuClient, logger } = deps;
 
-  const property = clientFor(deps).propertiesById.get(hold.propertyId);
+  const property = catalogFor(deps).propertiesById.get(hold.propertyId);
   if (!property) {
     // A hold pointing at a property the catalog no longer knows is itself a
     // problem: nothing can check or re-block it.

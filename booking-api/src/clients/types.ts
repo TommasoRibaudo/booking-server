@@ -96,9 +96,14 @@ export interface ClientConfig {
   name: string;
   brand: ClientBrand;
 
+  /**
+   * The client's built-in list of homes. The server reads its homes from the
+   * `properties` table (propertyCatalogStore.ts); this list is the fallback when
+   * there is no database (tests, local runs) or the first read fails, and the
+   * source the table's rows are checked against. Read homes through
+   * `catalogFor(config)`, never from here.
+   */
   properties: readonly BookingProperty[];
-  propertiesById: ReadonlyMap<string, BookingProperty>;
-  propertiesBySmoobuId: ReadonlyMap<number, BookingProperty>;
 
   /** Paths on the client's own website, relative to its origin. */
   links: {

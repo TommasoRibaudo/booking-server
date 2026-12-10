@@ -124,6 +124,7 @@ export function configForClient(
     payments: undefined,
     webhookEvents: undefined,
     portalSessions: undefined,
+    propertyCatalog: undefined,
   };
 
   if (cacheable) {
