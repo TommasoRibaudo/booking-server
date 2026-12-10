@@ -1,3 +1,4 @@
+import { blockingRelatives } from "./propertyFamilies";
 import { BookingLanguage } from "./bookingSessions";
 import { ApiError } from "./http/errors";
 import { jsonResponse } from "./http/response";
@@ -108,6 +109,14 @@ export async function handleCalendarRequest(
     throw new ApiError(404, "property_not_bookable", "This home is not available for booking right now.");
   }
 
+  // A unit is taken whenever its complex is, and a complex whenever any unit
+  // is: their nights are combined (propertyFamilies.ts). Relatives Smoobu no
+  // longer lists can't be asked about and have nothing booked.
+  const bookableIds = new Set(bookable.map((candidate) => candidate.propertyId));
+  const relatives = blockingRelatives(catalogFor(config).families, property).filter((relative) =>
+    bookableIds.has(relative.propertyId)
+  );
+
   const cacheKey = calendarCacheKey(property.smoobuApartmentId, request.month);
   const ttlSeconds = TTL_SCOPES["calendar-rates"];
   const nowMs = now();
@@ -134,14 +143,14 @@ export async function handleCalendarRequest(
   const smoobuClient = await createSmoobuClient(config);
   const rates = await smoobuClient.getRates<SmoobuRatesResponse>(
     {
-      apartmentIds: [property.smoobuApartmentId],
+      apartmentIds: [property.smoobuApartmentId, ...relatives.map((relative) => relative.smoobuApartmentId)],
       startDate,
       endDate,
     },
     observability
   );
 
-  const raw = normalizeCalendarPayload(property, request.month, rates.data);
+  const raw = normalizeCalendarPayload(property, request.month, rates.data, relatives);
   const generatedAt = new Date(nowMs).toISOString();
   const expiresAtMs = nowMs + ttlSeconds * 1_000;
   const entry: CalendarCacheEntry = { raw, generatedAt, expiresAtMs };
@@ -190,7 +199,8 @@ export async function clearCalendarRatesCache(): Promise<void> {
 
 export async function invalidateCalendarRatesCacheFromWebhook(
   body: JsonBody,
-  observability: RouteObservability
+  observability: RouteObservability,
+  catalog?: PropertyCatalog
 ): Promise<{ action?: string; invalidatedEntries: number }> {
   const action = typeof body.action === "string" ? body.action : undefined;
   if (action !== "updateRates") {
@@ -203,11 +213,21 @@ export async function invalidateCalendarRatesCacheFromWebhook(
 
   if (!apartmentId) {
     invalidatedEntries = await invalidateCalendarRatesCache();
-  } else if (months.length === 0) {
-    invalidatedEntries = await invalidateCalendarRatesCache({ apartmentId });
   } else {
-    for (const month of months) {
-      invalidatedEntries += await invalidateCalendarRatesCache({ apartmentId, month });
+    // A complex's calendar is built from its units' nights and a unit's from
+    // its complex's, so a change on one invalidates the whole family.
+    const changed = catalog?.propertiesBySmoobuId.get(apartmentId);
+    const family = changed
+      ? [apartmentId, ...blockingRelatives(catalog!.families, changed).map((relative) => relative.smoobuApartmentId)]
+      : [apartmentId];
+    for (const id of family) {
+      if (months.length === 0) {
+        invalidatedEntries += await invalidateCalendarRatesCache({ apartmentId: id });
+      } else {
+        for (const month of months) {
+          invalidatedEntries += await invalidateCalendarRatesCache({ apartmentId: id, month });
+        }
+      }
     }
   }
 
@@ -226,10 +246,16 @@ export async function invalidateCalendarRatesCacheFromWebhook(
 function normalizeCalendarPayload(
   property: BookingProperty,
   month: string,
-  response: SmoobuRatesResponse
+  response: SmoobuRatesResponse,
+  relatives: readonly BookingProperty[] = []
 ): RawCalendarPayload {
   const rateDays = getApartmentRates(response, property.smoobuApartmentId);
-  const days = enumerateMonthDates(month).map((date) => normalizeCalendarDay(date, rateDays[date]));
+  const relativeDays = relatives.map((relative) => getApartmentRates(response, relative.smoobuApartmentId));
+  const days = enumerateMonthDates(month).map((date) => {
+    const day = normalizeCalendarDay(date, rateDays[date]);
+    const takenByRelative = relativeDays.some((rates) => !normalizeAvailable(rates[date]?.available));
+    return takenByRelative ? { ...day, available: false } : day;
+  });
 
   return {
     property: {

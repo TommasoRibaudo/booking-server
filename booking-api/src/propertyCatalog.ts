@@ -14,6 +14,12 @@ export interface BookingProperty {
   guestCapacity: number;
   thumbnailUrl: string;
   amenities: PublicAmenity[];
+  /**
+   * Set on a unit of a complex (Casa Colibri 01 → Villas Colibri). Booking the
+   * complex takes every unit; booking a unit takes the complex, not its
+   * siblings (propertyFamilies.ts). Absent for every other home.
+   */
+  parentPropertyId?: string;
 }
 
 /** Kalawala's homes, kept under the old name for existing callers. */

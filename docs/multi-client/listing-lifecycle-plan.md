@@ -139,10 +139,14 @@ Each hold claims, in the same transaction that inserts it: a unit or standalone 
 
 When a unit is added to a complex, every live or converted hold on the complex gets a claim for the new unit in the same transaction (refused if it overlaps a booking on that unit). Removing a unit recalculates claims.
 
+Built in step 5 (migration 0026) with one change from the sketch above: the claims are written by triggers on `holds` (after insert, and after any change of status or dates), not by each statement in `holds.ts`. Every path that changes a hold, the expiry sweep included, keeps the claims in step without knowing about them. Only homes in a family claim; Kalawala's holds write no claim rows. Joining or leaving a complex (`npm run property -- set-parent`) moves existing claims in the same statement, and is refused if the unit and the complex are booked on overlapping nights.
+
 ### 4.4 Availability and calendar
 
 - A unit is available only if the complex is too; the complex only if all units are. The server asks Smoobu about the whole family and combines the answers. Prices come from the property asked about.
 - Calendar cache invalidation cascades to the whole family.
+- As built: search counts a relative as taken only when Smoobu leaves it out of `availableApartments` *without* an error message. A unit refused for its own rule (too many guests, minimum stay) doesn't hide the complex. **To confirm in the live tests:** that Smoobu reports a booked apartment that way.
+- The calendar asks Smoobu for the home and its relatives in one rates call and closes a night when any relative is unavailable.
 
 ### 4.5 Smoobu groups
 

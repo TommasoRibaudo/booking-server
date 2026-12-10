@@ -1,3 +1,4 @@
+import { blockingRelatives } from "./propertyFamilies";
 import { clientFor, DEFAULT_CLIENT_ID } from "./clients";
 import type { ClientConfig } from "./clients/types";
 import { BookingLanguage } from "./bookingSessions";
@@ -119,7 +120,14 @@ export async function handleAvailabilitySearch(
           smoobuClient.checkApartmentAvailability<SmoobuAvailabilityResponse>(smoobuPayload, observability),
           fetchStayBaselines(smoobuClient, apartmentIds, request, observability, clientFor(config).id),
         ]);
-  const normalized = normalizeAvailability(clientFor(config), catalogFor(config), availability.data, request, baselines);
+  const normalized = normalizeAvailability(
+    clientFor(config),
+    catalogFor(config),
+    availability.data,
+    request,
+    baselines,
+    apartmentIds
+  );
 
   const bookingSessions = config.bookingSessions;
   if (!bookingSessions) {
@@ -193,14 +201,24 @@ function normalizeAvailability(
   catalog: PropertyCatalog,
   data: SmoobuAvailabilityResponse,
   request: SearchRequest,
-  baselines: Map<number, number> = new Map()
+  baselines: Map<number, number> = new Map(),
+  requestedIds: readonly number[] = []
 ) {
   const unavailableIds = parseUnavailableApartmentIds(data.errorMessages);
-  const availableIds = parseAvailableApartmentIds(data.availableApartments).filter((id) => !unavailableIds.has(id));
+  const rawAvailableIds = parseAvailableApartmentIds(data.availableApartments);
+  const availableIds = rawAvailableIds.filter((id) => !unavailableIds.has(id));
+  // Taken for these dates: asked about, not offered, and not refused for a
+  // rule of its own (minimum stay, guest count...). A complex and its units
+  // block each other only by being taken, never by each other's rules.
+  const offered = new Set(rawAvailableIds);
+  const takenIds = new Set(requestedIds.filter((id) => !offered.has(id) && !unavailableIds.has(id)));
   const properties = availableIds
     .map((apartmentId) => {
       const property = catalog.propertiesBySmoobuId.get(apartmentId);
       if (!property) {
+        return undefined;
+      }
+      if (blockingRelatives(catalog.families, property).some((relative) => takenIds.has(relative.smoobuApartmentId))) {
         return undefined;
       }
 

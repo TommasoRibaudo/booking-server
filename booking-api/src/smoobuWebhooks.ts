@@ -46,7 +46,7 @@ export async function handleSmoobuWebhook(
 
   // 1. Cache invalidation for updateRates (handled inline for speed)
   if (payload.action === "updateRates") {
-    return handleUpdateRates(request, body);
+    return handleUpdateRates(request, body, config);
   }
 
   // 2. Dedupe — generate a stable dedupe key and insert
@@ -124,8 +124,8 @@ async function applySmoobuWebhookEvent(
 
 // ─── updateRates ──────────────────────────────────────────────────────────────
 
-async function handleUpdateRates(request: RouteRequest, body: JsonBody): Promise<ApiResponse> {
-  const cacheInvalidation = await invalidateCalendarRatesCacheFromWebhook(body, request.observability);
+async function handleUpdateRates(request: RouteRequest, body: JsonBody, config: BookingApiConfig): Promise<ApiResponse> {
+  const cacheInvalidation = await invalidateCalendarRatesCacheFromWebhook(body, request.observability, catalogFor(config));
   return jsonResponse(
     200,
     {
@@ -235,7 +235,8 @@ async function handleNewReservation(
       // check reflects the new external booking immediately.
       await invalidateCalendarRatesCacheFromWebhook(
         { action: "updateRates", data: { apartmentId } },
-        request.observability
+        request.observability,
+        catalogFor(config)
       );
 
       // Does this reservation land on nights we have already sold?
