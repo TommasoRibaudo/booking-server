@@ -27,6 +27,7 @@ import { createSmoobuClient, SmoobuProviderError } from "./smoobuClient";
 import { promoteSmoobuReservation } from "./smoobuPromotion";
 import { verifySignedToken, type SignedTokenPayload } from "./signedTokens";
 import { ApiResponse, BookingApiConfig, RouteRequest } from "./types";
+import { catalogFor } from "./propertyCatalogStore";
 
 export async function handleStaffDepositReviewPage(
   token: string,
@@ -34,7 +35,7 @@ export async function handleStaffDepositReviewPage(
   config: BookingApiConfig
 ): Promise<ApiResponse> {
   const { payload, session } = await resolveToken(token, request, config);
-  const property = clientFor(config).propertiesById.get(session.propertyId ?? "");
+  const property = catalogFor(config).propertiesById.get(session.propertyId ?? "");
 
   let receiptUrl: string | undefined;
   if (session.depositReceiptS3Key && config.s3Upload) {
@@ -105,7 +106,7 @@ export async function handleStaffDepositReviewSubmit(
   config: BookingApiConfig
 ): Promise<ApiResponse> {
   const { payload, session } = await resolveToken(token, request, config);
-  const property = clientFor(config).propertiesById.get(session.propertyId ?? "");
+  const property = catalogFor(config).propertiesById.get(session.propertyId ?? "");
   const propertyName = property?.name ?? session.propertyId ?? "";
   const sessions = requireRepository(config.bookingSessions, "Booking session storage");
   const holds = requireRepository(config.holds, "Hold storage");

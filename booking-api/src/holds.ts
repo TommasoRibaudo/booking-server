@@ -19,6 +19,7 @@ import { createSmoobuClient, SmoobuProviderError } from "./smoobuClient";
 import { ApiResponse, BookingApiConfig, HeadersMap, RouteObservability, RouteRequest } from "./types";
 import { HoldRequest } from "./validation";
 import { reportServerConversion } from "./serverConversions";
+import { catalogFor, type PropertyCatalog } from "./propertyCatalogStore";
 
 const HOLD_IDEMPOTENCY_SCOPE = "booking.hold.create";
 
@@ -1113,7 +1114,7 @@ export async function createSmoobuBackedHold(
   let createdSmoobuReservationId: number | undefined;
   try {
     const session = await requireQuotedSession(bookingSessions, holdRequest);
-    const property = requireProperty(clientFor(config), holdRequest.propertyId);
+    const property = requireProperty(catalogFor(config), holdRequest.propertyId);
     // The frontend hides non-pet-friendly homes once the guest ticks the pet
     // toggle, but the toggle lives in the browser: refuse the combination here so
     // a stale or hand-made request cannot book a pet into a home that bans them.
@@ -1387,8 +1388,8 @@ async function requireQuotedSession(
   return session;
 }
 
-function requireProperty(client: ClientConfig, propertyId: string): BookingProperty {
-  const property = client.propertiesById.get(propertyId);
+function requireProperty(catalog: PropertyCatalog, propertyId: string): BookingProperty {
+  const property = catalog.propertiesById.get(propertyId);
   if (!property) {
     throw new ApiError(404, "not_found", "The property was not found.");
   }

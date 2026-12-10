@@ -1,6 +1,7 @@
 import { clientFor } from "./clients";
 import { loadConfig } from "./config";
 import { getPool } from "./db";
+import { RdsPropertyCatalogRepository, refreshPropertyCatalog } from "./propertyCatalogStore";
 import { RdsHoldRepository } from "./holds";
 import { createObservability } from "./observability";
 import { createSmoobuClient } from "./smoobuClient";
@@ -80,10 +81,12 @@ async function runWatchdog(
     };
   }
 
+  await refreshPropertyCatalog(config, logger);
   const smoobuClient = await createSmoobuClient(config);
 
   return runAvailabilityWatchdog({
     client: clientFor(config),
+    propertyCatalog: config.propertyCatalog,
     holds: config.holds,
     smoobuClient,
     logger,
@@ -106,4 +109,7 @@ async function ensureRepositories(config: BookingApiConfig, poolSecrets: Booking
   // The shared pool always opens with the server's secrets.
   const pool = await getPool({ secretProvider: poolSecrets });
   config.holds = new RdsHoldRepository(pool, clientFor(config).id);
+  if (!config.propertyCatalog) {
+    config.propertyCatalog = new RdsPropertyCatalogRepository(pool, clientFor(config).id);
+  }
 }

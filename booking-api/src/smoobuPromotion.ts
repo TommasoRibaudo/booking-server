@@ -60,6 +60,7 @@ import { HoldRecord, HoldRepository } from "./holds";
 import type { BookingProperty } from "./propertyCatalog";
 import { createSmoobuClient, SmoobuClient } from "./smoobuClient";
 import { BookingApiConfig, ObservabilityLogger, RouteObservability } from "./types";
+import { catalogFor } from "./propertyCatalogStore";
 
 interface SmoobuCreateReservationResponse {
   id?: unknown;
@@ -129,7 +130,7 @@ export async function promoteSmoobuReservation(
     });
   }
 
-  const property = clientFor(config).propertiesById.get(hold.propertyId);
+  const property = catalogFor(config).propertiesById.get(hold.propertyId);
   if (!property) {
     logger.warn("smoobu_promotion_skipped_no_property", {
       bookingSessionId: session.id,

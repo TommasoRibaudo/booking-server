@@ -26,6 +26,7 @@ import { getHeader } from "./http/request";
 import { jsonResponse } from "./http/response";
 import { extractBearerToken } from "./signedTokens";
 import { ApiResponse, BookingApiConfig, RouteRequest } from "./types";
+import { catalogFor } from "./propertyCatalogStore";
 
 export async function handleGetHoldState(
   bookingSessionId: string,
@@ -40,7 +41,7 @@ export async function handleGetHoldState(
     throw new ApiError(404, "not_found", "Booking session was not found.");
   }
 
-  const property = clientFor(config).propertiesById.get(session.propertyId ?? "");
+  const property = catalogFor(config).propertiesById.get(session.propertyId ?? "");
   if (!property) {
     throw new ApiError(409, "invalid_booking_state", "The booking session has no property associated.");
   }

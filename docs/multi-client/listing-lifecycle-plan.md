@@ -38,7 +38,9 @@ Replace the unused `is_active` with `smoobu_link`. Nobody sets it by hand; the s
 | `missing` | Its apartment is gone from Smoobu (deleted) | excluded; new holds refused with `409 property_not_bookable` | page stays up (it may come back): "not available for booking right now", no Book button; hidden from grids and search |
 | `draft` | A Smoobu apartment we have never seen | not shown | not shown until we onboard it (2.5) |
 
-Stored with it: `smoobu_apartment_id` (current, nullable when missing), `smoobu_name` (the name it had when last linked), `missing_since`, `last_seen_at`.
+Stored with it: `smoobu_apartment_id` (the last linked apartment; kept while missing, since Smoobu never reuses ids, and replaced on re-link), `smoobu_name` (the name it had when last linked), `missing_since`, `last_seen_at`, `display_order`.
+
+Only `live` and `missing` live on `properties` rows. A `draft` has no slug or page yet, so step 2 records unknown Smoobu apartments in their own small table and a row is created only when we onboard it.
 
 ### 2.3 Smoobu sync
 
@@ -181,7 +183,8 @@ Sources: https://docs.smoobu.com/, https://support.smoobu.com/hc/en-us/articles/
 
 ## 7. Order of work (one PR and one deploy each)
 
-1. **DB-backed catalog.** Migration: `smoobu_link`, `smoobu_name`, `missing_since`, `last_seen_at`; Kalawala rows `live`. Server reads the catalog from the DB. No behaviour change, proven by the golden snapshots.
+1. **DB-backed catalog.** Migration 0024: `smoobu_link`, `smoobu_name`, `missing_since`, `last_seen_at`, `display_order`; Kalawala rows `live` and set to exactly the built-in list. Server reads the catalog from the DB (`propertyCatalogStore.ts`), cached 60 s per instance; a failed read keeps the last catalog or the built-in list. No behaviour change, proven by the golden snapshots. `is_active` stays until a later migration drops it.
+   - Known limit, for step 2: the calendar route doesn't open the database, so it uses the catalog last loaded on that instance, or the built-in list. Identical in step 1; step 2 must give the calendar a fresh read before ids can change.
 2. **Smoobu sync.** The 60 s apartment list in search, the scheduled sync, auto re-link by name, drafts, circuit breaker, alerts. Holds check the link fresh.
 3. **Onboard/link command** (2.5).
 4. **`GET /properties`** and the Kalawala site reading it (kalawala-web PR).

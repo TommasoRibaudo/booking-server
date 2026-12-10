@@ -5,6 +5,7 @@ import type { HoldRepository, SmoobuHoldChannelId } from "./holds";
 import type { PaymentRepository } from "./payments";
 import type { WebhookEventRepository } from "./paypalWebhooks";
 import type { PortalSessionRepository } from "./portalSessions";
+import type { PropertyCatalogRepository } from "./propertyCatalogStore";
 import type { ServerConversionConfig } from "./serverConversions";
 
 export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE" | "OPTIONS";
@@ -181,6 +182,8 @@ export interface BookingApiConfig {
   payments?: PaymentRepository;
   webhookEvents?: WebhookEventRepository;
   portalSessions?: PortalSessionRepository;
+  /** The client's homes from the database. Unset means the client's built-in list (see propertyCatalogStore.ts). */
+  propertyCatalog?: PropertyCatalogRepository;
   hold: HoldConfig;
   abuseProtection: AbuseProtectionConfig;
   observability: ObservabilityConfig;

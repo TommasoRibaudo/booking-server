@@ -2,6 +2,7 @@ import { clientFor } from "./clients";
 import { loadConfig } from "./config";
 import { RdsBookingSessionRepository } from "./bookingSessions";
 import { getPool } from "./db";
+import { RdsPropertyCatalogRepository, refreshPropertyCatalog } from "./propertyCatalogStore";
 import { RdsHoldRepository } from "./holds";
 import { createObservability } from "./observability";
 import { createSmoobuClient } from "./smoobuClient";
@@ -60,10 +61,12 @@ async function runHoldExpiry(
     };
   }
 
+  await refreshPropertyCatalog(config, logger);
   const smoobuClient = await createSmoobuClient(config);
 
   return processExpiredHolds({
     client: clientFor(config),
+    propertyCatalog: config.propertyCatalog,
     holds: config.holds,
     bookingSessions: config.bookingSessions,
     smoobuClient,
@@ -84,5 +87,8 @@ async function ensureRepositories(config: BookingApiConfig, poolSecrets: Booking
   }
   if (!config.holds) {
     config.holds = new RdsHoldRepository(pool, clientFor(config).id);
+  }
+  if (!config.propertyCatalog) {
+    config.propertyCatalog = new RdsPropertyCatalogRepository(pool, clientFor(config).id);
   }
 }

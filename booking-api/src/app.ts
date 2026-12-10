@@ -10,6 +10,7 @@ import { RdsHoldRepository } from "./holds";
 import { RdsPaymentRepository } from "./payments";
 import { RdsWebhookEventRepository } from "./paypalWebhooks";
 import { RdsPortalSessionRepository } from "./portalSessions";
+import { RdsPropertyCatalogRepository, refreshPropertyCatalog } from "./propertyCatalogStore";
 import { assertRouteHardening, Router } from "./http/router";
 import { createObservability } from "./observability";
 import {
@@ -173,6 +174,9 @@ export function createBookingApiHandler(
       // The pool always opens with the server's own secrets, so one client's
       // broken secret entry can never fail the shared pool.
       await ensurePersistenceRepositories(requestConfig, route.pattern, body, runtimeConfig.secrets);
+      // Set by the step above wherever the database is open; otherwise a no-op
+      // and the client's built-in list is used.
+      await refreshPropertyCatalog(requestConfig, request.observability.logger);
 
       response = await route.handler(request);
       return response;
@@ -267,6 +271,9 @@ async function ensurePersistenceRepositories(
       }
       if (!config.portalSessions) {
         config.portalSessions = new RdsPortalSessionRepository(pool, clientFor(config).id);
+      }
+      if (!config.propertyCatalog) {
+        config.propertyCatalog = new RdsPropertyCatalogRepository(pool, clientFor(config).id);
       }
     }).catch((err) => {
       // Remove the failed promise so the next request retries pool initialization.

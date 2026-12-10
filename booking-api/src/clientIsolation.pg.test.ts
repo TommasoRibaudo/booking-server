@@ -16,6 +16,8 @@ import { RdsHoldRepository, HoldRecord } from "./holds";
 import { RdsPaymentRepository } from "./payments";
 import { RdsWebhookEventRepository } from "./paypalWebhooks";
 import { RdsPortalSessionRepository } from "./portalSessions";
+import { RdsPropertyCatalogRepository } from "./propertyCatalogStore";
+import { kalawalaProperties } from "./clients/kalawala/properties";
 import { recordPageview } from "./siteMetrics";
 
 const DATABASE_URL = process.env.ISOLATION_DATABASE_URL;
@@ -269,5 +271,34 @@ describeIfDb("client isolation (real Postgres)", () => {
     await expect(
       ghost.createQuotedSession({ arrivalDate: "2031-05-01", departureDate: "2031-05-02", guests: 1, language: "en" })
     ).rejects.toThrow(/foreign key/);
+  });
+  // The server reads its homes from the properties table. For Kalawala the
+  // table must hold exactly the built-in list (migration 0024), or moving the
+  // catalog to the database would change what guests see.
+  it("stores Kalawala's homes exactly as the built-in list, in the same order", async () => {
+    const stored = await new RdsPropertyCatalogRepository(pool, "kalawala").listProperties();
+    expect(stored).toEqual(kalawalaProperties);
+  });
+
+  it("lists only the client's own homes", async () => {
+    const stored = await new RdsPropertyCatalogRepository(pool, "acme").listProperties();
+    expect(stored.map((property) => property.propertyId)).toEqual([ACME_PROPERTY]);
+  });
+
+  it("starts every home as live in Smoobu, with its Smoobu name", async () => {
+    const result = await pool.query(
+      `select smoobu_link, count(*)::int as n, count(smoobu_name)::int as named
+       from properties where client_id = 'kalawala' group by smoobu_link`
+    );
+    expect(result.rows).toEqual([{ smoobu_link: "live", n: kalawalaProperties.length, named: kalawalaProperties.length }]);
+  });
+
+  it("requires missing_since exactly when a home is missing", async () => {
+    await expect(
+      pool.query(`update properties set smoobu_link = 'missing' where id = $1`, [ACME_PROPERTY])
+    ).rejects.toThrow(/properties_missing_since_check/);
+    await expect(
+      pool.query(`update properties set smoobu_link = 'gone' where id = $1`, [ACME_PROPERTY])
+    ).rejects.toThrow(/properties_smoobu_link_check/);
   });
 });

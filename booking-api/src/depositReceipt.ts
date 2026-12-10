@@ -14,6 +14,7 @@ import { jsonResponse } from "./http/response";
 import { extractBearerToken, SignedTokenPayload, verifySignedToken } from "./signedTokens";
 import { createSmoobuClient } from "./smoobuClient";
 import { ApiResponse, BookingApiConfig, HeadersMap, RouteObservability, S3UploadConfig } from "./types";
+import { catalogFor } from "./propertyCatalogStore";
 
 /**
  * Both receipt endpoints act on a booking the guest has no portal session for —
@@ -340,7 +341,7 @@ export async function handleDepositReceiptConfirm(
   // have no way to learn a transfer proof is waiting on them short of
   // checking Smoobu's notice field themselves.
   try {
-    const property = clientFor(config).propertiesById.get(updatedSession.propertyId ?? "");
+    const property = catalogFor(config).propertiesById.get(updatedSession.propertyId ?? "");
     const deposit = config.deposit;
     if (property && deposit) {
       const { portalSessionSecret } = await config.secrets.getSecrets();

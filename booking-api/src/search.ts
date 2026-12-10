@@ -10,6 +10,7 @@ import { ApiResponse, BookingApiConfig, HeadersMap, RouteObservability } from ".
 import { SearchRequest } from "./validation";
 import { CacheAdapter } from "./memoryCache";
 import { createCacheAdapter, getCacheBackend, TTL_SCOPES } from "./cacheFactory";
+import { catalogFor, type PropertyCatalog } from "./propertyCatalogStore";
 
 const QUOTE_TTL_MS = 10 * 60 * 1000;
 
@@ -93,7 +94,7 @@ export async function handleAvailabilitySearch(
   }
 
   const smoobuClient = await createSmoobuClient(config);
-  const apartmentIds = clientFor(config).properties.map((property) => property.smoobuApartmentId);
+  const apartmentIds = catalogFor(config).properties.map((property) => property.smoobuApartmentId);
   const smoobuPayload = {
     arrivalDate: request.arrivalDate,
     departureDate: request.departureDate,
@@ -110,7 +111,7 @@ export async function handleAvailabilitySearch(
     smoobuClient.checkApartmentAvailability<SmoobuAvailabilityResponse>(smoobuPayload, observability),
     fetchStayBaselines(smoobuClient, apartmentIds, request, observability, clientFor(config).id),
   ]);
-  const normalized = normalizeAvailability(clientFor(config), availability.data, request, baselines);
+  const normalized = normalizeAvailability(clientFor(config), catalogFor(config), availability.data, request, baselines);
 
   const bookingSessions = config.bookingSessions;
   if (!bookingSessions) {
@@ -181,6 +182,7 @@ export async function handleAvailabilitySearch(
 
 function normalizeAvailability(
   client: ClientConfig,
+  catalog: PropertyCatalog,
   data: SmoobuAvailabilityResponse,
   request: SearchRequest,
   baselines: Map<number, number> = new Map()
@@ -189,7 +191,7 @@ function normalizeAvailability(
   const availableIds = parseAvailableApartmentIds(data.availableApartments).filter((id) => !unavailableIds.has(id));
   const properties = availableIds
     .map((apartmentId) => {
-      const property = client.propertiesBySmoobuId.get(apartmentId);
+      const property = catalog.propertiesBySmoobuId.get(apartmentId);
       if (!property) {
         return undefined;
       }
@@ -205,7 +207,7 @@ function normalizeAvailability(
 
   return {
     properties,
-    availabilityWarnings: mapAvailabilityWarnings(client, data.errorMessages),
+    availabilityWarnings: mapAvailabilityWarnings(catalog, data.errorMessages),
   };
 }
 
@@ -532,14 +534,14 @@ function normalizeCurrencyCode(raw: string): string {
   return CURRENCY_SYMBOL_MAP[raw.trim()] ?? "USD";
 }
 
-function mapAvailabilityWarnings(client: ClientConfig, errorMessages: unknown): AvailabilityWarning[] {
+function mapAvailabilityWarnings(catalog: PropertyCatalog, errorMessages: unknown): AvailabilityWarning[] {
   if (!errorMessages || typeof errorMessages !== "object" || Array.isArray(errorMessages)) {
     return [];
   }
 
   return Object.entries(errorMessages as Record<string, unknown>)
     .map(([apartmentId, value]) => {
-      const property = client.propertiesBySmoobuId.get(Number(apartmentId));
+      const property = catalog.propertiesBySmoobuId.get(Number(apartmentId));
       const code = mapSmoobuErrorToSafeCode(value);
       return {
         code,
