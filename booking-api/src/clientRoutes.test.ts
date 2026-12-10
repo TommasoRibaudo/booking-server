@@ -226,6 +226,14 @@ describe("a second client enabled", () => {
     expect(acmeSlugOnKalawala.statusCode).toBe(404);
   });
 
+  it("lists only the client's own homes", async () => {
+    const { handler } = setup(["acme"]);
+    const acme = bodyOf(await handler(event("GET", "/api/c/acme/properties", { origin: ACME_ORIGIN })));
+    expect((acme.properties as { slug: string }[]).map((p) => p.slug)).toEqual(["Acme1"]);
+    const kalawala = bodyOf(await handler(event("GET", "/api/properties", { origin: KALAWALA_ORIGIN })));
+    expect((kalawala.properties as { slug: string }[]).map((p) => p.slug)).not.toContain("Acme1");
+  });
+
   it("checks Smoobu webhooks against the client's own secret", async () => {
     const { handler } = setup(["acme"]);
     const body = { action: "updateRates", data: {} };
