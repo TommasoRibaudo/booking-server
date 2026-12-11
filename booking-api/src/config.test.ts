@@ -24,3 +24,31 @@ describe("loadConfig — idempotency lock window validation (R5)", () => {
     ).not.toThrow();
   });
 });
+
+describe("loadConfig — server-side PostHog capture", () => {
+  it("leaves PostHog off when POSTHOG_PROJECT_API_KEY is unset", () => {
+    const config = loadConfig({ POSTHOG_HOST: "https://eu.i.posthog.com" });
+    expect(config.serverConversions?.posthogProjectApiKey).toBeUndefined();
+    expect(config.serverConversions?.posthogHost).toBeUndefined();
+  });
+
+  it("reads the key, defaults the host to US cloud and tags the default client", () => {
+    const config = loadConfig({ POSTHOG_PROJECT_API_KEY: " phc_abc " });
+    expect(config.serverConversions).toMatchObject({
+      posthogProjectApiKey: "phc_abc",
+      posthogHost: "https://us.i.posthog.com",
+      clientId: "kalawala",
+    });
+  });
+
+  it("accepts an https host override and ignores a plaintext one", () => {
+    expect(
+      loadConfig({ POSTHOG_PROJECT_API_KEY: "phc_abc", POSTHOG_HOST: "https://eu.i.posthog.com/" }).serverConversions
+        ?.posthogHost
+    ).toBe("https://eu.i.posthog.com");
+    expect(
+      loadConfig({ POSTHOG_PROJECT_API_KEY: "phc_abc", POSTHOG_HOST: "http://evil.example" }).serverConversions
+        ?.posthogHost
+    ).toBe("https://us.i.posthog.com");
+  });
+});

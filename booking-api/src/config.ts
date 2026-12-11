@@ -1,6 +1,8 @@
 import { BookingApiConfig, CaptchaProvider, CaptchaVerifierConfig, ExchangeRateConfig, LogLevel, S3UploadConfig } from "./types";
 import { SmoobuHoldChannelId } from "./holds";
 import { createSecretProvider } from "./secrets";
+import { DEFAULT_CLIENT_ID } from "./clients";
+import { DEFAULT_POSTHOG_HOST } from "./serverConversions";
 
 const DEFAULT_MAX_BODY_BYTES = 64 * 1024;
 const DEFAULT_MAX_TRACKED_RATE_LIMIT_BUCKETS = 10_000;
@@ -185,6 +187,18 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): BookingApiConf
       ...(env.META_PIXEL_ID?.trim() ? { metaPixelId: env.META_PIXEL_ID.trim() } : {}),
       ...(env.META_TEST_EVENT_CODE?.trim() ? { metaTestEventCode: env.META_TEST_EVENT_CODE.trim() } : {}),
       debug: parseBoolean(env.SERVER_CONVERSIONS_DEBUG, false),
+      // PostHog's project key is the public phc_ key the browser already ships,
+      // so it is an env var rather than a secret. Unset leaves PostHog off and
+      // the config exactly as before (kalawalaGolden.test.ts snapshots it).
+      ...(env.POSTHOG_PROJECT_API_KEY?.trim()
+        ? {
+            posthogProjectApiKey: env.POSTHOG_PROJECT_API_KEY.trim(),
+            posthogHost: normalizeBaseUrl(env.POSTHOG_HOST, DEFAULT_POSTHOG_HOST),
+            // This env config is the default client's (see clientConfig.ts);
+            // PostHog is the only reporter that sends the tenant id.
+            clientId: DEFAULT_CLIENT_ID,
+          }
+        : {}),
     },
   };
 

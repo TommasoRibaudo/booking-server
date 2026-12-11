@@ -440,3 +440,15 @@ variable "meta_pixel_id" {
   type        = string
   default     = ""
 }
+
+variable "posthog_project_api_key" {
+  description = "PostHog project API key (the public phc_ key, same as the frontend's) the API uses to send `booking_confirmed_server` when a booking is confirmed. Not a secret. Leave blank to disable server-side PostHog capture."
+  type        = string
+  default     = ""
+}
+
+variable "posthog_host" {
+  description = "PostHog ingestion host for server-side capture. Must be the region the project lives in."
+  type        = string
+  default     = "https://us.i.posthog.com"
+}

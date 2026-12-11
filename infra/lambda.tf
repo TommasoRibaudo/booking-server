@@ -231,6 +231,12 @@ locals {
     GA4_MEASUREMENT_ID = var.ga4_measurement_id
     META_PIXEL_ID      = var.meta_pixel_id
 
+    # PostHog `booking_confirmed_server` (serverConversions.ts). The project key
+    # is the public phc_ key the browser already ships, so it is a plain env var,
+    # not a secret. Empty leaves server-side PostHog capture off.
+    POSTHOG_PROJECT_API_KEY = var.posthog_project_api_key
+    POSTHOG_HOST            = var.posthog_host
+
     # The booking API reads all provider secrets from a single combined
     # Secrets Manager entry via the Lambda Extensions HTTP cache layer.
     BOOKING_API_SECRETS_MANAGER_SECRET_ID = var.booking_api_secret_name

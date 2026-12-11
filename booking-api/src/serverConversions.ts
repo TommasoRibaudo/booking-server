@@ -15,6 +15,16 @@
  * the two collapse; this module must therefore reproduce the browser's event IDs
  * exactly (see BookingAnalytics.service.ts on the frontend).
  *
+ * PostHog (product analytics, see docs/own_booking_engine/funnel.md) gets one
+ * event from here: `booking_confirmed_server`, sent alongside every `purchase`.
+ * It is deliberately *not* named `booking_confirmed`, so it never double counts
+ * the browser event; it exists because the browser one misses every deposit
+ * booking and every guest who declined analytics cookies. It carries no guest
+ * PII and creates no person profile, so unlike GA4/Meta it is not gated on
+ * marketing consent. Purchase is reported from up to three places for one
+ * PayPal booking (capture, webhook, reconciliation sweep); a deterministic
+ * `uuid` / `$insert_id` per reservation lets PostHog collapse any repeats.
+ *
  * Everything here is best-effort. A reporting failure must never break a booking,
  * so every entry point swallows its errors and logs instead.
  */
@@ -27,6 +37,11 @@ const GA4_ENDPOINT = "https://www.google-analytics.com/mp/collect";
 const GA4_DEBUG_ENDPOINT = "https://www.google-analytics.com/debug/mp/collect";
 const META_API_VERSION = "v21.0";
 const DEFAULT_TIMEOUT_MS = 3_000;
+export const DEFAULT_POSTHOG_HOST = "https://us.i.posthog.com";
+// Shorter than the GA4/Meta budget: this runs on the staff confirm and PayPal
+// capture requests and must never noticeably hold them up.
+const DEFAULT_POSTHOG_TIMEOUT_MS = 2_000;
+export const POSTHOG_BOOKING_CONFIRMED_EVENT = "booking_confirmed_server";
 
 export interface ServerConversionConfig {
   /** GA4 measurement ID, e.g. G-XXXXXXXXXX. Absent disables GA4 reporting. */
@@ -41,6 +56,17 @@ export interface ServerConversionConfig {
   debug?: boolean;
   /** Echoed to Meta so events land in the Test Events tab instead of live data. */
   metaTestEventCode?: string;
+  /**
+   * PostHog project API key (the public `phc_` key the browser also ships).
+   * Absent disables the server-side `booking_confirmed_server` event.
+   */
+  posthogProjectApiKey?: string;
+  /** PostHog ingestion host. Defaults to DEFAULT_POSTHOG_HOST (US cloud). */
+  posthogHost?: string;
+  /** Overrides DEFAULT_POSTHOG_TIMEOUT_MS. */
+  posthogTimeoutMs?: number;
+  /** Which tenant these events belong to ("kalawala"); sent as `client_id`. */
+  clientId?: string;
   timeoutMs?: number;
 }
 
@@ -57,6 +83,8 @@ export interface ServerConversionReporter {
   reportBeginCheckout(session: BookingSessionRecord, context?: ConversionRequestContext): Promise<void>;
   reportAddPaymentInfo(session: BookingSessionRecord, context?: ConversionRequestContext): Promise<void>;
   reportPurchase(session: BookingSessionRecord, context?: ConversionRequestContext): Promise<void>;
+  /** PostHog `booking_confirmed_server`. Not consent-gated: it carries no PII. */
+  reportBookingConfirmed(session: BookingSessionRecord): Promise<void>;
 }
 
 type FetchFn = (input: string, init: RequestInit) => Promise<Response>;
@@ -117,6 +145,29 @@ function centsToDecimal(cents: number): number {
   return cents / 100;
 }
 
+/**
+ * A UUID derived from `seed`, so every path that reports the same booking sends
+ * the same event uuid and PostHog keeps one row. Shaped as a v5-style UUID
+ * (version and variant bits set) because ingestion rejects malformed uuids.
+ */
+export function deterministicUuid(seed: string): string {
+  const hex = createHash("sha256").update(seed, "utf8").digest("hex").slice(0, 32).split("");
+  hex[12] = "5";
+  hex[16] = ((parseInt(hex[16], 16) & 0x3) | 0x8).toString(16);
+  const h = hex.join("");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20, 32)}`;
+}
+
+/** Whole nights between two YYYY-MM-DD dates, or undefined if either is unparseable. */
+function nightsBetween(arrivalDate: string, departureDate: string): number | undefined {
+  const arrival = Date.parse(`${arrivalDate}T00:00:00Z`);
+  const departure = Date.parse(`${departureDate}T00:00:00Z`);
+  if (Number.isNaN(arrival) || Number.isNaN(departure)) {
+    return undefined;
+  }
+  return Math.round((departure - arrival) / 86_400_000);
+}
+
 function hasAnyIdentifier(tracking: BookingTrackingIdentifiers | undefined): boolean {
   if (!tracking) {
     return false;
@@ -131,11 +182,17 @@ export function createServerConversionReporter(
 ): ServerConversionReporter {
   const ga4Enabled = Boolean(config.ga4MeasurementId && config.ga4ApiSecret);
   const metaEnabled = Boolean(config.metaPixelId && config.metaCapiAccessToken);
+  const posthogEnabled = Boolean(config.posthogProjectApiKey);
   const timeoutMs = config.timeoutMs ?? DEFAULT_TIMEOUT_MS;
 
-  async function post(url: string, body: unknown, target: "ga4" | "meta"): Promise<void> {
+  async function post(
+    url: string,
+    body: unknown,
+    target: "ga4" | "meta" | "posthog",
+    requestTimeoutMs: number = timeoutMs
+  ): Promise<void> {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), timeoutMs);
+    const timeout = setTimeout(() => controller.abort(), requestTimeoutMs);
 
     try {
       const response = await fetchFn(url, {
@@ -303,11 +360,86 @@ export function createServerConversionReporter(
     }
   }
 
+  function buildPosthogPayload(session: BookingSessionRecord): unknown {
+    const clientId = config.clientId;
+    const nights = nightsBetween(session.arrivalDate, session.departureDate);
+    // No PostHog distinct_id reaches the server today (the browser never sends
+    // one), so the event gets its own stable id and no person profile. Funnels
+    // cannot join it to the browser journey; counts and breakdowns still work.
+    const distinctId = `server:${session.reservationPublicId}`;
+    const insertId = deterministicUuid(
+      `${clientId ?? ""}:${POSTHOG_BOOKING_CONFIRMED_EVENT}:${session.reservationPublicId}`
+    );
+
+    // Allow-listed on purpose: never spread the session, which holds the guest's
+    // name, email and phone.
+    const properties: Record<string, unknown> = {
+      $insert_id: insertId,
+      $process_person_profile: false,
+      // The request comes from the Lambda's NAT address, not the guest's.
+      $geoip_disable: true,
+      $lib: "booking-api",
+      reservation_public_id: session.reservationPublicId,
+      ...(clientId ? { client_id: clientId } : {}),
+      ...(session.propertyId ? { property_id: session.propertyId } : {}),
+      ...(session.paymentMethod ? { payment_type: session.paymentMethod } : {}),
+      ...(session.totalAmountCents != null ? { value_cents: session.totalAmountCents } : {}),
+      ...(session.currency ? { currency: session.currency } : {}),
+      language: session.language,
+      ...(nights !== undefined ? { nights } : {}),
+      guests: session.guests,
+      arrival_date: session.arrivalDate,
+      departure_date: session.departureDate,
+      ...(session.source ? { source: session.source } : {}),
+      // Only stored when the guest accepted marketing cookies; lets a booking be
+      // matched to its GA4 user without any personal data.
+      ...(session.marketingConsent === true && session.tracking?.gaClientId
+        ? { ga_client_id: session.tracking.gaClientId }
+        : {}),
+    };
+
+    return {
+      api_key: config.posthogProjectApiKey,
+      event: POSTHOG_BOOKING_CONFIRMED_EVENT,
+      distinct_id: distinctId,
+      // PostHog dedupes on (uuid, event, distinct_id, day of timestamp), so all
+      // three must be identical however many paths report the booking.
+      uuid: insertId,
+      timestamp: session.confirmedAt ?? new Date().toISOString(),
+      properties,
+    };
+  }
+
+  async function reportBookingConfirmed(session: BookingSessionRecord): Promise<void> {
+    if (!posthogEnabled) {
+      return;
+    }
+
+    try {
+      const host = (config.posthogHost?.trim() || DEFAULT_POSTHOG_HOST).replace(/\/+$/, "");
+      await post(
+        `${host}/i/v0/e/`,
+        buildPosthogPayload(session),
+        "posthog",
+        config.posthogTimeoutMs ?? DEFAULT_POSTHOG_TIMEOUT_MS
+      );
+    } catch (error) {
+      // Covers the timeout abort as well as network errors.
+      logger.warn("server_conversion_failed", {
+        target: "posthog",
+        event: POSTHOG_BOOKING_CONFIRMED_EVENT,
+        bookingSessionId: session.id,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
+
   return {
     reportSearch: (session, context = {}) => report(SEARCH, session, context),
     reportBeginCheckout: (session, context = {}) => report(BEGIN_CHECKOUT, session, context),
     reportAddPaymentInfo: (session, context = {}) => report(ADD_PAYMENT_INFO, session, context),
     reportPurchase: (session, context = {}) => report(PURCHASE, session, context),
+    reportBookingConfirmed,
   };
 }
 
@@ -339,6 +471,14 @@ export async function reportServerConversion(
     case "add_payment_info":
       return reporter.reportAddPaymentInfo(session, context);
     case "purchase":
-      return reporter.reportPurchase(session, context);
+      // A purchase is a confirmed booking: every confirmation path (PayPal
+      // capture, PayPal webhook, reconciliation sweep, staff deposit confirm)
+      // reports it here, so PostHog rides along. Run concurrently so it adds no
+      // latency beyond the slower of the two; neither ever rejects.
+      await Promise.all([
+        reporter.reportPurchase(session, context),
+        reporter.reportBookingConfirmed(session),
+      ]);
+      return;
   }
 }

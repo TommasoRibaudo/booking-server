@@ -322,3 +322,113 @@ it("emails the guest when staff reject the deposit", async () => {
 
   sendDepositRejectedSpy.mockRestore();
 });
+
+// ─── Server-side PostHog booking_confirmed_server ───────────────────────────
+//
+// Staff confirm a deposit from an email link long after the guest's tab is
+// gone, so the browser can never report this sale. The server must.
+
+function depositFlowFetch(posthog: (body: any) => Response): jest.Mock {
+  let reservationCreateCount = 0;
+  return jest.fn(async (url: string | URL, init?: RequestInit) => {
+    const { hostname, pathname } = new URL(url.toString());
+    const method = init?.method ?? "GET";
+
+    if (hostname === "us.i.posthog.com") {
+      return posthog(JSON.parse(init?.body as string));
+    }
+    if (hostname === "login.smoobu.com") {
+      if (pathname === "/booking/checkApartmentAvailability") {
+        return jsonResp({
+          availableApartments: [301061],
+          prices: { "301061": { price: 510, currency: "USD" } },
+          errorMessages: {},
+        });
+      }
+      if (pathname === "/api/reservations" && method === "POST") {
+        reservationCreateCount += 1;
+        return jsonResp({ id: reservationCreateCount === 1 ? 555111 : 777222 });
+      }
+      if (pathname === "/api/reservations/555111" && method === "DELETE") {
+        return jsonResp({ success: true });
+      }
+    }
+    return jsonResp({ detail: "unexpected" }, { status: 500 });
+  });
+}
+
+async function createDepositHold(): Promise<{ bookingSessionId: string; reservationPublicId: string; propertyId: string }> {
+  const searchBody = JSON.parse((await handler(makeSearchEvent())).body);
+  const propertyId = searchBody.properties[0].propertyId;
+  const holdResp = await handler(
+    makeDepositHoldEvent({
+      quoteId: searchBody.quoteId,
+      bookingSessionId: searchBody.bookingSessionId,
+      propertyId,
+      guest: { firstName: "Ana", lastName: "Mora", email: "ana@example.com", phone: "+50688888888" },
+      portalPassword: "correct horse battery staple",
+      termsAccepted: true,
+    })
+  );
+  expect(holdResp.statusCode).toBe(200);
+  return { ...JSON.parse(holdResp.body).booking, propertyId };
+}
+
+it("sends booking_confirmed_server to PostHog exactly once when staff confirm a deposit", async () => {
+  config.serverConversions = { posthogProjectApiKey: "phc_test_key", clientId: "kalawala" };
+  handler = createBookingApiHandler(config);
+  const posthogEvents: any[] = [];
+  global.fetch = depositFlowFetch((body) => {
+    posthogEvents.push(body);
+    return jsonResp({ status: 1 });
+  }) as typeof fetch;
+
+  const { bookingSessionId, reservationPublicId, propertyId } = await createDepositHold();
+  expect(posthogEvents).toHaveLength(0);
+
+  const token = confirmToken(bookingSessionId, reservationPublicId);
+  expect((await handler(postDepositReviewSubmit(token))).statusCode).toBe(200);
+  // A second click on the same link reports "Already confirmed" and sends nothing.
+  expect((await handler(postDepositReviewSubmit(token))).body).toContain("already confirmed");
+
+  expect(posthogEvents).toHaveLength(1);
+  expect(posthogEvents[0]).toMatchObject({
+    event: "booking_confirmed_server",
+    distinct_id: `server:${reservationPublicId}`,
+    properties: {
+      reservation_public_id: reservationPublicId,
+      property_id: propertyId,
+      payment_type: "manual_deposit",
+      value_cents: 51_000,
+      currency: "USD",
+      nights: 4,
+      client_id: "kalawala",
+      $process_person_profile: false,
+    },
+  });
+  expect(JSON.stringify(posthogEvents[0])).not.toMatch(/Ana|Mora|ana@example\.com|50688888888/);
+});
+
+it("still confirms the deposit when PostHog is down", async () => {
+  config.serverConversions = { posthogProjectApiKey: "phc_test_key" };
+  handler = createBookingApiHandler(config);
+  global.fetch = depositFlowFetch(() => {
+    throw new Error("posthog unreachable");
+  }) as typeof fetch;
+
+  const { bookingSessionId, reservationPublicId } = await createDepositHold();
+  const confirmResp = await handler(postDepositReviewSubmit(confirmToken(bookingSessionId, reservationPublicId)));
+
+  expect(confirmResp.statusCode).toBe(200);
+  expect((await bookingSessions.getById(bookingSessionId))?.status).toBe("booking_confirmed");
+});
+
+it("makes no PostHog call on deposit confirm when no project key is configured", async () => {
+  const fetchFn = depositFlowFetch(() => jsonResp({ status: 1 }));
+  global.fetch = fetchFn as typeof fetch;
+
+  const { bookingSessionId, reservationPublicId } = await createDepositHold();
+  await handler(postDepositReviewSubmit(confirmToken(bookingSessionId, reservationPublicId)));
+
+  expect(fetchFn.mock.calls.filter(([url]) => url.toString().includes("posthog"))).toHaveLength(0);
+});

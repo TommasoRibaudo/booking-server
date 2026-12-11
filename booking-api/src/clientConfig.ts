@@ -10,7 +10,7 @@
  *   comes from the client's own settings and Secrets Manager entry. Values the
  *   client doesn't set are left empty, never inherited from Kalawala:
  *   - no staff address means staff emails are skipped;
- *   - server-side conversion tracking is off;
+ *   - server-side conversion tracking (GA4, Meta, PostHog) is off;
  *   - repositories are dropped so they are rebuilt for this client.
  *
  * Server-wide values are shared: the database, HTTP limits, hold timings,
@@ -116,7 +116,7 @@ export function configForClient(
       // reads the key from this client's own secrets.
       ...(captchaVerifier ? { captchaVerifier: { ...captchaVerifier, secretKey: undefined } } : {}),
     },
-    // Kalawala's GA4 and Meta IDs. Per-client tracking is not supported yet.
+    // Kalawala's GA4, Meta and PostHog IDs. Per-client tracking is not supported yet.
     serverConversions: undefined,
     // Repositories in the base config are scoped to Kalawala.
     bookingSessions: undefined,

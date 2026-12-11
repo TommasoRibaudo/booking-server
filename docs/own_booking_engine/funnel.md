@@ -112,6 +112,15 @@ then:
   receipt, staff verify it days later off-session, and the browser never sees
   that. Filter to `outcome = confirmed` for revenue. `booking_confirmed` remains
   the PayPal-only revenue event.
+- **`booking_confirmed_server` is the bookings count.** The API sends it from
+  `serverConversions.ts` whenever a booking is confirmed — PayPal capture,
+  webhook or reconciliation sweep, and staff deposit confirmation — so it covers
+  the deposit path and guests who declined cookies. It has its own name so it
+  never double counts the browser's `booking_confirmed`, and a distinct_id of
+  `server:<reservation_public_id>` with no person profile, so it cannot be used
+  as a funnel step joined to the browser journey. Breakdowns: `payment_type`,
+  `property_id`, `language`, `nights`, `value_cents`/`currency`. Enabled by the
+  `posthog_project_api_key` Terraform variable (`POSTHOG_PROJECT_API_KEY`).
 - **Anonymous visitors.** `person_profiles: 'identified_only'` means anonymous
   users get no person profile, so PostHog aggregates them by `distinct_id`.
   Funnels work; cross-device stitching does not.

@@ -975,3 +975,80 @@ test("R7: PayPal-Request-Id is deterministic per (idempotency key, session, phas
     derivePaypalRequestId("idem-key-2", "session-1", "order")
   );
 });
+
+// ─── Server-side PostHog booking_confirmed_server ───────────────────────────
+
+function withPosthog(fallback: jest.Mock, posthog: (body: any) => Response | Promise<Response>): jest.Mock {
+  return jest.fn(async (url: string | URL, init?: RequestInit) => {
+    if (new URL(url.toString()).hostname === "us.i.posthog.com") {
+      return posthog(JSON.parse(init?.body as string));
+    }
+    return fallback(url, init);
+  });
+}
+
+test("PayPal capture sends booking_confirmed_server to PostHog exactly once", async () => {
+  config.serverConversions = { posthogProjectApiKey: "phc_test_key", clientId: "kalawala" };
+  const posthogEvents: any[] = [];
+  global.fetch = withPosthog(makeHappyPathFetch(), (body) => {
+    posthogEvents.push(body);
+    return jsonResp({ status: 1 });
+  }) as typeof fetch;
+  const handler = createBookingApiHandler(config);
+  const { bookingSessionId, propertyId } = await setupSessionWithActiveHold(handler);
+  await handler(makeOrderEvent({ bookingSessionId }));
+  expect(posthogEvents).toHaveLength(0);
+
+  const captureResp = await handler(makeCaptureEvent({ bookingSessionId, paypalOrderId: "PAY-ORDER-123" }));
+  // A replayed capture is answered from the idempotency store, not re-reported.
+  await handler(makeCaptureEvent({ bookingSessionId, paypalOrderId: "PAY-ORDER-123" }));
+
+  expect(captureResp.statusCode).toBe(200);
+  const { reservationPublicId } = JSON.parse(captureResp.body).booking;
+  expect(posthogEvents).toHaveLength(1);
+  expect(posthogEvents[0]).toMatchObject({
+    api_key: "phc_test_key",
+    event: "booking_confirmed_server",
+    distinct_id: `server:${reservationPublicId}`,
+    timestamp: "2026-04-15T18:00:00.000Z",
+    properties: {
+      reservation_public_id: reservationPublicId,
+      property_id: propertyId,
+      payment_type: "paypal",
+      value_cents: 51_000,
+      currency: "USD",
+      language: "en",
+      nights: 4,
+      client_id: "kalawala",
+      $process_person_profile: false,
+    },
+  });
+  expect(JSON.stringify(posthogEvents[0])).not.toMatch(/Ana|Mora|ana@example\.com|50688888888/);
+});
+
+test("PayPal capture still confirms when PostHog is down", async () => {
+  config.serverConversions = { posthogProjectApiKey: "phc_test_key" };
+  global.fetch = withPosthog(makeHappyPathFetch(), () => {
+    throw new Error("posthog unreachable");
+  }) as typeof fetch;
+  const handler = createBookingApiHandler(config);
+  const { bookingSessionId } = await setupSessionWithActiveHold(handler);
+  await handler(makeOrderEvent({ bookingSessionId }));
+
+  const captureResp = await handler(makeCaptureEvent({ bookingSessionId, paypalOrderId: "PAY-ORDER-123" }));
+
+  expect(captureResp.statusCode).toBe(200);
+  expect((await bookingSessions.getById(bookingSessionId))?.status).toBe("booking_confirmed");
+});
+
+test("PayPal capture makes no PostHog call when no project key is configured", async () => {
+  const happy = makeHappyPathFetch();
+  global.fetch = happy as typeof fetch;
+  const handler = createBookingApiHandler(config);
+  const { bookingSessionId } = await setupSessionWithActiveHold(handler);
+  await handler(makeOrderEvent({ bookingSessionId }));
+  await handler(makeCaptureEvent({ bookingSessionId, paypalOrderId: "PAY-ORDER-123" }));
+
+  const posthogCalls = happy.mock.calls.filter(([url]) => url.toString().includes("posthog"));
+  expect(posthogCalls).toHaveLength(0);
+});
