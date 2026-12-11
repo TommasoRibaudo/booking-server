@@ -1,6 +1,6 @@
 # Plan: Smoobu-driven listings, and multi-unit properties
 
-Status: proposal, not built. Covers the Jaco addendum (parent/child units, "bookable flag") and the general problem it came from.
+Status: steps 1–5 built and deployed to production (2026-12-10); steps 6–7 open. See [HANDOFF-listing-lifecycle.md](HANDOFF-listing-lifecycle.md). Covers the Jaco addendum (parent/child units, "bookable flag") and the general problem it came from.
 
 **Operating model (decided 2026-12-10):** the client's only control is Smoobu. To take a home off the market they **delete the listing in Smoobu**; to bring it back they **add it again**. There is no staff UI and no pause button. The booking server and the websites must follow Smoobu on their own.
 
