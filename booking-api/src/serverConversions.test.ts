@@ -2,6 +2,8 @@ import { createHash } from "crypto";
 import { BookingSessionRecord } from "./bookingSessions";
 import {
   createServerConversionReporter,
+  DEFAULT_POSTHOG_HOST,
+  deterministicUuid,
   reportServerConversion,
   ServerConversionConfig,
 } from "./serverConversions";
@@ -258,5 +260,195 @@ describe("reportServerConversion", () => {
     await expect(
       reportServerConversion("purchase", createSession(), undefined, createLogger())
     ).resolves.toBeUndefined();
+  });
+});
+
+describe("PostHog booking_confirmed_server", () => {
+  const POSTHOG_CONFIG: ServerConversionConfig = {
+    posthogProjectApiKey: "phc_test_key",
+    clientId: "kalawala",
+  };
+
+  function capturePosthog() {
+    const calls: Array<{ url: string; body: any }> = [];
+    const fetchFn = jest.fn(async (url: string, init: RequestInit) => {
+      calls.push({ url, body: JSON.parse(init.body as string) });
+      return okResponse();
+    });
+    return { calls, fetchFn };
+  }
+
+  it("posts one capture with the booking properties and a deterministic id", async () => {
+    const { calls, fetchFn } = capturePosthog();
+
+    await createServerConversionReporter(POSTHOG_CONFIG, createLogger(), fetchFn).reportBookingConfirmed(
+      createSession({ confirmedAt: "2099-06-02T12:00:00.000Z" })
+    );
+
+    expect(calls).toHaveLength(1);
+    expect(calls[0].url).toBe(`${DEFAULT_POSTHOG_HOST}/i/v0/e/`);
+    const body = calls[0].body;
+    expect(body).toMatchObject({
+      api_key: "phc_test_key",
+      event: "booking_confirmed_server",
+      distinct_id: "server:KWL-ABCD2345",
+      timestamp: "2099-06-02T12:00:00.000Z",
+    });
+    expect(body.uuid).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+    expect(body.properties).toMatchObject({
+      $insert_id: body.uuid,
+      $process_person_profile: false,
+      reservation_public_id: "KWL-ABCD2345",
+      client_id: "kalawala",
+      property_id: "prop-1",
+      payment_type: "manual_deposit",
+      value_cents: 51_000,
+      currency: "USD",
+      language: "en",
+      nights: 4,
+      ga_client_id: "123.456",
+    });
+  });
+
+  it("sends the same uuid on every report of the same booking so PostHog dedupes", async () => {
+    const { calls, fetchFn } = capturePosthog();
+    const reporter = createServerConversionReporter(POSTHOG_CONFIG, createLogger(), fetchFn);
+    const session = createSession({ confirmedAt: "2099-06-02T12:00:00.000Z" });
+
+    await reporter.reportBookingConfirmed(session);
+    await reporter.reportBookingConfirmed(session);
+
+    expect(calls[0].body.uuid).toBe(calls[1].body.uuid);
+    expect(calls[0].body.uuid).toBe(deterministicUuid("kalawala:booking_confirmed_server:KWL-ABCD2345"));
+  });
+
+  it("never sends guest PII", async () => {
+    const { calls, fetchFn } = capturePosthog();
+
+    await createServerConversionReporter(POSTHOG_CONFIG, createLogger(), fetchFn).reportBookingConfirmed(
+      createSession()
+    );
+
+    const raw = JSON.stringify(calls[0].body);
+    expect(raw).not.toMatch(/Ada|Lovelace|example\.com|8463/i);
+  });
+
+  it("is not gated on marketing consent, but drops the GA client id without it", async () => {
+    const { calls, fetchFn } = capturePosthog();
+
+    await createServerConversionReporter(POSTHOG_CONFIG, createLogger(), fetchFn).reportBookingConfirmed(
+      createSession({ marketingConsent: false })
+    );
+
+    expect(calls).toHaveLength(1);
+    expect(calls[0].body.properties.ga_client_id).toBeUndefined();
+  });
+
+  it("makes no call when no PostHog key is configured", async () => {
+    const fetchFn = jest.fn(async () => okResponse());
+
+    await createServerConversionReporter({ clientId: "kalawala" }, createLogger(), fetchFn).reportBookingConfirmed(
+      createSession()
+    );
+
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it("honours a custom host", async () => {
+    const { calls, fetchFn } = capturePosthog();
+
+    await createServerConversionReporter(
+      { ...POSTHOG_CONFIG, posthogHost: "https://eu.i.posthog.com/" },
+      createLogger(),
+      fetchFn
+    ).reportBookingConfirmed(createSession());
+
+    expect(calls[0].url).toBe("https://eu.i.posthog.com/i/v0/e/");
+  });
+
+  it("never throws when PostHog is down, and logs instead", async () => {
+    const logger = createLogger();
+    const fetchFn = jest.fn(async () => {
+      throw new Error("network down");
+    });
+
+    await expect(
+      createServerConversionReporter(POSTHOG_CONFIG, logger, fetchFn).reportBookingConfirmed(createSession())
+    ).resolves.toBeUndefined();
+
+    expect(logger.warnings).toContain("server_conversion_failed");
+  });
+
+  it("logs but does not throw when PostHog returns a non-2xx", async () => {
+    const logger = createLogger();
+    const fetchFn = jest.fn(async () => ({ ok: false, status: 401 }) as Response);
+
+    await expect(
+      createServerConversionReporter(POSTHOG_CONFIG, logger, fetchFn).reportBookingConfirmed(createSession())
+    ).resolves.toBeUndefined();
+
+    expect(logger.warnings).toContain("server_conversion_rejected");
+  });
+
+  it("gives up after the timeout instead of holding the confirmation", async () => {
+    jest.useFakeTimers();
+    try {
+      const logger = createLogger();
+      const fetchFn = jest.fn(
+        (_url: string, init: RequestInit) =>
+          new Promise<Response>((_resolve, reject) => {
+            init.signal?.addEventListener("abort", () => reject(new Error("aborted")));
+          })
+      );
+
+      const pending = createServerConversionReporter(
+        { ...POSTHOG_CONFIG, posthogTimeoutMs: 500 },
+        logger,
+        fetchFn
+      ).reportBookingConfirmed(createSession());
+      jest.advanceTimersByTime(500);
+
+      await expect(pending).resolves.toBeUndefined();
+      expect(logger.warnings).toContain("server_conversion_failed");
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+});
+
+describe("reportServerConversion purchase → PostHog", () => {
+  const originalFetch = global.fetch;
+  afterEach(() => {
+    global.fetch = originalFetch;
+  });
+
+  it("sends booking_confirmed_server alongside purchase, even without marketing consent", async () => {
+    const urls: string[] = [];
+    global.fetch = jest.fn(async (url: string | URL) => {
+      urls.push(url.toString());
+      return okResponse();
+    }) as unknown as typeof fetch;
+
+    await reportServerConversion(
+      "purchase",
+      createSession({ marketingConsent: false }),
+      { ...CONFIG, posthogProjectApiKey: "phc_test_key" },
+      createLogger()
+    );
+
+    // GA4 and Meta are consent-gated and stay silent; PostHog still fires once.
+    expect(urls).toEqual([`${DEFAULT_POSTHOG_HOST}/i/v0/e/`]);
+  });
+
+  it("does not send booking_confirmed_server for upper-funnel events", async () => {
+    const urls: string[] = [];
+    global.fetch = jest.fn(async (url: string | URL) => {
+      urls.push(url.toString());
+      return okResponse();
+    }) as unknown as typeof fetch;
+
+    await reportServerConversion("begin_checkout", createSession(), { posthogProjectApiKey: "phc_test_key" }, createLogger());
+
+    expect(urls).toEqual([]);
   });
 });
