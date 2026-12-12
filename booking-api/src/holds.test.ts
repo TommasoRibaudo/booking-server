@@ -229,6 +229,53 @@ test("RdsHoldRepository.createCreatingHold maps overlap constraint failures to n
   });
 });
 
+const DEADLOCK_TEST_INPUT = {
+  bookingSessionId: BASE_HOLD_ROW.booking_session_id,
+  propertyId: BASE_HOLD_ROW.property_id,
+  arrivalDate: "2099-06-10",
+  departureDate: "2099-06-14",
+  expiresAt: "2026-04-15T19:00:00.000Z",
+  smoobuChannelId: 11 as const,
+  smoobuCreatePayloadHash: "payload-hash",
+};
+
+test("RdsHoldRepository.createCreatingHold retries a deadlocked insert and then wins", async () => {
+  const query = jest
+    .fn()
+    .mockRejectedValueOnce({ code: "40P01" })
+    .mockResolvedValueOnce({ rows: [{ ...BASE_HOLD_ROW, status: "creating" }] });
+  const repo = new RdsHoldRepository(createPool(query));
+
+  const record = await repo.createCreatingHold(DEADLOCK_TEST_INPUT);
+
+  expect(query).toHaveBeenCalledTimes(2);
+  expect(record.status).toBe("creating");
+});
+
+test("RdsHoldRepository.createCreatingHold answers 409 when the retried insert finds the other guest's hold", async () => {
+  const query = jest
+    .fn()
+    .mockRejectedValueOnce({ code: "40P01" })
+    .mockRejectedValueOnce({ code: "23P01", constraint: "hold_inventory_claims_no_overlap" });
+  const repo = new RdsHoldRepository(createPool(query));
+
+  await expect(repo.createCreatingHold(DEADLOCK_TEST_INPUT)).rejects.toMatchObject({
+    statusCode: 409,
+    code: "property_no_longer_available",
+  });
+  expect(query).toHaveBeenCalledTimes(2);
+});
+
+test("RdsHoldRepository.createCreatingHold gives up after three deadlocks", async () => {
+  const query = jest.fn(async () => {
+    throw { code: "40P01" };
+  });
+  const repo = new RdsHoldRepository(createPool(query));
+
+  await expect(repo.createCreatingHold(DEADLOCK_TEST_INPUT)).rejects.toMatchObject({ code: "40P01" });
+  expect(query).toHaveBeenCalledTimes(3);
+});
+
 test("RdsHoldRepository.activateHold stores the Smoobu reservation id", async () => {
   const query = jest.fn(async (_sql: string, values: unknown[]) => ({
     rows: [
