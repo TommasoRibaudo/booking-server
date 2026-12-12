@@ -1,4 +1,5 @@
 import { getHeader } from "./http/request";
+import { clientFor } from "./clients";
 import { jsonResponse } from "./http/response";
 import { ApiError } from "./http/errors";
 import { Router } from "./http/router";
@@ -69,7 +70,7 @@ export function createRouter(config: BookingApiConfig): Router {
   }, { abuseProtection: "publicRead" });
 
   router.get("/api/calendar/:apartmentSlug", async (request) => {
-    const calendarRequest = validateCalendarRequest(request.pathParams, request.query);
+    const calendarRequest = validateCalendarRequest(request.pathParams, request.query, clientFor(config).id);
     return handleCalendarRequest(calendarRequest, config, request.responseHeaders, request.observability);
   }, { abuseProtection: "publicRead" });
 

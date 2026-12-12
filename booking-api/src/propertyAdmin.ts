@@ -24,6 +24,7 @@
 import { normalizeSmoobuName } from "./propertySync";
 import type { SmoobuApartment } from "./smoobuApartments";
 import type { PublicAmenity } from "./propertyCatalog";
+import { isValidSlugForClient, slugRuleDescription } from "./slugRules";
 
 export interface Queryable {
   query<Row extends object = Record<string, unknown>>(
@@ -93,7 +94,6 @@ const EQUIPMENT_HINTS: readonly [RegExp, string][] = [
   [/pool/i, "pool"],
 ];
 
-const SLUG_PATTERN = /^[A-Za-z0-9]+$/;
 
 interface HomeRow {
   id: string;
@@ -184,8 +184,11 @@ async function onboard(
       `Apartment ${input.smoobuApartmentId} isn't in this client's Smoobu account.`
     );
   }
-  if (!SLUG_PATTERN.test(input.slug)) {
-    throw new PropertyCommandError("invalid_slug", `Slug '${input.slug}' must be letters and digits only (it becomes the page URL).`);
+  if (!isValidSlugForClient(input.slug, clientId)) {
+    throw new PropertyCommandError(
+      "invalid_slug",
+      `Slug '${input.slug}' must be ${slugRuleDescription(clientId)} (it becomes the page URL).`
+    );
   }
   if (!input.thumbnailUrl || !/^https:\/\//.test(input.thumbnailUrl)) {
     throw new PropertyCommandError("invalid_thumbnail", "A thumbnail https URL is required.");

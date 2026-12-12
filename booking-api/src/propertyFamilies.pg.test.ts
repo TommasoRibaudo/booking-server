@@ -89,11 +89,11 @@ describeIfDb("complex and units (real Postgres)", () => {
          values ($1, $2, $3, $4, $4, $4 || 'ES', $4, $4, 4, $5)`,
         [id, client, apartment, slug, parent]
       );
-    await insert(COMPLEX, "jaco", 770000, "VillasColibri", null);
-    await insert(UNIT1, "jaco", 770001, "CasaColibri01", COMPLEX);
-    await insert(UNIT2, "jaco", 770002, "CasaColibri02", COMPLEX);
-    await insert(UNIT3, "jaco", 770003, "CasaColibri03", null);
-    await insert(OTHER, "acme", 780001, "AcmeOne", null);
+    await insert(COMPLEX, "jaco", 770000, "villas-colibri-00", null);
+    await insert(UNIT1, "jaco", 770001, "casa-colibri-01", COMPLEX);
+    await insert(UNIT2, "jaco", 770002, "casa-colibri-02", COMPLEX);
+    await insert(UNIT3, "jaco", 770003, "casa-colibri-03", null);
+    await insert(OTHER, "acme", 780001, "acme-one", null);
 
     holds = new RdsHoldRepository(pool, "jaco");
     sessions = new RdsBookingSessionRepository(pool, "jaco");
@@ -196,7 +196,7 @@ describeIfDb("complex and units (real Postgres)", () => {
       const stay = nextStay();
       await hold(COMPLEX, stay);
       const unitHold = await hold(UNIT3, stay); // standalone: allowed
-      await expect(run("CasaColibri03", "VillasColibri")).rejects.toMatchObject({ code: "overlapping_bookings" });
+      await expect(run("casa-colibri-03", "villas-colibri-00")).rejects.toMatchObject({ code: "overlapping_bookings" });
       await holds.cancelHold(unitHold.id);
     });
 
@@ -206,14 +206,14 @@ describeIfDb("complex and units (real Postgres)", () => {
       await hold(COMPLEX, complexStay);
       await hold(UNIT3, unitStay);
 
-      await expect(run("CasaColibri03", "VillasColibri")).resolves.toMatchObject({
-        parentSet: { slug: "CasaColibri03", parentSlug: "VillasColibri" },
+      await expect(run("casa-colibri-03", "villas-colibri-00")).resolves.toMatchObject({
+        parentSet: { slug: "casa-colibri-03", parentSlug: "villas-colibri-00" },
       });
       await expect(hold(UNIT3, complexStay)).rejects.toMatchObject({ code: "property_no_longer_available" });
       await expect(hold(COMPLEX, unitStay)).rejects.toMatchObject({ code: "property_no_longer_available" });
 
       const [entry] = (await new RdsPropertyCatalogRepository(pool, "jaco").listEntries()).filter(
-        (e) => e.property.slug === "CasaColibri03"
+        (e) => e.property.slug === "casa-colibri-03"
       );
       expect(entry!.property.parentPropertyId).toBe(COMPLEX);
     });
@@ -221,14 +221,14 @@ describeIfDb("complex and units (real Postgres)", () => {
     it("after leaving, they no longer block each other", async () => {
       const complexStay = nextStay();
       await hold(COMPLEX, complexStay);
-      await run("CasaColibri03", null);
+      await run("casa-colibri-03", null);
       await expect(hold(UNIT3, complexStay)).resolves.toBeDefined();
     });
 
     it("keeps families one level deep and within one client", async () => {
-      await expect(run("CasaColibri01", "CasaColibri02")).rejects.toMatchObject({ code: "invalid_parent" });
-      await expect(run("VillasColibri", "CasaColibri03")).rejects.toMatchObject({ code: "invalid_parent" });
-      await expect(run("CasaColibri03", "AcmeOne")).rejects.toMatchObject({ code: "unknown_home" });
+      await expect(run("casa-colibri-01", "casa-colibri-02")).rejects.toMatchObject({ code: "invalid_parent" });
+      await expect(run("villas-colibri-00", "casa-colibri-03")).rejects.toMatchObject({ code: "invalid_parent" });
+      await expect(run("casa-colibri-03", "acme-one")).rejects.toMatchObject({ code: "unknown_home" });
       await expect(
         pool.query(`update properties set parent_property_id = $1 where id = $2`, [COMPLEX, OTHER])
       ).rejects.toThrow(/same client/);

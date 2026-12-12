@@ -67,7 +67,7 @@ describeIfDb("client isolation (real Postgres)", () => {
     await pool.query(
       `insert into properties (id, smoobu_apartment_id, canonical_slug, english_slug, spanish_slug,
          display_name_en, display_name_es, guest_capacity, client_id)
-       values ($1, 990001, 'Acme1', 'Acme1', 'Acme1ES', 'Casa Acme', 'Casa Acme', 4, 'acme')`,
+       values ($1, 990001, 'acme-1', 'acme-1', 'acme-1ES', 'Casa Acme', 'Casa Acme', 4, 'acme')`,
       [ACME_PROPERTY]
     );
 

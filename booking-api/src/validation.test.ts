@@ -179,6 +179,32 @@ test("validateCalendarRequest: strips ES suffix from slug", () => {
   expect(result.apartmentSlug).toBe("Geco");
 });
 
+test("validateCalendarRequest: Kalawala still refuses hyphenated slugs", () => {
+  assertValidationError(
+    () => validateCalendarRequest({ apartmentSlug: "casa-jenga" }, { month: "2099-06" }, "kalawala"),
+    "apartmentSlug",
+    "slug_invalid"
+  );
+});
+
+test("validateCalendarRequest: other clients take lowercase hyphenated slugs as they are", () => {
+  expect(validateCalendarRequest({ apartmentSlug: "casa-jenga" }, { month: "2099-06" }, "jaco").apartmentSlug).toBe("casa-jenga");
+  expect(validateCalendarRequest({ apartmentSlug: "villas-colibri-00" }, { month: "2099-06" }, "jaco").apartmentSlug).toBe(
+    "villas-colibri-00"
+  );
+});
+
+test.each(["Casa-Jenga", "casa--jenga", "-casa", "casa-", "casa_jenga", "GecoES"])(
+  "validateCalendarRequest: other clients refuse %s",
+  (slug) => {
+    assertValidationError(
+      () => validateCalendarRequest({ apartmentSlug: slug }, { month: "2099-06" }, "jaco"),
+      "apartmentSlug",
+      "slug_invalid"
+    );
+  }
+);
+
 test("validateCalendarRequest: accepts language query param", () => {
   const result = validateCalendarRequest({ apartmentSlug: "Geco" }, { month: "2099-06", language: "es" });
   expect(result.language).toBe("es");
