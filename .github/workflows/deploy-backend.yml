@@ -25,6 +25,24 @@ permissions:
   id-token: write   # Required for OIDC federation
   contents: read
 
+# One deploy per environment at a time, in order. Without this, merging several
+# PRs at once started one run per merge: their Terraform plans raced for the
+# state lock (2026-12-12: the newest run's plan failed on it), and approving
+# them all would have run the applies side by side and could have finished on
+# an older commit.
+#
+# - Deploys (push, workflow_dispatch) share one group per environment, the same
+#   name the setup job derives: main → prod, staging → staging. A run waiting at
+#   the Terraform Apply approval keeps the group, so newer runs queue behind it.
+#   GitHub keeps only the newest queued run and cancels older queued ones, which
+#   is the one to approve anyway: it contains every earlier merge. Nothing
+#   already running is cancelled.
+# - Pull requests get one group per PR and cancel their own superseded runs.
+#   They never deploy, so they don't wait on deploys.
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || format('deploy-{0}', github.event_name == 'workflow_dispatch' && github.event.inputs.environment || (github.ref == 'refs/heads/main' && 'prod') || (github.ref == 'refs/heads/staging' && 'staging') || 'dev') }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 env:
   TF_VERSION: '1.9.0'
   # Must track the Lambda runtime in infra/lambda.tf (nodejs22.x). Building and
