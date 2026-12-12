@@ -383,39 +383,62 @@ export class RdsHoldRepository implements HoldRepository {
     smoobuChannelId: SmoobuHoldChannelId;
     smoobuCreatePayloadHash: string;
   }): Promise<HoldRecord> {
-    try {
-      const result = await this.pool.query<HoldRow>(
-        `
-          insert into holds (
-            booking_session_id,
-            property_id,
-            arrival_date,
-            departure_date,
-            status,
-            expires_at,
-            smoobu_channel_id,
-            smoobu_create_payload_hash,
-            client_id
-          )
-          values ($1, $2, $3, $4, 'creating', $5, $6, $7, $8)
-          returning ${HOLD_COLUMNS}
-        `,
-        [
-          input.bookingSessionId,
-          input.propertyId,
-          input.arrivalDate,
-          input.departureDate,
-          input.expiresAt,
-          input.smoobuChannelId,
-          input.smoobuCreatePayloadHash,
-          this.clientId,
-        ]
-      );
-
-      return mapRequiredHoldRow(result.rows[0], input.bookingSessionId);
-    } catch (error) {
-      throw mapHoldInsertError(error);
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        return await this.insertCreatingHold(input);
+      } catch (error) {
+        // Two guests taking overlapping inventory at the same instant can
+        // deadlock inside the exclusion constraints (holds, and the claims a
+        // complex's hold writes). Postgres aborts one statement with 40P01.
+        // Retrying it is safe (it was a single statement and nothing was
+        // written): by then the other insert has either committed, so this one
+        // now fails cleanly with 23P01 (409), or rolled back, so it succeeds.
+        if (isDeadlock(error) && attempt < HOLD_INSERT_DEADLOCK_ATTEMPTS) {
+          continue;
+        }
+        throw mapHoldInsertError(error);
+      }
     }
+  }
+
+  private async insertCreatingHold(input: {
+    bookingSessionId: string;
+    propertyId: string;
+    arrivalDate: string;
+    departureDate: string;
+    expiresAt: string;
+    smoobuChannelId: SmoobuHoldChannelId;
+    smoobuCreatePayloadHash: string;
+  }): Promise<HoldRecord> {
+    const result = await this.pool.query<HoldRow>(
+      `
+        insert into holds (
+          booking_session_id,
+          property_id,
+          arrival_date,
+          departure_date,
+          status,
+          expires_at,
+          smoobu_channel_id,
+          smoobu_create_payload_hash,
+          client_id
+        )
+        values ($1, $2, $3, $4, 'creating', $5, $6, $7, $8)
+        returning ${HOLD_COLUMNS}
+      `,
+      [
+        input.bookingSessionId,
+        input.propertyId,
+        input.arrivalDate,
+        input.departureDate,
+        input.expiresAt,
+        input.smoobuChannelId,
+        input.smoobuCreatePayloadHash,
+        this.clientId,
+      ]
+    );
+
+    return mapRequiredHoldRow(result.rows[0], input.bookingSessionId);
   }
 
   async activateHold(input: {
@@ -1909,6 +1932,12 @@ function parseJsonbValue(value: unknown): unknown {
   } catch {
     return undefined;
   }
+}
+
+const HOLD_INSERT_DEADLOCK_ATTEMPTS = 3;
+
+function isDeadlock(error: unknown): boolean {
+  return (error as { code?: string } | null)?.code === "40P01";
 }
 
 function mapHoldInsertError(error: unknown): unknown {
