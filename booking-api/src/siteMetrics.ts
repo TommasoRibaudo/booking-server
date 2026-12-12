@@ -107,7 +107,7 @@ export async function recordPageview(
   await pool.query(
     `insert into site_pageview_counts (day, path, language, device_category, referrer_category, pageview_count, client_id)
      values ($1, $2, $3, $4, $5, 1, $6)
-     on conflict (day, path, language, device_category, referrer_category)
+     on conflict (client_id, day, path, language, device_category, referrer_category)
      do update set pageview_count = site_pageview_counts.pageview_count + 1, updated_at = now()`,
     [key.day, key.path, key.language, key.deviceCategory, key.referrerCategory, clientId]
   );
