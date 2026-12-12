@@ -1,6 +1,8 @@
 import { ApiError, validationError } from "./http/errors";
 import { BOOKING_LANGUAGES, BookingLanguage } from "./bookingSessions";
 import { FieldErrors, JsonBody } from "./types";
+import { DEFAULT_CLIENT_ID } from "./clients";
+import { canonicalRequestSlug, isValidSlugForClient } from "./slugRules";
 
 /**
  * Marketing attribution identifiers forwarded from the browser.
@@ -128,10 +130,11 @@ export function validateSearchRequest(value: unknown): SearchRequest {
 
 export function validateCalendarRequest(
   params: Record<string, string>,
-  query: Record<string, string>
+  query: Record<string, string>,
+  clientId: string = DEFAULT_CLIENT_ID
 ): { apartmentSlug: string; month: string; language: BookingLanguage } {
   const errors: FieldErrors = {};
-  const apartmentSlug = normalizeSlug(params.apartmentSlug, errors);
+  const apartmentSlug = normalizeSlug(params.apartmentSlug, clientId, errors);
   const month = query.month;
   const language = optionalLanguage(query.language, errors);
 
@@ -631,14 +634,14 @@ function optionalUuid(value: string | undefined, key: string, errors: FieldError
   return value;
 }
 
-function normalizeSlug(value: string | undefined, errors: FieldErrors): string {
+function normalizeSlug(value: string | undefined, clientId: string, errors: FieldErrors): string {
   if (!value) {
     addError(errors, "apartmentSlug", "slug_required");
     return "";
   }
 
-  const canonical = value.endsWith("ES") ? value.slice(0, -2) : value;
-  if (!/^[A-Za-z0-9]+$/.test(canonical)) {
+  const canonical = canonicalRequestSlug(value, clientId);
+  if (!isValidSlugForClient(canonical, clientId)) {
     addError(errors, "apartmentSlug", "slug_invalid");
   }
 

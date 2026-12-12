@@ -45,7 +45,7 @@ const ACME_SECRETS = {
 const acmeProperty: BookingProperty = {
   propertyId: "00000000-0000-4000-8000-00000000a001",
   smoobuApartmentId: 990001,
-  slug: "Acme1",
+  slug: "acme1",
   name: "Casa Acme",
   guestCapacity: 4,
   thumbnailUrl: "https://example.test/acme.jpg",
@@ -219,19 +219,19 @@ describe("a second client enabled", () => {
 
   it("finds only the client's own properties", async () => {
     const { handler } = setup(["acme"]);
-    const kalawalaSlugOnAcme = await handler(event("GET", "/api/c/acme/calendar/Geco", { query: { month: "2027-01" } }));
+    const kalawalaSlugOnAcme = await handler(event("GET", "/api/c/acme/calendar/geco", { query: { month: "2027-01" } }));
     expect(kalawalaSlugOnAcme.statusCode).toBe(404);
     expect(bodyOf(kalawalaSlugOnAcme)).toMatchObject({ error: { code: "property_not_found" } });
-    const acmeSlugOnKalawala = await handler(event("GET", "/api/calendar/Acme1", { query: { month: "2027-01" } }));
+    const acmeSlugOnKalawala = await handler(event("GET", "/api/calendar/acme1", { query: { month: "2027-01" } }));
     expect(acmeSlugOnKalawala.statusCode).toBe(404);
   });
 
   it("lists only the client's own homes", async () => {
     const { handler } = setup(["acme"]);
     const acme = bodyOf(await handler(event("GET", "/api/c/acme/properties", { origin: ACME_ORIGIN })));
-    expect((acme.properties as { slug: string }[]).map((p) => p.slug)).toEqual(["Acme1"]);
+    expect((acme.properties as { slug: string }[]).map((p) => p.slug)).toEqual(["acme1"]);
     const kalawala = bodyOf(await handler(event("GET", "/api/properties", { origin: KALAWALA_ORIGIN })));
-    expect((kalawala.properties as { slug: string }[]).map((p) => p.slug)).not.toContain("Acme1");
+    expect((kalawala.properties as { slug: string }[]).map((p) => p.slug)).not.toContain("acme1");
   });
 
   it("checks Smoobu webhooks against the client's own secret", async () => {
