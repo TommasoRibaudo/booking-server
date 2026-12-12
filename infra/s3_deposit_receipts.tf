@@ -101,7 +101,8 @@ resource "aws_s3_bucket_cors_configuration" "deposit_receipts" {
 
   cors_rule {
     allowed_methods = ["PUT"]
-    allowed_origins = split(",", var.booking_api_allowed_origins)
+    # Kalawala's origins, then every other client's site (clients.tf).
+    allowed_origins = concat(split(",", var.booking_api_allowed_origins), local.extra_client_origins)
     allowed_headers = ["*"]
     expose_headers  = ["ETag"]
     max_age_seconds = 3000

@@ -51,3 +51,16 @@ paypal_secret_name     = "kalawala/dev/paypal"
 db_secret_name         = "kalawala/dev/db"
 webhook_secret_name    = "kalawala/dev/webhooks"
 encryption_secret_name = "kalawala/dev/encryption"
+
+# Clients besides Kalawala (clients.tf). Listing one here creates its secret
+# entry (fill it by hand), its SES identity (add the DNS records from the
+# client_ses_dns_records output at its DNS host) and its receipt-upload CORS.
+# The API serves it only once it is also in booking_api_enabled_clients.
+# extra_clients = {
+#   jaco = {
+#     allowed_origins = ["https://www.jacovacation.com", "https://jacovacation.com", "http://localhost:4321"]
+#     ses_domain      = "jacovacation.com"
+#     ses_from_email  = "reservas@jacovacation.com"
+#   }
+# }
+# booking_api_enabled_clients = "" # "jaco" to switch Jaco on
