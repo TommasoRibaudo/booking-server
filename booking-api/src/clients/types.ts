@@ -25,6 +25,9 @@ type Widen<T> = T extends string
 /** Email copy for every booking language. Each client supplies the same shape as Kalawala's. */
 export type EmailStrings = Widen<typeof kalawalaEmailStrings>;
 
+/** The card-payment provider a client uses. Transfer/SINPE deposits are separate and open to every client. */
+export type PaymentProvider = "paypal" | "tilopay";
+
 export interface BankAccount {
   accountHolder: string;
   colonesIban: string;
@@ -143,6 +146,12 @@ export interface ClientConfig {
     contactMethods: readonly ContactMethod[];
     bankInfoFor(property: BookingProperty | undefined): DepositBankInfo;
   };
+
+  /**
+   * Who takes this client's card payments. Unset means PayPal, as for every
+   * client before Tilopay; read it through paymentProviderFor (clients/index.ts).
+   */
+  payments?: { provider: PaymentProvider };
 
   /** Prefix of the reservation id guests see: "KWL" gives KWL-7H3K9QPA. */
   reservationPrefix: string;

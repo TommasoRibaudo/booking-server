@@ -100,6 +100,9 @@ export function configForClient(
     paypal: {
       ...base.paypal,
       ...(settings.paypalBaseUrl ? { baseUrl: settings.paypalBaseUrl } : {}),
+      // Used only when an order request has no Origin header. The base config's
+      // URLs point at Kalawala's site, so they are never inherited.
+      ...fallbackReturnUrls(client, settings.bookingPageBaseUrl),
     },
     email: {
       region: base.email.region,
@@ -136,4 +139,17 @@ export function configForClient(
     byClient.set(client.id, config);
   }
   return config;
+}
+
+/** The client's own booking page, in English, for a payment request that arrives without an Origin. */
+function fallbackReturnUrls(
+  client: ClientConfig,
+  bookingPageBaseUrl: string | undefined
+): { orderReturnUrl: string; orderCancelUrl: string } {
+  const origin = bookingPageBaseUrl?.trim().replace(/\/+$/, "");
+  if (!origin) {
+    return { orderReturnUrl: "", orderCancelUrl: "" };
+  }
+  const bookPage = `${origin}${client.links.bookPath("en")}`;
+  return { orderReturnUrl: `${bookPage}/return`, orderCancelUrl: bookPage };
 }

@@ -429,3 +429,42 @@ describe("scheduled jobs", () => {
     expect(runs).toEqual([undefined, "acme"]);
   });
 });
+
+describe("a client that takes cards through another provider", () => {
+  const tiloClient: ClientConfig = {
+    ...acmeClient,
+    id: "tilo",
+    reservationPrefix: "TIL",
+    tokens: { portalType: "TIL-portal", signedType: "TIL-signed", signedKeyLabel: "til-signed-token-v1" },
+    payments: { provider: "tilopay" },
+  };
+
+  function tiloHandler() {
+    return createBookingApiHandler(baseConfig(["tilo"]), {
+      clients: [...REGISTRY, tiloClient],
+      clientSecretEntries: { tilo: new StaticClientSecretEntry(ACME_SECRETS) },
+    });
+  }
+
+  const paypalPaths = [
+    "/holds",
+    "/paypal/order",
+    "/paypal/capture",
+    "/bookings/00000000-0000-4000-8000-000000000001/paypal/create-order",
+    "/bookings/00000000-0000-4000-8000-000000000001/paypal/capture",
+    "/webhooks/paypal",
+  ];
+  const writeHeaders = { "idempotency-key": "route-test-idempotency-key-0001" };
+
+  it.each(paypalPaths)("has no PayPal route %s", async (path) => {
+    const response = await tiloHandler()(event("POST", `/api/c/tilo${path}`, { body: {}, headers: writeHeaders, origin: ACME_ORIGIN }));
+    expect(response.statusCode).toBe(404);
+    expect(bodyOf(response)).toMatchObject({ error: { message: "Endpoint not found." } });
+  });
+
+  it.each(paypalPaths)("leaves Kalawala's %s in place", async (path) => {
+    const response = await tiloHandler()(event("POST", `/api/${path.slice(1)}`, { body: {}, headers: writeHeaders, origin: KALAWALA_ORIGIN }));
+    // Reaches the handler: whatever it answers, it isn't "no such endpoint".
+    expect(bodyOf(response)).not.toMatchObject({ error: { message: "Endpoint not found." } });
+  });
+});

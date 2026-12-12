@@ -66,6 +66,8 @@ function kalawalaBase(): BookingApiConfig {
     BOOKING_API_SECRETS_JSON: JSON.stringify(KALAWALA_SECRETS),
     BOOKING_API_ALLOWED_ORIGINS: "https://www.reservaskalawala.com",
     BOOKING_PAGE_BASE_URL: "https://www.reservaskalawala.com",
+    PAYPAL_ORDER_RETURN_URL: "https://www.reservaskalawala.com/en/book/return",
+    PAYPAL_ORDER_CANCEL_URL: "https://www.reservaskalawala.com/en/book",
     SMOOBU_CUSTOMER_ID: "1111",
     SMOOBU_HOLD_CHANNEL_ID: "11",
     SES_FROM_ADDRESS: "reservations@kalawala.com",
@@ -115,13 +117,27 @@ describe("configForClient: another client", () => {
     expect(config.email.contactEmail).toBeUndefined();
     expect(config.email.contactWhatsAppUrl).toBeUndefined();
     expect(config.bookingPageBaseUrl).toBe("");
+    expect(config.paypal.orderReturnUrl).toBe("");
+    expect(config.paypal.orderCancelUrl).toBe("");
     expect(config.serverConversions).toBeUndefined();
     expect(config.abuseProtection.captchaVerifier?.secretKey).toBeUndefined();
     expect(config.abuseProtection.captchaVerifier?.provider).toBe("hcaptcha");
     // Base sanity: Kalawala does have them.
     expect(base.email.staffNotificationEmail).toBe("staff@kalawala.com");
+    expect(base.paypal.orderReturnUrl).toBe("https://www.reservaskalawala.com/en/book/return");
     expect(base.serverConversions?.ga4MeasurementId).toBe("G-KALAWALA");
     expect(base.abuseProtection.captchaVerifier?.secretKey).toBe("kalawala-env-captcha-secret");
+  });
+
+  it("builds payment return URLs from the client's own booking page", () => {
+    const withSite: ClientConfig = {
+      ...acmeClient,
+      id: "acme-site",
+      settings: { ...acmeClient.settings!, bookingPageBaseUrl: "https://www.acme.example/" },
+    };
+    const config = configForClient(kalawalaBase(), withSite, { secretEntry: new StaticClientSecretEntry(ACME_OWN) });
+    expect(config.paypal.orderReturnUrl).toBe("https://www.acme.example/en/book/return");
+    expect(config.paypal.orderCancelUrl).toBe("https://www.acme.example/en/book");
   });
 
   it("drops Kalawala's repositories so they are rebuilt for the client", () => {
