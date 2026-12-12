@@ -8,9 +8,9 @@
 
 import type { BookingApiConfig } from "../types";
 import { kalawalaClient } from "./kalawala";
-import type { ClientConfig } from "./types";
+import type { ClientConfig, PaymentProvider } from "./types";
 
-export type { ClientConfig } from "./types";
+export type { ClientConfig, PaymentProvider } from "./types";
 
 export const DEFAULT_CLIENT_ID = "kalawala";
 
@@ -43,4 +43,9 @@ export function reservationPrefixFor(clientId: string): string {
  */
 export function clientFor(config: Pick<BookingApiConfig, "client">): ClientConfig {
   return config.client ?? defaultClient;
+}
+
+/** The provider that takes a client's card payments; PayPal unless the client says otherwise. */
+export function paymentProviderFor(client: Pick<ClientConfig, "payments">): PaymentProvider {
+  return client.payments?.provider ?? "paypal";
 }

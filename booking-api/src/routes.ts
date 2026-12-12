@@ -1,5 +1,5 @@
 import { getHeader } from "./http/request";
-import { clientFor } from "./clients";
+import { clientFor, paymentProviderFor } from "./clients";
 import { jsonResponse } from "./http/response";
 import { ApiError } from "./http/errors";
 import { Router } from "./http/router";
@@ -46,6 +46,10 @@ import {
 
 export function createRouter(config: BookingApiConfig): Router {
   const router = new Router();
+  // A client whose cards go through another provider has no PayPal routes at
+  // all: they 404 like any unknown path, so a PayPal call can never run with
+  // that client's settings.
+  const usesPayPal = paymentProviderFor(clientFor(config)) === "paypal";
 
   router.get("/api/health", healthHandler);
 
@@ -85,14 +89,17 @@ export function createRouter(config: BookingApiConfig): Router {
     { requireJsonBody: true, abuseProtection: "metricsIngest" }
   );
 
-  router.post(
-    "/api/holds",
-    async (request) => {
-      const holdRequest = validateHoldRequest(request.body);
-      return handleCreatePayPalHold(holdRequest, request, config);
-    },
-    { requireJsonBody: true, requireIdempotencyKey: true, abuseProtection: "holdCreate" }
-  );
+  // The card-payment hold. Today only PayPal clients have one.
+  if (usesPayPal) {
+    router.post(
+      "/api/holds",
+      async (request) => {
+        const holdRequest = validateHoldRequest(request.body);
+        return handleCreatePayPalHold(holdRequest, request, config);
+      },
+      { requireJsonBody: true, requireIdempotencyKey: true, abuseProtection: "holdCreate" }
+    );
+  }
 
   // Resumes an in-progress hold from a payment-pending/deposit-instructions
   // email link — see holdResume.ts for the auth model per payment method.
@@ -101,41 +108,44 @@ export function createRouter(config: BookingApiConfig): Router {
     return handleGetHoldState(bookingSessionId, request, config);
   }, { abuseProtection: "portalRead" });
 
-  router.post(
-    "/api/paypal/order",
-    async (request) => {
-      const body = validateBookingSessionRequest(request.body);
-      return handleCreatePayPalOrder(body, request, config);
-    },
-    { requireJsonBody: true, requireIdempotencyKey: true, abuseProtection: "paymentCreate" }
-  );
+  // PayPal orders, for clients that take cards through PayPal (paymentProviderFor).
+  if (usesPayPal) {
+    router.post(
+      "/api/paypal/order",
+      async (request) => {
+        const body = validateBookingSessionRequest(request.body);
+        return handleCreatePayPalOrder(body, request, config);
+      },
+      { requireJsonBody: true, requireIdempotencyKey: true, abuseProtection: "paymentCreate" }
+    );
 
-  router.post(
-    "/api/bookings/:bookingSessionId/paypal/create-order",
-    async (request) => {
-      const body = validateBookingSessionPathParams(request.pathParams);
-      return handleCreatePayPalOrder(body, request, config);
-    },
-    { requireIdempotencyKey: true, abuseProtection: "paymentCreate" }
-  );
+    router.post(
+      "/api/bookings/:bookingSessionId/paypal/create-order",
+      async (request) => {
+        const body = validateBookingSessionPathParams(request.pathParams);
+        return handleCreatePayPalOrder(body, request, config);
+      },
+      { requireIdempotencyKey: true, abuseProtection: "paymentCreate" }
+    );
 
-  router.post(
-    "/api/paypal/capture",
-    async (request) => {
-      const body = validatePayPalCaptureRequest(request.body);
-      return handleCapturePayPalOrder(body, request, config);
-    },
-    { requireJsonBody: true, requireIdempotencyKey: true, abuseProtection: "paymentCapture" }
-  );
+    router.post(
+      "/api/paypal/capture",
+      async (request) => {
+        const body = validatePayPalCaptureRequest(request.body);
+        return handleCapturePayPalOrder(body, request, config);
+      },
+      { requireJsonBody: true, requireIdempotencyKey: true, abuseProtection: "paymentCapture" }
+    );
 
-  router.post(
-    "/api/bookings/:bookingSessionId/paypal/capture",
-    async (request) => {
-      const body = validatePayPalCapturePathRequest(request.pathParams, request.body);
-      return handleCapturePayPalOrder(body, request, config);
-    },
-    { requireJsonBody: true, requireIdempotencyKey: true, abuseProtection: "paymentCapture" }
-  );
+    router.post(
+      "/api/bookings/:bookingSessionId/paypal/capture",
+      async (request) => {
+        const body = validatePayPalCapturePathRequest(request.pathParams, request.body);
+        return handleCapturePayPalOrder(body, request, config);
+      },
+      { requireJsonBody: true, requireIdempotencyKey: true, abuseProtection: "paymentCapture" }
+    );
+  }
 
   router.post(
     "/api/deposit-holds",
@@ -207,15 +217,18 @@ export function createRouter(config: BookingApiConfig): Router {
     { requireJsonBody: true, requireIdempotencyKey: true, abuseProtection: "depositEvent" }
   );
 
-  router.post(
-    "/api/webhooks/paypal",
-    async (request) => {
-      assertJsonObject(request.body);
-      assertPayPalWebhookHeaders(request);
-      return handlePayPalWebhook(request, config);
-    },
-    { requireJsonBody: true, preserveRawBody: true, abuseProtection: "webhook" }
-  );
+  // PayPal's webhook, for clients that take cards through PayPal.
+  if (usesPayPal) {
+    router.post(
+      "/api/webhooks/paypal",
+      async (request) => {
+        assertJsonObject(request.body);
+        assertPayPalWebhookHeaders(request);
+        return handlePayPalWebhook(request, config);
+      },
+      { requireJsonBody: true, preserveRawBody: true, abuseProtection: "webhook" }
+    );
+  }
 
   router.post(
     "/api/webhooks/smoobu",
