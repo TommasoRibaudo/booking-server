@@ -7,6 +7,7 @@
  */
 
 import type { BookingApiConfig } from "../types";
+import { jacoClient } from "./jaco";
 import { kalawalaClient } from "./kalawala";
 import type { ClientConfig, PaymentProvider } from "./types";
 
@@ -14,7 +15,12 @@ export type { ClientConfig, PaymentProvider } from "./types";
 
 export const DEFAULT_CLIENT_ID = "kalawala";
 
-const CLIENTS: ReadonlyMap<string, ClientConfig> = new Map([[kalawalaClient.id, kalawalaClient]]);
+// Registered isn't enabled: a client other than Kalawala serves nothing until
+// BOOKING_API_ENABLED_CLIENTS names it (clientConfig.ts, enabledClients).
+const CLIENTS: ReadonlyMap<string, ClientConfig> = new Map([
+  [kalawalaClient.id, kalawalaClient],
+  [jacoClient.id, jacoClient],
+]);
 
 export function getClient(id: string): ClientConfig | undefined {
   return CLIENTS.get(id);

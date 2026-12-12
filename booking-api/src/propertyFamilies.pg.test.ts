@@ -81,7 +81,8 @@ describeIfDb("complex and units (real Postgres)", () => {
       await pool.query(fs.readFileSync(path.join(dir, file), "utf8"));
     }
 
-    await pool.query(`insert into clients (id, name, active) values ('jaco', 'Jaco', true), ('acme', 'Acme', true)`);
+    await pool.query(`insert into clients (id, name, active) values ('jaco', 'Jaco', true), ('acme', 'Acme', true)
+       on conflict (id) do update set active = excluded.active`);
     const insert = (id: string, client: string, apartment: number, slug: string, parent: string | null) =>
       pool.query(
         `insert into properties (id, client_id, smoobu_apartment_id, canonical_slug, english_slug, spanish_slug,
