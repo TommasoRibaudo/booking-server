@@ -278,7 +278,7 @@ export class RdsHoldRepository implements HoldRepository {
           client_id
         )
         values ($1, $2, $3, 'in_progress', $4, now(), now(), $5)
-        on conflict (scope, idempotency_key) do nothing
+        on conflict (client_id, scope, idempotency_key) do nothing
         returning id
       `,
       [input.scope, input.key, input.requestHash, input.expiresAt, this.clientId]
