@@ -136,7 +136,8 @@ data "aws_iam_policy_document" "lambda_ses_send" {
     condition {
       test     = "StringEquals"
       variable = "ses:FromAddress"
-      values   = [local.ses_from_email]
+      # Kalawala's sender, then each other client's (clients.tf).
+      values = concat([local.ses_from_email], local.extra_client_from)
     }
   }
 }

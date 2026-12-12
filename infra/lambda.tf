@@ -158,7 +158,7 @@ resource "aws_cloudwatch_log_group" "webhooks" {
 ##############################################################################
 
 locals {
-  lambda_common_env = {
+  lambda_common_env = merge({
     BOOKING_API_ENVIRONMENT = var.environment
     BOOKING_API_LOG_LEVEL   = var.booking_api_log_level
     DB_SECRET_NAME          = var.db_secret_name
@@ -240,7 +240,7 @@ locals {
     # The booking API reads all provider secrets from a single combined
     # Secrets Manager entry via the Lambda Extensions HTTP cache layer.
     BOOKING_API_SECRETS_MANAGER_SECRET_ID = var.booking_api_secret_name
-  }
+  }, local.client_lambda_env)
 }
 
 ##############################################################################
