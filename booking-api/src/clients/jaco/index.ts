@@ -19,11 +19,12 @@ const CONTACT_EMAIL = "diana@jacovacation.com";
 export const jacoClient: ClientConfig = {
   id: "jaco",
   name: "Jaco Vacation",
-  // PENDING: brand colours from the website.
+  // From the site's design tokens (2026-12-12). Emails have no hover state, so
+  // the button hover (#2F3949) and the gold accent (#B9864A) have no slot here.
   brand: {
     name: "Jaco Vacation",
-    primaryColor: "#0E3B43",
-    accentColor: "#1F6F78",
+    primaryColor: "#3A4658",
+    accentColor: "#3A4658",
     emailFontFamily: "Arial,Helvetica,sans-serif",
   },
 

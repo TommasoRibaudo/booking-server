@@ -9,7 +9,7 @@ import { isValidSlugForClient } from "../../slugRules";
 import { getClient, paymentProviderFor } from "..";
 import { kalawalaClient } from "../kalawala";
 import { jacoClient } from ".";
-import { jacoHomePlan } from "./properties";
+import { jacoHomePlan, jacoThumbnailUrl } from "./properties";
 
 /** Every string an email can show, functions called with a sample value. */
 function allText(value: unknown): string[] {
@@ -38,6 +38,10 @@ describe("Jaco client", () => {
     expect(jacoClient.links.listingPath("casa-34", "en")).toBe("/en/properties/casa-34/");
     expect(jacoClient.links.listingPath("casa-34", "es")).toBe("/es/propiedades/casa-34/");
     expect(jacoClient.links.listingPath("casa-34", "nl")).toBe("/en/properties/casa-34/");
+  });
+
+  it("uses the site's brand colours", () => {
+    expect(jacoClient.brand).toMatchObject({ primaryColor: "#3A4658", accentColor: "#3A4658" });
   });
 
   it("allows only the site's origins", () => {
@@ -82,6 +86,17 @@ describe("Jaco client", () => {
   describe("home plan", () => {
     it.each(jacoHomePlan.map((home) => home.slug))("%s fits the client's slug rule", (slug) => {
       expect(isValidSlugForClient(slug, "jaco")).toBe(true);
+    });
+
+    it("has the site's 13 homes; Condo 201 and Condo Maras 8-13 are gone", () => {
+      expect(jacoHomePlan).toHaveLength(13);
+      const slugs = jacoHomePlan.map((home) => home.slug);
+      expect(slugs).not.toContain("condo-201");
+      expect(slugs).not.toContain("condo-maras-8-13");
+    });
+
+    it("points thumbnails at the site's own /thumbs folder", () => {
+      expect(jacoThumbnailUrl("casa-34")).toBe("https://www.jacovacation.com/thumbs/casa-34.jpg");
     });
 
     it("has unique slugs", () => {
