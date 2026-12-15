@@ -11,9 +11,17 @@ export type PaymentStatus =
   | "cancelled"
   | "refund_flagged";
 
+export type PaymentRecordProvider = "paypal" | "tilopay";
+
 export interface PaymentRecord {
   id: string;
   bookingSessionId: string;
+  /** Unset on records built before Tilopay; read it as "paypal". */
+  provider?: PaymentRecordProvider;
+  /**
+   * PayPal's ids. A Tilopay record has none, and these three are "" on it:
+   * check `provider` before using them.
+   */
   paypalOrderId: string;
   paypalCaptureId?: string;
   /** PayPal-Request-Id sent when creating the PayPal order. Stable for idempotent retries. */
@@ -26,6 +34,10 @@ export interface PaymentRecord {
   capturedAt?: string;
   /** Set when a guest cancellation handed this payment to staff for a manual refund. */
   refundFlaggedAt?: string;
+  /** Tilopay only: our order number (the reservation id), its transaction id and authorisation code. */
+  tilopayOrderNumber?: string;
+  tilopayTransactionId?: string;
+  tilopayAuthCode?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -59,8 +71,31 @@ export interface PaymentRepository {
    */
   markRefundFlagged(input: { bookingSessionId: string; flaggedAt: string }): Promise<PaymentRecord>;
 
-  /** List all payments with the given status. Used by the reconciliation job. */
+  /** List all PayPal payments with the given status. Used by the reconciliation job. */
   listByStatus(status: PaymentStatus, limit?: number): Promise<PaymentRecord[]>;
+
+  /**
+   * Record a Tilopay payment the guest is about to make. Idempotent for the
+   * same session and order number (a guest who asks for the payment page
+   * again), 409 for anything else already recorded for the session.
+   */
+  createTilopayOrderPayment(input: {
+    bookingSessionId: string;
+    orderNumber: string;
+    currency: string;
+    totalAmountCents: number;
+  }): Promise<PaymentRecord>;
+
+  /** order_created → captured, from a transaction consult reported approved. Idempotent for the same transaction. */
+  markTilopayCaptured(input: {
+    bookingSessionId: string;
+    transactionId: string;
+    authCode: string;
+    capturedAt: string;
+  }): Promise<PaymentRecord>;
+
+  /** Tilopay payments with the given status, oldest first. Used by the reconciliation job. */
+  listTilopayByStatus(status: PaymentStatus, limit?: number): Promise<PaymentRecord[]>;
 }
 
 interface Queryable {
@@ -79,6 +114,10 @@ interface PaymentRow {
   paypal_capture_request_id: string | null;
   paid_at: string | Date | null;
   refund_flagged_at: string | Date | null;
+  provider: string;
+  tilopay_order_number: string | null;
+  tilopay_transaction_id: string | null;
+  tilopay_auth_code: string | null;
   created_at: string | Date;
   updated_at: string | Date;
 }
@@ -95,6 +134,10 @@ const PAYMENT_COLUMNS = `
   paypal_capture_request_id,
   paid_at,
   refund_flagged_at,
+  provider,
+  tilopay_order_number,
+  tilopay_transaction_id,
+  tilopay_auth_code,
   created_at,
   updated_at
 `;
@@ -263,6 +306,86 @@ export class RdsPaymentRepository implements PaymentRepository {
     );
     return result.rows.map(mapPaymentRow);
   }
+
+  async createTilopayOrderPayment(input: {
+    bookingSessionId: string;
+    orderNumber: string;
+    currency: string;
+    totalAmountCents: number;
+  }): Promise<PaymentRecord> {
+    const existing = await this.getByBookingSessionId(input.bookingSessionId);
+    if (existing) {
+      return sameTilopayOrder(existing, input.orderNumber);
+    }
+    try {
+      const result = await this.pool.query<PaymentRow>(
+        `
+          insert into payments (
+            booking_session_id,
+            provider,
+            method,
+            status,
+            amount_cents,
+            currency,
+            tilopay_order_number,
+            client_id
+          )
+          values ($1, 'tilopay', 'tilopay', 'order_created', $2, $3, $4, $5)
+          returning ${PAYMENT_COLUMNS}
+        `,
+        [input.bookingSessionId, input.totalAmountCents, input.currency.trim().toUpperCase(), input.orderNumber, this.clientId]
+      );
+      return mapRequiredPaymentRow(result.rows[0], input.bookingSessionId);
+    } catch (error) {
+      // Two requests for the same booking at once: the loser reads the winner's row.
+      const raced = await this.getByBookingSessionId(input.bookingSessionId);
+      if (raced) {
+        return sameTilopayOrder(raced, input.orderNumber);
+      }
+      throw mapPaymentInsertError(error);
+    }
+  }
+
+  async markTilopayCaptured(input: {
+    bookingSessionId: string;
+    transactionId: string;
+    authCode: string;
+    capturedAt: string;
+  }): Promise<PaymentRecord> {
+    const result = await this.pool.query<PaymentRow>(
+      `
+        update payments
+        set
+          status = 'captured',
+          tilopay_transaction_id = $2,
+          tilopay_auth_code = $3,
+          paid_at = $4,
+          updated_at = now()
+        where booking_session_id = $1
+          and provider = 'tilopay'
+          and status = 'order_created'
+          and client_id = $5
+        returning ${PAYMENT_COLUMNS}
+      `,
+      [input.bookingSessionId, input.transactionId, input.authCode, input.capturedAt, this.clientId]
+    );
+    if (result.rows[0]) {
+      return mapPaymentRow(result.rows[0]);
+    }
+    const existing = await this.getByBookingSessionId(input.bookingSessionId);
+    if (!existing) {
+      throw paymentMissing();
+    }
+    return alreadyTilopayCaptured(existing, input.transactionId);
+  }
+
+  async listTilopayByStatus(status: PaymentStatus, limit = 500): Promise<PaymentRecord[]> {
+    const result = await this.pool.query<PaymentRow>(
+      `${PAYMENT_SELECT} where provider = 'tilopay' and status = $1 and client_id = $3 order by created_at asc limit $2`,
+      [status, limit, this.clientId]
+    );
+    return result.rows.map(mapPaymentRow);
+  }
 }
 
 export class InMemoryPaymentRepository implements PaymentRepository {
@@ -349,11 +472,66 @@ export class InMemoryPaymentRepository implements PaymentRepository {
   async listByStatus(status: PaymentStatus): Promise<PaymentRecord[]> {
     const results: PaymentRecord[] = [];
     for (const record of this.records.values()) {
-      if (record.status === status) {
+      if (record.status === status && (record.provider ?? "paypal") === "paypal") {
         results.push(record);
       }
     }
     return results;
+  }
+
+  async createTilopayOrderPayment(input: {
+    bookingSessionId: string;
+    orderNumber: string;
+    currency: string;
+    totalAmountCents: number;
+  }): Promise<PaymentRecord> {
+    const existing = this.records.get(input.bookingSessionId);
+    if (existing) {
+      return sameTilopayOrder(existing, input.orderNumber);
+    }
+    const now = new Date().toISOString();
+    const record: PaymentRecord = {
+      id: randomUUID(),
+      bookingSessionId: input.bookingSessionId,
+      provider: "tilopay",
+      paypalOrderId: "",
+      paypalRequestIdOrder: "",
+      paypalRequestIdCapture: "",
+      tilopayOrderNumber: input.orderNumber,
+      status: "order_created",
+      currency: input.currency.trim().toUpperCase(),
+      totalAmountCents: input.totalAmountCents,
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.records.set(input.bookingSessionId, record);
+    return record;
+  }
+
+  async markTilopayCaptured(input: {
+    bookingSessionId: string;
+    transactionId: string;
+    authCode: string;
+    capturedAt: string;
+  }): Promise<PaymentRecord> {
+    const existing = this.getRequired(input.bookingSessionId);
+    if (existing.provider !== "tilopay" || existing.status !== "order_created") {
+      return alreadyTilopayCaptured(existing, input.transactionId);
+    }
+    const updated: PaymentRecord = {
+      ...existing,
+      status: "captured",
+      tilopayTransactionId: input.transactionId,
+      tilopayAuthCode: input.authCode,
+      capturedAt: input.capturedAt,
+      updatedAt: new Date().toISOString(),
+    };
+    this.records.set(input.bookingSessionId, updated);
+    return updated;
+  }
+
+  async listTilopayByStatus(status: PaymentStatus): Promise<PaymentRecord[]> {
+    return [...this.records.values()].filter((record) => record.provider === "tilopay" && record.status === status);
   }
 
   private getRequired(bookingSessionId: string): PaymentRecord {
@@ -378,6 +556,9 @@ function mapRequiredPaymentRow(row: PaymentRow | undefined, bookingSessionId: st
 }
 
 function mapPaymentRow(row: PaymentRow): PaymentRecord {
+  if (row.provider === "tilopay") {
+    return mapTilopayPaymentRow(row);
+  }
   const paypalOrderId = row.paypal_order_id;
   const paypalRequestIdOrder = row.paypal_order_request_id;
   const paypalRequestIdCapture = row.paypal_capture_request_id;
@@ -400,6 +581,52 @@ function mapPaymentRow(row: PaymentRow): PaymentRecord {
     createdAt: toIsoString(row.created_at),
     updatedAt: toIsoString(row.updated_at),
   };
+}
+
+function mapTilopayPaymentRow(row: PaymentRow): PaymentRecord {
+  if (!row.tilopay_order_number) {
+    throw new Error(`Payment ${row.id} is missing its Tilopay order number.`);
+  }
+  return {
+    id: row.id,
+    bookingSessionId: row.booking_session_id,
+    provider: "tilopay",
+    paypalOrderId: "",
+    paypalRequestIdOrder: "",
+    paypalRequestIdCapture: "",
+    tilopayOrderNumber: row.tilopay_order_number,
+    ...(row.tilopay_transaction_id ? { tilopayTransactionId: row.tilopay_transaction_id } : {}),
+    ...(row.tilopay_auth_code ? { tilopayAuthCode: row.tilopay_auth_code } : {}),
+    status: parsePaymentStatus(row.status),
+    currency: row.currency.trim().toUpperCase(),
+    totalAmountCents: row.amount_cents,
+    ...(row.paid_at ? { capturedAt: toIsoString(row.paid_at) } : {}),
+    ...(row.refund_flagged_at ? { refundFlaggedAt: toIsoString(row.refund_flagged_at) } : {}),
+    createdAt: toIsoString(row.created_at),
+    updatedAt: toIsoString(row.updated_at),
+  };
+}
+
+/** A repeat request for the same Tilopay order gets the existing record; anything else is a conflict. */
+function sameTilopayOrder(existing: PaymentRecord, orderNumber: string): PaymentRecord {
+  if (existing.provider === "tilopay" && existing.tilopayOrderNumber === orderNumber) {
+    return existing;
+  }
+  throw new ApiError(409, "payment_already_exists", "A payment record already exists for this booking session.");
+}
+
+/** markTilopayCaptured found nothing to move: fine if the same transaction already captured it. */
+function alreadyTilopayCaptured(existing: PaymentRecord, transactionId: string): PaymentRecord {
+  if (
+    existing.provider === "tilopay" &&
+    (existing.status === "captured" || existing.status === "refund_flagged") &&
+    existing.tilopayTransactionId === transactionId
+  ) {
+    return existing;
+  }
+  throw new Error(
+    `Cannot mark Tilopay payment for booking session ${existing.bookingSessionId} captured by ${transactionId}: status ${existing.status}, transaction ${existing.tilopayTransactionId ?? "none"}.`
+  );
 }
 
 function parsePaymentStatus(status: string): PaymentStatus {

@@ -327,8 +327,8 @@ export async function handlePortalCancelBooking(
       success: true,
       bookingSessionId: session.id,
       reservationPublicId: session.reservationPublicId,
-      provider: "paypal",
-      ...(payment?.paypalCaptureId ? { providerObjectId: payment.paypalCaptureId } : {}),
+      provider: payment?.provider ?? "paypal",
+      ...(providerReference(payment) ? { providerObjectId: providerReference(payment) } : {}),
     });
   }
 
@@ -345,8 +345,10 @@ export async function handlePortalCancelBooking(
     const property = catalogFor(config).propertiesById.get(session.propertyId ?? "");
     const propertyName = property?.name ?? session.propertyId ?? "";
     const emailClient = createEmailClient(config.email, request.observability.logger, clientFor(config));
+    // The email's "transaction" line: PayPal's capture id, or Tilopay's
+    // transaction id (the field name is PayPal's; the label is the client's).
     const emailOptions = {
-      ...(payment?.paypalCaptureId ? { paypalCaptureId: payment.paypalCaptureId } : {}),
+      ...(providerReference(payment) ? { paypalCaptureId: providerReference(payment) } : {}),
       refundExpected,
     };
 
@@ -378,10 +380,23 @@ function buildRefundSummary(payment: PaymentRecord | undefined) {
     return { status: "not_applicable" as const };
   }
 
+  if (payment.provider === "tilopay") {
+    return {
+      status: "manual_review" as const,
+      ...(payment.tilopayTransactionId ? { tilopayTransactionId: payment.tilopayTransactionId } : {}),
+    };
+  }
+
   return {
     status: "manual_review" as const,
     ...(payment.paypalCaptureId ? { paypalCaptureId: payment.paypalCaptureId } : {}),
   };
+}
+
+/** The provider's id for the money taken: PayPal's capture, or Tilopay's transaction. */
+function providerReference(payment: PaymentRecord | undefined): string | undefined {
+  if (!payment) return undefined;
+  return payment.provider === "tilopay" ? payment.tilopayTransactionId : payment.paypalCaptureId;
 }
 
 function cancellationNotAllowedError(
@@ -649,6 +664,17 @@ function buildReservationResponse(
  * the guest has actually paid for, so the state is synthesized from the session.
  */
 function buildPaymentSummary(session: BookingSessionRecord, payment: PaymentRecord | undefined) {
+  if (payment?.provider === "tilopay") {
+    return {
+      method: "tilopay",
+      status: payment.status,
+      orderId: payment.tilopayOrderNumber,
+      currency: payment.currency,
+      totalAmountCents: payment.totalAmountCents,
+      capturedAt: payment.capturedAt,
+    };
+  }
+
   if (payment) {
     return {
       method: "paypal",

@@ -56,11 +56,8 @@ export function paymentProviderFor(client: Pick<ClientConfig, "payments">): Paym
   return client.payments?.provider ?? "paypal";
 }
 
-/**
- * Card providers this server has a payment flow for. Tilopay joins when its
- * routes exist; until then a Tilopay client books by bank deposit only.
- */
-const IMPLEMENTED_CARD_PROVIDERS: ReadonlySet<PaymentProvider> = new Set(["paypal"]);
+/** Card providers this server has a payment flow for. */
+const IMPLEMENTED_CARD_PROVIDERS: ReadonlySet<PaymentProvider> = new Set(["paypal", "tilopay"]);
 
 /**
  * The provider a guest of this client can pay by card with right now, or null

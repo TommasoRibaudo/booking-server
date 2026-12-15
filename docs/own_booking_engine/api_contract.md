@@ -675,6 +675,78 @@ Rules:
 - Confirmation requires server-side capture verification plus PayPal webhook verification or reconciliation.
 - If capture succeeds and Smoobu final update fails, return `paypal_captured` with `nextAction = "await_confirmation"` and alert staff.
 
+## Endpoint: Tilopay Card Payment
+
+For clients whose card provider is Tilopay (Jaco). All paths are under the client's base, `/api/c/<client>`. The website side is `jaco-vacation-web` `docs/TILOPAY_CONTRACT.md`; this section answers its questions. Hold and order routes exist only while the client's cards are on (`GET /payment-methods`). Confirm and the webhook stay as long as the client is on Tilopay, so a payment already made still completes.
+
+Headers as for every write: `Idempotency-Key`, `X-Device-Id`, `X-Correlation-Id`, and `X-Captcha-Token` when retrying after `403 captcha_required`.
+
+### 1. `POST /holds`
+
+The same body as a PayPal hold, with `paymentMethod: "tilopay"`. Any other value is `422` with `fieldErrors.paymentMethod: ["payment_method_must_be_tilopay"]`. The response is the usual hold response. `booking.payment` is `{ "method": "tilopay", "status": "pending" }` and `nextAction` is `"start_card_payment"`.
+
+`actions.canCreateCardHold` is not sent; search still sends `canCreatePayPalHold` as before. The site's default (absent means allowed) is right. Use `GET /payment-methods` to know whether cards are on.
+
+### 2. `POST /tilopay/order`
+
+Request `{ "bookingSessionId": "<uuid>" }`. Response `200`:
+
+```json
+{
+  "paymentUrl": "https://secure.tilopay.com/...",
+  "orderId": "JCO-7H3K9QPA",
+  "booking": { "bookingSessionId": "...", "reservationPublicId": "JCO-7H3K9QPA", "status": "hold_active", "price": { "currency": "USD", "totalAmountCents": 51000 }, "hold": { "status": "active", "expiresAt": "..." }, "...": "..." },
+  "nextAction": "redirect_to_payment"
+}
+```
+
+- `orderId` is Tilopay's order number, which is the reservation id. A booking has one order number for good.
+- A repeat call returns a new, usable `paymentUrl` for the same `orderId`. If Tilopay has already taken the money for this booking, no new page is handed out: the booking is confirmed and the call returns `409 booking_already_confirmed`.
+- Tilopay sends the guest back to `<origin><bookPath>/return/?<Tilopay's parameters>`, e.g. `https://www.jacovacation.com/en/book/return/?code=1&order=JCO-…&tpt=…&auth=…&OrderHash=…`. The origin is the request's `Origin` if it is one of the client's allowed origins, otherwise `bookingPageBaseUrl`. Paid, declined and cancelled all come back to this one address.
+- Errors: `404 not_found`, `409 hold_expired`, `409 invalid_booking_state`, `409 payment_already_failed`, `409 booking_already_confirmed`, `502`/`503` from Tilopay (retryable).
+
+### 3. `POST /tilopay/confirm`
+
+Request `{ "bookingSessionId": "<uuid>", "returnQuery": "<the return page's whole query string, without ?>" }`, at most 4096 characters.
+
+The server never confirms on the return alone. It asks Tilopay for the order (`consult`) and confirms only an approved payment with exactly the booking's amount and currency, made in the Tilopay mode the client expects (`settings.tilopay.environment`). So a test payment can never confirm a real stay. The return's `OrderHash` is checked and logged but nothing depends on it yet, because Tilopay's algorithm is private.
+
+Response `200` (also on every repeat call once confirmed):
+
+```json
+{
+  "booking": { "bookingSessionId": "...", "reservationPublicId": "JCO-7H3K9QPA", "status": "booking_confirmed", "confirmedAt": "...", "...": "..." },
+  "payment": { "method": "tilopay", "status": "captured", "orderId": "JCO-7H3K9QPA", "transactionId": "4300", "capturedAt": "..." }
+}
+```
+
+| Status | `error.code` | Meaning | Dates |
+| --- | --- | --- | --- |
+| 402 | `payment_declined` | Tilopay returned a code other than 1 and has no approved payment | Still held |
+| 409 | `payment_cancelled` | The guest cancelled on Tilopay's page | Still held |
+| 409 | `payment_not_completed` | No approved payment at Tilopay (left the page, or the return claimed success that Tilopay doesn't confirm) | Still held |
+| 409 | `hold_expired` | The hold ended before payment | Gone |
+| 409 | `payment_already_failed` | Reconciliation gave up on this payment | Gone |
+| 409 | `payment_reference_mismatch` | The return is for another order | - |
+| 409 | `payment_not_verified` | Tilopay reports an approval in the wrong mode, amount or currency; staff are alerted | Guest should contact the business, not pay again |
+| 409 | `payment_received_after_hold_expired` | Paid after the hold ended; recorded and flagged for a full refund | Gone |
+
+### 4. `POST /webhooks/tilopay`
+
+The server passes this address to Tilopay as `webhook` on every order, when the server knows its public base URL (`DEPOSIT_STAFF_CONFIRM_BASE_URL`). Tilopay posts once and never retries. There is no signature header, so the server records the event (duplicates ignored), looks the order up with `consult`, and confirms only what Tilopay backs. It always answers 200.
+
+### 5. Reconciliation
+
+The payment reconciliation job looks up every Tilopay order still waiting, every run. Approved means it confirms as above. Not paid once the hold is gone means it marks the payment failed. Anything else waits.
+
+### Refunds
+
+Manual. Staff refund in Tilopay's panel. A guest cancellation, or a payment after the hold ended, sets the payment to `refund_flagged` for staff, as for PayPal.
+
+### Still to confirm with a live Tilopay account
+
+The OrderHash algorithm, including a thousands separator in the amount; the `environment` value of live payments; whether the address fields can be placeholders; the page language parameter; and consult's answer for an unknown order. Each is marked UNCONFIRMED in `booking-api/src/tilopayClient.ts`.
+
 ## Endpoint: Manual Deposit Handoff Instructions
 
 ```text

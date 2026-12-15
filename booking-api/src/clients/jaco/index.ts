@@ -56,7 +56,8 @@ export const jacoClient: ClientConfig = {
   },
 
   // Bank deposit only until a live Tilopay payment has passed. Turning cards
-  // on is this flag and nothing else.
+  // on is this flag, plus settings.tilopay.environment set to the mode of
+  // Diana's Tilopay account.
   payments: { provider: "tilopay", cardEnabled: false },
 
   smoobuNotices: {
@@ -100,6 +101,9 @@ export const jacoClient: ClientConfig = {
     // Jaco's own secret entry (captchaSecretKey). Hold lifetimes are the
     // server's until the owner asks for others.
     captchaProvider: "recaptcha",
+    // PENDING: "production" once the account is live. Until then only test
+    // payments can confirm a booking.
+    tilopay: { environment: "test" },
     email: {
       // PENDING: the SES sender (needs the jacovacation.com identity, DKIM at Wix)
       // and the staff notification address.
