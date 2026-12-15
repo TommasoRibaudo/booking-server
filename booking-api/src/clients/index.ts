@@ -55,3 +55,18 @@ export function clientFor(config: Pick<BookingApiConfig, "client">): ClientConfi
 export function paymentProviderFor(client: Pick<ClientConfig, "payments">): PaymentProvider {
   return client.payments?.provider ?? "paypal";
 }
+
+/** Card providers this server has a payment flow for. */
+const IMPLEMENTED_CARD_PROVIDERS: ReadonlySet<PaymentProvider> = new Set(["paypal", "tilopay"]);
+
+/**
+ * The provider a guest of this client can pay by card with right now, or null
+ * when card payments are off for it (bank deposit only).
+ */
+export function cardPaymentProviderFor(client: Pick<ClientConfig, "payments">): PaymentProvider | null {
+  if (client.payments?.cardEnabled === false) {
+    return null;
+  }
+  const provider = paymentProviderFor(client);
+  return IMPLEMENTED_CARD_PROVIDERS.has(provider) ? provider : null;
+}

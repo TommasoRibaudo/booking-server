@@ -1,10 +1,12 @@
-import { clientFor } from "./clients";
+import { clientFor, paymentProviderFor } from "./clients";
 import { loadConfig } from "./config";
 import { RdsBookingSessionRepository } from "./bookingSessions";
 import { getPool } from "./db";
 import { createObservability } from "./observability";
 import { RdsPaymentRepository } from "./payments";
 import { createPayPalClient } from "./paypalClient";
+import { RdsHoldRepository } from "./holds";
+import { reconcileTilopayPayments } from "./tilopayPayments";
 import { reconcilePendingPayments, ReconciliationResult } from "./paymentReconciliation";
 import { runForEachClient } from "./clientJobs";
 import { BookingApiConfig, BookingSecretProvider, ObservabilityLogger } from "./types";
@@ -40,11 +42,38 @@ export async function handler(): Promise<ReconciliationResult> {
   });
 }
 
-async function runReconciliation(
+export async function runReconciliation(
   config: BookingApiConfig,
   logger: ObservabilityLogger,
   poolSecrets: BookingSecretProvider
 ): Promise<ReconciliationResult> {
+  const provider = paymentProviderFor(clientFor(config));
+
+  // A Tilopay client: its own lookup, against Tilopay (tilopayPayments.ts).
+  if (provider === "tilopay") {
+    await ensureRepositories(config, poolSecrets, { holds: true });
+    if (!config.bookingSessions || !config.payments || !config.holds) {
+      logger.warn("payment_reconciliation_no_repositories", { provider });
+      return emptyResult();
+    }
+    const tilopay = await reconcileTilopayPayments(config, logger);
+    return {
+      processed: tilopay.processed,
+      confirmed: tilopay.confirmed,
+      markedFailed: tilopay.markedFailed,
+      stillPending: tilopay.stillPending,
+      providerErrors: tilopay.providerErrors,
+      errors: [],
+    };
+  }
+
+  // Anything other than PayPal from here on has nothing to reconcile: no
+  // credentials, and no payment to check.
+  if (provider !== "paypal") {
+    logger.info("payment_reconciliation_skipped", { reason: "client_not_on_paypal" });
+    return emptyResult();
+  }
+
   await ensureRepositories(config, poolSecrets);
 
   if (!config.bookingSessions || !config.payments) {
@@ -53,14 +82,7 @@ async function runReconciliation(
       hasPayments: !!config.payments,
       note: "RDS-backed repositories could not be initialised. Worker is a no-op.",
     });
-    return {
-      processed: 0,
-      confirmed: 0,
-      markedFailed: 0,
-      stillPending: 0,
-      providerErrors: 0,
-      errors: [],
-    };
+    return emptyResult();
   }
 
   const paypalClient = await createPayPalClient(config);
@@ -74,8 +96,12 @@ async function runReconciliation(
   });
 }
 
-async function ensureRepositories(config: BookingApiConfig, poolSecrets: BookingSecretProvider): Promise<void> {
-  if (config.bookingSessions && config.payments) {
+async function ensureRepositories(
+  config: BookingApiConfig,
+  poolSecrets: BookingSecretProvider,
+  options: { holds?: boolean } = {}
+): Promise<void> {
+  if (config.bookingSessions && config.payments && (!options.holds || config.holds)) {
     return;
   }
 
@@ -87,4 +113,18 @@ async function ensureRepositories(config: BookingApiConfig, poolSecrets: Booking
   if (!config.payments) {
     config.payments = new RdsPaymentRepository(pool, clientFor(config).id);
   }
+  if (options.holds && !config.holds) {
+    config.holds = new RdsHoldRepository(pool, clientFor(config).id);
+  }
+}
+
+function emptyResult(): ReconciliationResult {
+  return {
+    processed: 0,
+    confirmed: 0,
+    markedFailed: 0,
+    stillPending: 0,
+    providerErrors: 0,
+    errors: [],
+  };
 }

@@ -146,6 +146,8 @@ export interface S3UploadConfig {
 }
 
 export interface BookingApiConfig {
+  /** Tests only: replaces the live Tilopay client (tilopayClient.ts). */
+  tilopayGateway?: import("./tilopayClient").TilopayGateway;
   /**
    * The business this config serves. Unset means Kalawala, the original and
    * default client; read it through `clientFor(config)`.
@@ -278,6 +280,14 @@ export interface BookingProviderSecrets {
    * server-side Meta reporting.
    */
   metaCapiAccessToken?: string;
+  /**
+   * Tilopay credentials, for a client that takes cards through Tilopay
+   * (tilopayClient.ts). The API key goes in each request and in the return
+   * hash; the user and password only log in. Absent: Tilopay calls fail 503.
+   */
+  tilopayApiKey?: string;
+  tilopayApiUser?: string;
+  tilopayApiPassword?: string;
 }
 
 export interface BookingSecretProvider {
@@ -301,7 +311,7 @@ export interface ObservabilityLogger {
   error(message: string, fields?: Record<string, unknown>): void;
 }
 
-export type ProviderName = "smoobu" | "paypal" | "database" | "cache" | "email" | "internal";
+export type ProviderName = "smoobu" | "paypal" | "tilopay" | "database" | "cache" | "email" | "internal";
 
 export interface ProviderCallObservation {
   provider: ProviderName;

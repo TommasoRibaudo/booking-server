@@ -13,11 +13,12 @@
  *   - server-side conversion tracking (GA4, Meta, PostHog) is off;
  *   - repositories are dropped so they are rebuilt for this client.
  *
- * Server-wide values are shared: the database, HTTP limits, hold timings,
- * observability, S3 bucket, exchange rates and the API's own base URL.
+ * Server-wide values are shared: the database, HTTP limits, observability, S3
+ * bucket, exchange rates and the API's own base URL. Hold lifetimes and the
+ * CAPTCHA provider are the server's unless the client sets its own.
  */
 
-import { DEFAULT_CLIENT_ID, registeredClients } from "./clients";
+import { DEFAULT_CLIENT_ID, paymentProviderFor, registeredClients } from "./clients";
 import type { ClientConfig } from "./clients/types";
 import {
   AwsSdkClientSecretEntry,
@@ -25,7 +26,7 @@ import {
   ClientSecretProvider,
   MissingClientSecretEntry,
 } from "./clientSecrets";
-import type { BookingApiConfig } from "./types";
+import type { BookingApiConfig, CaptchaProvider } from "./types";
 
 /**
  * The clients besides the default one that `base` should serve: the ids in
@@ -81,10 +82,13 @@ export function configForClient(
   const secretEntry =
     options.secretEntry ??
     (base.clientSecretsIdPrefix
-      ? new AwsSdkClientSecretEntry(`${base.clientSecretsIdPrefix}${client.id}`)
+      ? new AwsSdkClientSecretEntry(`${base.clientSecretsIdPrefix}${client.id}`, undefined, undefined, {
+          paypal: paymentProviderFor(client) === "paypal",
+        })
       : new MissingClientSecretEntry(client.id));
 
-  const { captchaVerifier, ...abuseProtection } = base.abuseProtection;
+  const cardHoldTtlMinutes = positiveIntegerSetting(client, "holds.cardHoldTtlMinutes", settings.holds?.cardHoldTtlMinutes);
+  const depositHoldTtlHours = positiveIntegerSetting(client, "holds.depositHoldTtlHours", settings.holds?.depositHoldTtlHours);
 
   const config: BookingApiConfig = {
     ...base,
@@ -113,12 +117,16 @@ export function configForClient(
       contactEmail: settings.email.contactEmail,
       contactWhatsAppUrl: settings.email.contactWhatsAppUrl,
     },
-    abuseProtection: {
-      ...abuseProtection,
-      // An env-supplied CAPTCHA key is Kalawala's. Without one the verifier
-      // reads the key from this client's own secrets.
-      ...(captchaVerifier ? { captchaVerifier: { ...captchaVerifier, secretKey: undefined } } : {}),
+    hold: {
+      ...base.hold,
+      ...(cardHoldTtlMinutes !== undefined ? { defaultTtlMinutes: cardHoldTtlMinutes } : {}),
     },
+    // A server without deposit settings has no deposit flow to adjust.
+    deposit:
+      base.deposit && depositHoldTtlHours !== undefined
+        ? { ...base.deposit, holdTtlHours: depositHoldTtlHours }
+        : base.deposit,
+    abuseProtection: clientAbuseProtection(base.abuseProtection, settings.captchaProvider),
     // Kalawala's GA4, Meta and PostHog IDs. Per-client tracking is not supported yet.
     serverConversions: undefined,
     // Repositories in the base config are scoped to Kalawala.
@@ -139,6 +147,45 @@ export function configForClient(
     byClient.set(client.id, config);
   }
   return config;
+}
+
+/**
+ * The server's abuse protection with this client's CAPTCHA verifier.
+ *
+ * An env-supplied CAPTCHA key is Kalawala's, so it is dropped: the verifier
+ * reads the key from this client's own secrets. A client may name its own
+ * provider; a verify URL set for another provider is then dropped too, so the
+ * provider's own endpoint is used. A server with no verifier gets none.
+ */
+function clientAbuseProtection(
+  base: BookingApiConfig["abuseProtection"],
+  captchaProvider: CaptchaProvider | undefined
+): BookingApiConfig["abuseProtection"] {
+  const { captchaVerifier, ...rest } = base;
+  if (!captchaVerifier) {
+    return rest;
+  }
+  const { secretKey: _kalawalaKey, verifyUrl, ...verifier } = captchaVerifier;
+  const provider = captchaProvider ?? verifier.provider;
+  return {
+    ...rest,
+    captchaVerifier: {
+      ...verifier,
+      provider,
+      ...(verifyUrl && provider === verifier.provider ? { verifyUrl } : {}),
+    },
+  };
+}
+
+/** A setting that must be a whole number above zero when it is set at all. */
+function positiveIntegerSetting(client: ClientConfig, name: string, value: number | undefined): number | undefined {
+  if (value === undefined) {
+    return undefined;
+  }
+  if (!Number.isInteger(value) || value <= 0) {
+    throw new Error(`Client '${client.id}' setting ${name} must be a whole number above zero, got ${value}.`);
+  }
+  return value;
 }
 
 /** The client's own booking page, in English, for a payment request that arrives without an Origin. */

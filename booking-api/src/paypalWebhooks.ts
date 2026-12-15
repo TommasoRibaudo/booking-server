@@ -21,7 +21,7 @@ export type WebhookEventStatus = "pending" | "processed" | "duplicate" | "ignore
 
 export interface WebhookEventRecord {
   id: string;
-  provider: "paypal" | "smoobu";
+  provider: "paypal" | "smoobu" | "tilopay";
   externalEventId: string;
   eventType: string;
   receivedAt: string;
@@ -33,14 +33,14 @@ export interface WebhookEventRecord {
 export interface WebhookEventRepository {
   /** Returns true if the event was newly inserted; false if it was a duplicate. */
   insertIfNew(input: {
-    provider: "paypal" | "smoobu";
+    provider: "paypal" | "smoobu" | "tilopay";
     externalEventId: string;
     eventType: string;
     payloadHash: string;
     payload?: unknown;
   }): Promise<{ inserted: boolean; record: WebhookEventRecord }>;
 
-  markProcessed(provider: "paypal" | "smoobu", externalEventId: string, status: WebhookEventStatus): Promise<void>;
+  markProcessed(provider: "paypal" | "smoobu" | "tilopay", externalEventId: string, status: WebhookEventStatus): Promise<void>;
 }
 
 interface Queryable {
@@ -49,7 +49,7 @@ interface Queryable {
 
 interface WebhookEventRow {
   id: string;
-  provider: "paypal" | "smoobu";
+  provider: "paypal" | "smoobu" | "tilopay";
   external_event_id: string | null;
   dedupe_key: string;
   event_type: string;
@@ -79,7 +79,7 @@ export class RdsWebhookEventRepository implements WebhookEventRepository {
   ) {}
 
   async insertIfNew(input: {
-    provider: "paypal" | "smoobu";
+    provider: "paypal" | "smoobu" | "tilopay";
     externalEventId: string;
     eventType: string;
     payloadHash: string;
@@ -137,7 +137,7 @@ export class RdsWebhookEventRepository implements WebhookEventRepository {
     return { inserted: false, record: mapWebhookEventRow(existing.rows[0]) };
   }
 
-  async markProcessed(provider: "paypal" | "smoobu", externalEventId: string, status: WebhookEventStatus): Promise<void> {
+  async markProcessed(provider: "paypal" | "smoobu" | "tilopay", externalEventId: string, status: WebhookEventStatus): Promise<void> {
     await this.pool.query(
       `
         update webhook_events
@@ -158,7 +158,7 @@ export class InMemoryWebhookEventRepository implements WebhookEventRepository {
   private readonly records = new Map<string, WebhookEventRecord>();
 
   async insertIfNew(input: {
-    provider: "paypal" | "smoobu";
+    provider: "paypal" | "smoobu" | "tilopay";
     externalEventId: string;
     eventType: string;
     payloadHash: string;
@@ -183,7 +183,7 @@ export class InMemoryWebhookEventRepository implements WebhookEventRepository {
     return { inserted: true, record };
   }
 
-  async markProcessed(provider: "paypal" | "smoobu", externalEventId: string, status: WebhookEventStatus): Promise<void> {
+  async markProcessed(provider: "paypal" | "smoobu" | "tilopay", externalEventId: string, status: WebhookEventStatus): Promise<void> {
     const key = `${provider}:${externalEventId}`;
     const existing = this.records.get(key);
     if (existing) {

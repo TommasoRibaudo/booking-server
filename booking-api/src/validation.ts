@@ -43,7 +43,8 @@ export interface HoldRequest {
   quoteId: string;
   bookingSessionId: string;
   propertyId: string;
-  paymentMethod: "paypal";
+  /** The client's card provider; a hold asking for another is refused. */
+  paymentMethod: "paypal" | "tilopay";
   guest: GuestDetails;
   portalPassword: string;
   termsAccepted: true;
@@ -174,7 +175,11 @@ export function validateMetricsPageviewRequest(value: unknown): MetricsPageviewR
   return { path, language };
 }
 
-export function validateHoldRequest(value: unknown): HoldRequest {
+/**
+ * `expectedMethod` is the client's card provider. Kalawala's stays "paypal",
+ * with the same error as before for anything else.
+ */
+export function validateHoldRequest(value: unknown, expectedMethod: "paypal" | "tilopay" = "paypal"): HoldRequest {
   const body = assertJsonObject(value);
   const errors: FieldErrors = {};
   const guest = validateGuestDetails(body.guest, errors);
@@ -185,8 +190,8 @@ export function validateHoldRequest(value: unknown): HoldRequest {
   const paymentMethod = body.paymentMethod;
   const portalPassword = requireTrimmedString(body, "portalPassword", errors, 256);
 
-  if (paymentMethod !== "paypal") {
-    addError(errors, "paymentMethod", "payment_method_must_be_paypal");
+  if (paymentMethod !== expectedMethod) {
+    addError(errors, "paymentMethod", `payment_method_must_be_${expectedMethod}`);
   }
 
   if (portalPassword && portalPassword.length < 8) {
@@ -203,7 +208,7 @@ export function validateHoldRequest(value: unknown): HoldRequest {
     quoteId,
     bookingSessionId,
     propertyId,
-    paymentMethod: "paypal",
+    paymentMethod: expectedMethod,
     guest,
     portalPassword,
     termsAccepted: true,
@@ -317,6 +322,25 @@ export function validatePayPalCaptureRequest(value: unknown): {
   const paypalOrderId = requireTrimmedString(body, "paypalOrderId", errors, 128);
   assertNoErrors(errors);
   return { bookingSessionId, paypalOrderId };
+}
+
+/** POST /tilopay/confirm: the booking, and Tilopay's whole return query string as the site received it. */
+export function validateTilopayConfirmRequest(value: unknown): { bookingSessionId: string; returnQuery: string } {
+  const body = assertJsonObject(value);
+  const errors: FieldErrors = {};
+  const bookingSessionId = requireUuid(body, "bookingSessionId", errors);
+  const raw = body.returnQuery;
+  let returnQuery = "";
+  if (typeof raw !== "string") {
+    addError(errors, "returnQuery", "string_required");
+  } else if (raw.length > 4096) {
+    addError(errors, "returnQuery", "too_long");
+  } else {
+    // Tolerate a leading "?" although the site strips it.
+    returnQuery = raw.trim().replace(/^\?/, "");
+  }
+  assertNoErrors(errors);
+  return { bookingSessionId, returnQuery };
 }
 
 export function validatePayPalCapturePathRequest(

@@ -228,6 +228,7 @@ function persistenceRepositoriesRequired(routePattern: string, body: unknown): b
     routePattern === "/api/deposit-receipt/upload-url" ||
     routePattern === "/api/deposit-receipt/confirm" ||
     routePattern === "/api/webhooks/paypal" ||
+    isTilopayRoute(routePattern) ||
     routePattern === "/api/portal/login" ||
     routePattern === "/api/portal/reservation/:reservationPublicId" ||
     routePattern === "/api/portal/reservation/:reservationPublicId/help-request" ||
@@ -341,6 +342,7 @@ function holdRepositoryRequired(routePattern: string, body: unknown): boolean {
     isPayPalCaptureRoute(routePattern) ||
     routePattern === "/api/deposit-receipt/confirm" ||
     routePattern === "/api/webhooks/paypal" ||
+    isTilopayRoute(routePattern) ||
     routePattern === "/api/portal/reservation/:reservationPublicId" ||
     routePattern === "/api/portal/reservation/:reservationPublicId/help-request" ||
     routePattern === "/api/portal/reservation/:reservationPublicId/cancellation-request" ||
@@ -354,6 +356,7 @@ function paymentRepositoryRequired(routePattern: string): boolean {
     isPayPalOrderRoute(routePattern) ||
     isPayPalCaptureRoute(routePattern) ||
     routePattern === "/api/webhooks/paypal" ||
+    isTilopayRoute(routePattern) ||
     routePattern === "/api/portal/reservation/:reservationPublicId" ||
     routePattern === "/api/portal/reservation/:reservationPublicId/help-request" ||
     routePattern === "/api/portal/reservation/:reservationPublicId/cancellation-request" ||
@@ -367,7 +370,16 @@ function webhookEventRepositoryRequired(routePattern: string, body: unknown): bo
     return !isSmoobuRatesOnlyWebhook(body);
   }
 
-  return routePattern === "/api/webhooks/paypal";
+  return routePattern === "/api/webhooks/paypal" || routePattern === "/api/webhooks/tilopay";
+}
+
+/** Tilopay's routes; they exist only for clients on Tilopay (routes.ts). */
+function isTilopayRoute(routePattern: string): boolean {
+  return (
+    routePattern === "/api/tilopay/order" ||
+    routePattern === "/api/tilopay/confirm" ||
+    routePattern === "/api/webhooks/tilopay"
+  );
 }
 
 function isPayPalOrderRoute(routePattern: string): boolean {

@@ -11,6 +11,7 @@
  */
 
 import type { BookingLanguage } from "../bookingSessions";
+import type { CaptchaProvider } from "../types";
 import type { SmoobuHoldChannelId } from "../holds";
 import type { BookingProperty } from "../propertyCatalog";
 import type { kalawalaEmailStrings } from "./kalawala/emailStrings";
@@ -82,6 +83,34 @@ export interface ClientRuntimeSettings {
     customerId: number;
     holdChannelId: SmoobuHoldChannelId;
   };
+  /**
+   * Hold lifetimes. Each one left unset uses the server's value
+   * (PAYPAL_HOLD_TTL_MINUTES, DEPOSIT_HOLD_TTL_HOURS).
+   */
+  holds?: {
+    /** Minutes a card-payment hold waits for the guest to pay. */
+    cardHoldTtlMinutes?: number;
+    /** Hours a bank-deposit hold waits for the transfer. */
+    depositHoldTtlHours?: number;
+  };
+  /**
+   * The CAPTCHA service the client's site mints tokens with (X-Captcha-Token).
+   * Unset uses the server's CAPTCHA_PROVIDER. The secret key always comes from
+   * the client's own secret entry.
+   */
+  captchaProvider?: CaptchaProvider;
+  /**
+   * For a client on Tilopay. Tilopay has one host for test and production; the
+   * mode is a switch on the merchant account. `environment` is the mode this
+   * server expects, and a payment Tilopay reports in the other mode never
+   * confirms a booking, so a test payment can't confirm a real stay and the
+   * other way round.
+   */
+  tilopay?: {
+    environment: "test" | "production";
+    /** Overrides Tilopay's API base URL (local mocks). */
+    baseUrl?: string;
+  };
   /** Overrides the PayPal API base URL (e.g. sandbox while the client is being tested). */
   paypalBaseUrl?: string;
   email: {
@@ -150,8 +179,13 @@ export interface ClientConfig {
   /**
    * Who takes this client's card payments. Unset means PayPal, as for every
    * client before Tilopay; read it through paymentProviderFor (clients/index.ts).
+   *
+   * `cardEnabled: false` turns card payments off while keeping the provider:
+   * guests can book by bank deposit only, and no card hold or order can start.
+   * Payments already started still finish (webhooks and reconciliation stay
+   * on). Unset means on. Read it through cardPaymentProviderFor.
    */
-  payments?: { provider: PaymentProvider };
+  payments?: { provider: PaymentProvider; cardEnabled?: boolean };
 
   /** Prefix of the reservation id guests see: "KWL" gives KWL-7H3K9QPA. */
   reservationPrefix: string;

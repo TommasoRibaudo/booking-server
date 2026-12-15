@@ -446,8 +446,8 @@ describe("a client that takes cards through another provider", () => {
     });
   }
 
+  // POST /holds exists for this client too, as its Tilopay card hold (tilopayRoutes.test.ts).
   const paypalPaths = [
-    "/holds",
     "/paypal/order",
     "/paypal/capture",
     "/bookings/00000000-0000-4000-8000-000000000001/paypal/create-order",
@@ -466,5 +466,71 @@ describe("a client that takes cards through another provider", () => {
     const response = await tiloHandler()(event("POST", `/api/${path.slice(1)}`, { body: {}, headers: writeHeaders, origin: KALAWALA_ORIGIN }));
     // Reaches the handler: whatever it answers, it isn't "no such endpoint".
     expect(bodyOf(response)).not.toMatchObject({ error: { message: "Endpoint not found." } });
+  });
+});
+
+describe("payment methods", () => {
+  it("tells Kalawala's site that cards go through PayPal, as today", async () => {
+    const response = await setup().handler(event("GET", "/api/payment-methods", { origin: KALAWALA_ORIGIN }));
+    expect(response.statusCode).toBe(200);
+    expect(bodyOf(response)).toEqual({
+      paymentMethods: { card: { enabled: true, provider: "paypal" }, bankDeposit: { enabled: true } },
+    });
+  });
+
+  it.each([
+    [{ provider: "tilopay" as const }, { enabled: true, provider: "tilopay" }],
+    [{ provider: "tilopay" as const, cardEnabled: false }, { enabled: false, provider: null }],
+  ])("reports cards for a Tilopay client with %j", async (payments, card) => {
+    const tilo: ClientConfig = { ...acmeClient, id: "tilo", reservationPrefix: "TIL", payments };
+    const handler = createBookingApiHandler(baseConfig(["tilo"]), {
+      clients: [...REGISTRY, tilo],
+      clientSecretEntries: { tilo: new StaticClientSecretEntry(ACME_SECRETS) },
+    });
+    const response = await handler(event("GET", "/api/c/tilo/payment-methods", { origin: ACME_ORIGIN }));
+    expect(bodyOf(response)).toEqual({ paymentMethods: { card, bankDeposit: { enabled: true } } });
+  });
+});
+
+describe("a PayPal client with card payments switched off", () => {
+  const depositOnly: ClientConfig = {
+    ...acmeClient,
+    id: "deponly",
+    reservationPrefix: "DEP",
+    tokens: { portalType: "DEP-portal", signedType: "DEP-signed", signedKeyLabel: "dep-signed-token-v1" },
+    payments: { provider: "paypal", cardEnabled: false },
+  };
+
+  function handler() {
+    return createBookingApiHandler(baseConfig(["deponly"]), {
+      clients: [...REGISTRY, depositOnly],
+      clientSecretEntries: { deponly: new StaticClientSecretEntry(ACME_SECRETS) },
+    });
+  }
+  const writeHeaders = { "idempotency-key": "route-test-idempotency-key-0002" };
+  const notFound = { error: { message: "Endpoint not found." } };
+
+  it.each(["/holds", "/paypal/order", "/bookings/00000000-0000-4000-8000-000000000001/paypal/create-order"])(
+    "can't start a card payment at %s",
+    async (path) => {
+      const response = await handler()(event("POST", `/api/c/deponly${path}`, { body: {}, headers: writeHeaders, origin: ACME_ORIGIN }));
+      expect(response.statusCode).toBe(404);
+      expect(bodyOf(response)).toMatchObject(notFound);
+    }
+  );
+
+  it.each([
+    "/paypal/capture",
+    "/bookings/00000000-0000-4000-8000-000000000001/paypal/capture",
+    "/webhooks/paypal",
+    "/deposit-holds",
+  ])("still has %s, so payments under way and deposits go through", async (path) => {
+    const response = await handler()(event("POST", `/api/c/deponly${path}`, { body: {}, headers: writeHeaders, origin: ACME_ORIGIN }));
+    expect(bodyOf(response)).not.toMatchObject(notFound);
+  });
+
+  it("tells the site cards are off", async () => {
+    const response = await handler()(event("GET", "/api/c/deponly/payment-methods", { origin: ACME_ORIGIN }));
+    expect(bodyOf(response)).toMatchObject({ paymentMethods: { card: { enabled: false, provider: null } } });
   });
 });

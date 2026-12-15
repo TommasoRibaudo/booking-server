@@ -70,7 +70,7 @@ export interface BookingSessionQuotedProperty {
 export type BookingRatePlan = "flexible" | "non_refundable";
 
 /** Must stay in sync with the payment_method enum (migrations 0001 and 0014). */
-export type BookingPaymentMethod = "paypal" | "manual_deposit";
+export type BookingPaymentMethod = "paypal" | "manual_deposit" | "tilopay";
 
 /** Must stay in sync with booking_sessions_cancelled_by_check (migration 0013). */
 export type BookingCancellationActor = "guest" | "staff" | "system";
@@ -163,6 +163,13 @@ export interface BookingSessionRepository {
   markHoldActive(input: { bookingSessionId: string; expiresAt: string }): Promise<BookingSessionRecord>;
   markPaypalOrderCreated(input: { bookingSessionId: string; paypalOrderId: string }): Promise<BookingSessionRecord>;
   markBookingConfirmed(input: { bookingSessionId: string; confirmedAt: string }): Promise<BookingSessionRecord>;
+  /**
+   * A Tilopay booking whose payment the server has verified: hold_active →
+   * booking_confirmed. Tilopay bookings have no "order created" state, so the
+   * guard is `hold_active` + `tilopay`. Throws when the session is anywhere
+   * else; callers re-read it to tell "already confirmed" from "too late".
+   */
+  markCardPaymentConfirmed(input: { bookingSessionId: string; confirmedAt: string }): Promise<BookingSessionRecord>;
   markFailed(input: { bookingSessionId: string; reason: string }): Promise<BookingSessionRecord>;
   markHoldExpired(input: { bookingSessionId: string }): Promise<BookingSessionRecord>;
   /**
@@ -550,6 +557,30 @@ export class RdsBookingSessionRepository implements BookingSessionRepository {
     );
   }
 
+  async markCardPaymentConfirmed(input: { bookingSessionId: string; confirmedAt: string }): Promise<BookingSessionRecord> {
+    const result = await this.pool.query<BookingSessionRow>(
+      `
+        update booking_sessions
+        set
+          status = 'booking_confirmed',
+          confirmed_at = coalesce(confirmed_at, $2),
+          updated_at = now()
+        where id = $1
+          and status = 'hold_active'
+          and payment_method = 'tilopay'
+          and client_id = $3
+        returning ${BOOKING_SESSION_COLUMNS}
+      `,
+      [input.bookingSessionId, input.confirmedAt, this.clientId]
+    );
+
+    if (result.rows[0]) {
+      return mapBookingSessionRow(result.rows[0]);
+    }
+
+    return this.throwMissingOrInvalidTransition(input.bookingSessionId, "hold_active", "booking_confirmed");
+  }
+
   async markBookingConfirmed(input: {
     bookingSessionId: string;
     confirmedAt: string;
@@ -915,6 +946,25 @@ export class InMemoryBookingSessionRepository implements BookingSessionRepositor
     });
   }
 
+  async markCardPaymentConfirmed(input: { bookingSessionId: string; confirmedAt: string }): Promise<BookingSessionRecord> {
+    const existing = this.sessionsById.get(input.bookingSessionId);
+    if (!existing) {
+      throw new Error(`Booking session ${input.bookingSessionId} was not found.`);
+    }
+    if (existing.status !== "hold_active" || existing.paymentMethod !== "tilopay") {
+      throw new Error(
+        `Cannot transition booking session ${input.bookingSessionId} to booking_confirmed: expected a hold_active Tilopay session, got ${existing.status}.`
+      );
+    }
+
+    return this.save({
+      ...existing,
+      status: "booking_confirmed",
+      confirmedAt: existing.confirmedAt ?? input.confirmedAt,
+      updatedAt: new Date().toISOString(),
+    });
+  }
+
   async markBookingConfirmed(input: {
     bookingSessionId: string;
     confirmedAt: string;
@@ -1216,7 +1266,7 @@ function parseBookingSessionStatus(status: string): BookingSessionStatus {
 }
 
 function parsePaymentMethod(value: string): BookingPaymentMethod {
-  if (value === "paypal" || value === "manual_deposit") {
+  if (value === "paypal" || value === "manual_deposit" || value === "tilopay") {
     return value;
   }
 

@@ -1096,6 +1096,37 @@ export async function handleCreatePayPalHold(
   );
 }
 
+/**
+ * The card hold of a client on Tilopay. The same sequence as PayPal's; only
+ * the payment method, the Smoobu notice and the next step differ. The session
+ * stays hold_active until the payment is verified (tilopayPayments.ts).
+ */
+export async function handleCreateTilopayHold(
+  holdRequest: HoldRequest,
+  request: RouteRequest,
+  config: BookingApiConfig
+): Promise<ApiResponse> {
+  return createSmoobuBackedHold(
+    {
+      paymentMethod: "tilopay",
+      ratePlan: holdRequest.nonRefundable ? "non_refundable" : "flexible",
+      idempotencyScope: HOLD_IDEMPOTENCY_SCOPE,
+      ttlMsFor: () => config.hold.defaultTtlMinutes * 60_000,
+      noticePrefix: clientFor(config).smoobuNotices.paypalHoldPrefix,
+      noticeCaveat: "Not confirmed until the card payment is verified with Tilopay.",
+      allowNonRefundable: true,
+      async finalize({ session, property, config: cfg, request: req }) {
+        const emailClient = createEmailClient(cfg.email, req.observability.logger, clientFor(cfg));
+        await emailClient.sendHoldCreated(session, property.name);
+        return { nextAction: "start_card_payment" };
+      },
+    },
+    holdRequest,
+    request,
+    config
+  );
+}
+
 export async function createSmoobuBackedHold(
   flavour: HoldFlavour,
   holdRequest: HoldRequest,
@@ -1653,8 +1684,14 @@ export function buildHoldResponse(
         status: "pending",
       },
     },
-    nextAction: paymentMethod === "manual_deposit" ? "upload_deposit_receipt" : "create_paypal_order",
+    nextAction: nextActionFor(paymentMethod),
   };
+}
+
+function nextActionFor(paymentMethod: BookingPaymentMethod): string {
+  if (paymentMethod === "manual_deposit") return "upload_deposit_receipt";
+  if (paymentMethod === "tilopay") return "start_card_payment";
+  return "create_paypal_order";
 }
 
 // Explicit scrypt cost parameters: N=16384, r=8, p=1 (Node.js defaults).

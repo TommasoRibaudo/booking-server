@@ -55,7 +55,10 @@ export const jacoClient: ClientConfig = {
         : `Jaco Vacation ${propertyName}: ${arrivalDate} to ${departureDate} (${nights} nights)`,
   },
 
-  payments: { provider: "tilopay" },
+  // Bank deposit only until a live Tilopay payment has passed. Turning cards
+  // on is this flag, plus settings.tilopay.environment set to the mode of
+  // Diana's Tilopay account.
+  payments: { provider: "tilopay", cardEnabled: false },
 
   smoobuNotices: {
     paypalHoldPrefix: "Jaco Vacation card payment provisional hold.",
@@ -100,6 +103,13 @@ export const jacoClient: ClientConfig = {
     bookingPageBaseUrl: "https://www.jacovacation.com",
     // PENDING: Jaco's Smoobu customer id and the channel holds go on.
     smoobu: { customerId: 0, holdChannelId: 11 },
+    // The site sends Google reCAPTCHA v3 tokens. Its secret key goes in
+    // Jaco's own secret entry (captchaSecretKey). Hold lifetimes are the
+    // server's until the owner asks for others.
+    captchaProvider: "recaptcha",
+    // PENDING: "production" once the account is live. Until then only test
+    // payments can confirm a booking.
+    tilopay: { environment: "test" },
     email: {
       // PENDING: the SES sender (needs the jacovacation.com identity, DKIM at Wix)
       // and the staff notification address.
