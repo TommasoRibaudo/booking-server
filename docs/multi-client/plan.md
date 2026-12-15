@@ -166,11 +166,11 @@ Dry run on Postgres 15, with the deployed code and the new code against one data
   - an unknown client is rejected.
   Removing a single filter makes it fail.
 
-**Still to do (4b, before a second client goes live):**
-1. Switch the `on conflict` targets for idempotency and pageviews to the per-client indexes, in one deploy.
-2. Drop the global uniques in the next deploy.
+**4b, in two deploys:**
+1. Done (8d712f4, deployed 2026-12-12): the `on conflict` targets for idempotency and pageviews use the per-client indexes.
+2. Migration 0032 drops the global uniques for idempotency keys and webhook events, and moves the pageview primary key onto the per-client index. The global uniques on `properties` and `holds.smoobu_reservation_id` stay; 0032 says why. Once 0032 is applied, the code must never be rolled back past 8d712f4.
 
-Until then, two clients can't reuse the same `Idempotency-Key` or count the same pageview bucket. Kalawala is unaffected, and nothing else is live.
+Until 0032 is deployed, two clients can't reuse the same `Idempotency-Key`, receive the same webhook event id or count the same pageview bucket. Kalawala is unaffected.
 
 ### PR 5 status
 - **`configForClient(base, client)`** (`src/clientConfig.ts`): for Kalawala it returns the Lambda's config object itself. For any other client it returns a copy where these come from the client's `settings`:
