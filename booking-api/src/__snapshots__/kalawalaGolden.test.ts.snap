@@ -352,7 +352,7 @@ exports[`Kalawala golden: catalog and settings per-property derived values 1`] =
       "nl": "/nl/Lirio",
       "pt": "/pt/Lirio",
     },
-    "petFriendly": false,
+    "petFriendly": true,
     "slug": "Lirio",
   },
 ]
@@ -705,6 +705,10 @@ exports[`Kalawala golden: catalog and settings properties 1`] = `
       {
         "code": "parking",
         "label": "Private unfenced parking",
+      },
+      {
+        "code": "pet",
+        "label": "Pet friendly",
       },
     ],
     "guestCapacity": 2,

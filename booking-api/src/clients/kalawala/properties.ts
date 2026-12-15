@@ -178,6 +178,8 @@ export const kalawalaProperties: BookingProperty[] = [
       { code: "ac", label: "A/C" },
       { code: "wifi", label: "WiFi" },
       { code: "parking", label: "Private unfenced parking" },
+      // Max 1 pet, not to be left alone inside: rules shown on the website.
+      { code: "pet", label: "Pet friendly" },
     ],
   },
 ];
