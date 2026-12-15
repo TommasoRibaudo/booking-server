@@ -1,4 +1,4 @@
-import { clientFor } from "./clients";
+import { clientFor, paymentProviderFor } from "./clients";
 import { loadConfig } from "./config";
 import { RdsBookingSessionRepository } from "./bookingSessions";
 import { getPool } from "./db";
@@ -40,11 +40,18 @@ export async function handler(): Promise<ReconciliationResult> {
   });
 }
 
-async function runReconciliation(
+export async function runReconciliation(
   config: BookingApiConfig,
   logger: ObservabilityLogger,
   poolSecrets: BookingSecretProvider
 ): Promise<ReconciliationResult> {
+  // Only PayPal payments are reconciled here. A client whose cards go through
+  // another provider has no PayPal credentials, and no PayPal payment to check.
+  if (paymentProviderFor(clientFor(config)) !== "paypal") {
+    logger.info("payment_reconciliation_skipped", { reason: "client_not_on_paypal" });
+    return emptyResult();
+  }
+
   await ensureRepositories(config, poolSecrets);
 
   if (!config.bookingSessions || !config.payments) {
@@ -53,14 +60,7 @@ async function runReconciliation(
       hasPayments: !!config.payments,
       note: "RDS-backed repositories could not be initialised. Worker is a no-op.",
     });
-    return {
-      processed: 0,
-      confirmed: 0,
-      markedFailed: 0,
-      stillPending: 0,
-      providerErrors: 0,
-      errors: [],
-    };
+    return emptyResult();
   }
 
   const paypalClient = await createPayPalClient(config);
@@ -87,4 +87,15 @@ async function ensureRepositories(config: BookingApiConfig, poolSecrets: Booking
   if (!config.payments) {
     config.payments = new RdsPaymentRepository(pool, clientFor(config).id);
   }
+}
+
+function emptyResult(): ReconciliationResult {
+  return {
+    processed: 0,
+    confirmed: 0,
+    markedFailed: 0,
+    stillPending: 0,
+    providerErrors: 0,
+    errors: [],
+  };
 }
