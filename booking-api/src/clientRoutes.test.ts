@@ -446,8 +446,8 @@ describe("a client that takes cards through another provider", () => {
     });
   }
 
+  // POST /holds exists for this client too, as its Tilopay card hold (tilopayRoutes.test.ts).
   const paypalPaths = [
-    "/holds",
     "/paypal/order",
     "/paypal/capture",
     "/bookings/00000000-0000-4000-8000-000000000001/paypal/create-order",
@@ -478,16 +478,17 @@ describe("payment methods", () => {
     });
   });
 
-  it("reports cards off for a client whose provider has no payment flow yet", async () => {
-    const tilo: ClientConfig = { ...acmeClient, id: "tilo", reservationPrefix: "TIL", payments: { provider: "tilopay" } };
+  it.each([
+    [{ provider: "tilopay" as const }, { enabled: true, provider: "tilopay" }],
+    [{ provider: "tilopay" as const, cardEnabled: false }, { enabled: false, provider: null }],
+  ])("reports cards for a Tilopay client with %j", async (payments, card) => {
+    const tilo: ClientConfig = { ...acmeClient, id: "tilo", reservationPrefix: "TIL", payments };
     const handler = createBookingApiHandler(baseConfig(["tilo"]), {
       clients: [...REGISTRY, tilo],
       clientSecretEntries: { tilo: new StaticClientSecretEntry(ACME_SECRETS) },
     });
     const response = await handler(event("GET", "/api/c/tilo/payment-methods", { origin: ACME_ORIGIN }));
-    expect(bodyOf(response)).toEqual({
-      paymentMethods: { card: { enabled: false, provider: null }, bankDeposit: { enabled: true } },
-    });
+    expect(bodyOf(response)).toEqual({ paymentMethods: { card, bankDeposit: { enabled: true } } });
   });
 });
 

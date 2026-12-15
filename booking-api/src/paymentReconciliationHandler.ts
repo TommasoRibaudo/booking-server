@@ -5,6 +5,8 @@ import { getPool } from "./db";
 import { createObservability } from "./observability";
 import { RdsPaymentRepository } from "./payments";
 import { createPayPalClient } from "./paypalClient";
+import { RdsHoldRepository } from "./holds";
+import { reconcileTilopayPayments } from "./tilopayPayments";
 import { reconcilePendingPayments, ReconciliationResult } from "./paymentReconciliation";
 import { runForEachClient } from "./clientJobs";
 import { BookingApiConfig, BookingSecretProvider, ObservabilityLogger } from "./types";
@@ -45,9 +47,29 @@ export async function runReconciliation(
   logger: ObservabilityLogger,
   poolSecrets: BookingSecretProvider
 ): Promise<ReconciliationResult> {
-  // Only PayPal payments are reconciled here. A client whose cards go through
-  // another provider has no PayPal credentials, and no PayPal payment to check.
-  if (paymentProviderFor(clientFor(config)) !== "paypal") {
+  const provider = paymentProviderFor(clientFor(config));
+
+  // A Tilopay client: its own lookup, against Tilopay (tilopayPayments.ts).
+  if (provider === "tilopay") {
+    await ensureRepositories(config, poolSecrets, { holds: true });
+    if (!config.bookingSessions || !config.payments || !config.holds) {
+      logger.warn("payment_reconciliation_no_repositories", { provider });
+      return emptyResult();
+    }
+    const tilopay = await reconcileTilopayPayments(config, logger);
+    return {
+      processed: tilopay.processed,
+      confirmed: tilopay.confirmed,
+      markedFailed: tilopay.markedFailed,
+      stillPending: tilopay.stillPending,
+      providerErrors: tilopay.providerErrors,
+      errors: [],
+    };
+  }
+
+  // Anything other than PayPal from here on has nothing to reconcile: no
+  // credentials, and no payment to check.
+  if (provider !== "paypal") {
     logger.info("payment_reconciliation_skipped", { reason: "client_not_on_paypal" });
     return emptyResult();
   }
@@ -74,8 +96,12 @@ export async function runReconciliation(
   });
 }
 
-async function ensureRepositories(config: BookingApiConfig, poolSecrets: BookingSecretProvider): Promise<void> {
-  if (config.bookingSessions && config.payments) {
+async function ensureRepositories(
+  config: BookingApiConfig,
+  poolSecrets: BookingSecretProvider,
+  options: { holds?: boolean } = {}
+): Promise<void> {
+  if (config.bookingSessions && config.payments && (!options.holds || config.holds)) {
     return;
   }
 
@@ -86,6 +112,9 @@ async function ensureRepositories(config: BookingApiConfig, poolSecrets: Booking
   }
   if (!config.payments) {
     config.payments = new RdsPaymentRepository(pool, clientFor(config).id);
+  }
+  if (options.holds && !config.holds) {
+    config.holds = new RdsHoldRepository(pool, clientFor(config).id);
   }
 }
 

@@ -99,6 +99,18 @@ export interface ClientRuntimeSettings {
    * the client's own secret entry.
    */
   captchaProvider?: CaptchaProvider;
+  /**
+   * For a client on Tilopay. Tilopay has one host for test and production; the
+   * mode is a switch on the merchant account. `environment` is the mode this
+   * server expects, and a payment Tilopay reports in the other mode never
+   * confirms a booking, so a test payment can't confirm a real stay and the
+   * other way round.
+   */
+  tilopay?: {
+    environment: "test" | "production";
+    /** Overrides Tilopay's API base URL (local mocks). */
+    baseUrl?: string;
+  };
   /** Overrides the PayPal API base URL (e.g. sandbox while the client is being tested). */
   paypalBaseUrl?: string;
   email: {

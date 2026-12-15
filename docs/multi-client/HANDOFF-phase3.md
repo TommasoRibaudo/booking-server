@@ -130,13 +130,16 @@ The name is `booking-server/prod/client/jaco`. It holds a JSON object. Every val
   "smoobuApiSecret": "…",
   "smoobuWebhookSecret": "…",
   "portalSessionSecret": "<new random value, e.g. openssl rand -base64 48>",
+  "tilopayApiKey": "<from Tilopay: Admin > Integración con plataformas>",
+  "tilopayApiUser": "<same place>",
+  "tilopayApiPassword": "<same place>",
   "captchaSecretKey": "<optional>",
   "ga4ApiSecret": "<optional>",
   "metaCapiAccessToken": "<optional>"
 }
 ```
 
-Jaco takes cards through Tilopay, so the entry has no PayPal credentials (`paypalClientId`, `paypalClientSecret`, `paypalWebhookId`). They are required only from a client on PayPal, and refused from one that isn't. Tilopay's credentials are added when its payment flow is built. `captchaSecretKey` is the secret of Jaco's own reCAPTCHA v3 keys for jacovacation.com.
+Jaco takes cards through Tilopay, so the entry has no PayPal credentials (`paypalClientId`, `paypalClientSecret`, `paypalWebhookId`). They are required only from a client on PayPal, and refused from one that isn't. The three Tilopay values may be left out until Diana's account exists; card payments then fail closed (503), and stay off anyway until `cardEnabled` is turned on. Tilopay has one host for test and production; the mode is a switch on the account, so `settings.tilopay.environment` in Jaco's client config must match it. `captchaSecretKey` is the secret of Jaco's own reCAPTCHA v3 keys for jacovacation.com.
 
 The server rejects the entry (503 on Jaco's routes only) if:
 - it contains `rdsConnectionString` or `bookingEncryptionKeyBase64`, which are shared and come from Kalawala's entry;

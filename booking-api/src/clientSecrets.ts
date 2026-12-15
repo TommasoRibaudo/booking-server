@@ -13,7 +13,8 @@
  *   paypalClientId, paypalClientSecret, paypalWebhookId, for a client that
  *   takes cards through PayPal (a client with another provider leaves them
  *   out, and they read as empty);
- *   and optionally captchaSecretKey, ga4ApiSecret, metaCapiAccessToken.
+ *   and optionally captchaSecretKey, ga4ApiSecret, metaCapiAccessToken, and
+ *   tilopayApiKey, tilopayApiUser, tilopayApiPassword for a Tilopay client.
  *
  * Two values are server-wide and still come from the default entry: the
  * database connection string (there is one database) and the booking
@@ -30,7 +31,16 @@ const REQUIRED_CLIENT_FIELDS = ["smoobuApiKey", "smoobuApiSecret", "smoobuWebhoo
 /** Required only from a client that takes cards through PayPal. */
 const PAYPAL_CLIENT_FIELDS = ["paypalClientId", "paypalClientSecret", "paypalWebhookId"] as const;
 
-const OPTIONAL_CLIENT_FIELDS = ["captchaSecretKey", "ga4ApiSecret", "metaCapiAccessToken"] as const;
+const OPTIONAL_CLIENT_FIELDS = [
+  "captchaSecretKey",
+  "ga4ApiSecret",
+  "metaCapiAccessToken",
+  // Optional so the entry can exist before Tilopay's credentials do. Tilopay
+  // calls fail closed (503) while they are missing.
+  "tilopayApiKey",
+  "tilopayApiUser",
+  "tilopayApiPassword",
+] as const;
 
 /** Values that belong to the server, not to a client. */
 const SERVER_WIDE_FIELDS = ["rdsConnectionString", "bookingEncryptionKeyBase64"] as const;

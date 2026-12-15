@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Local stand-ins for Smoobu and PayPal.
+ * Local stand-ins for Smoobu, PayPal and Tilopay.
  *
  * Smoobu has no sandbox — every call hits live inventory and a createReservation
  * really blocks dates on real properties. So local development points
@@ -11,6 +11,8 @@
  * Both providers are served from one process because their paths don't overlap:
  *   Smoobu  /booking/*, /api/rates, /api/reservations, /api/apartments
  *   PayPal  /v1/oauth2/token, /v2/checkout/orders
+ *   Tilopay /tilopay/api/v1/* (set TILOPAY_BASE_URL=http://localhost:4010/tilopay/api/v1
+ *           on the API), and its payment page /mock-tilopay/pay
  *
  * State is in-memory: restarting resets every reservation and order.
  */
@@ -40,6 +42,10 @@ const NIGHTLY_PRICE_BY_APARTMENT = new Map(APARTMENTS.map((apartment, index) => 
 const state = {
   reservations: new Map(),
   orders: new Map(),
+  /** Tilopay: every attempt, by order number. */
+  tilopayAttempts: new Map(),
+  /** Tilopay: payment pages handed out, by page id. */
+  tilopayPages: new Map(),
   /** Dates deliberately marked unavailable, as `${apartmentId}:${YYYY-MM-DD}`. */
   blockedDates: new Set(),
 };
@@ -383,6 +389,84 @@ function handleGetOrder(orderId, res) {
   });
 }
 
+// ── Tilopay ──────────────────────────────────────────────────────────────────
+// Shapes from tilopay.com/developers (login, processPayment, consult). The
+// payment page offers "pay" and "decline" and sends the guest back the way
+// Tilopay does, with code/order/tpt/auth on the redirect URL. The real server
+// never trusts that redirect: it asks consult, which this mock also answers.
+// Attempts are recorded in test mode ("Test"), so an API expecting
+// settings.tilopay.environment "test" accepts them.
+
+function handleTilopayProcessPayment(body, res) {
+  if (body.type === undefined && (!body.key || !body.orderNumber || !body.amount || !body.redirect)) {
+    return sendJson(res, 200, { type: "400", message: "Missing required fields." });
+  }
+  const pageId = `${RUN_SEED}-${String(counters.nextOrderNumber++).padStart(4, "0")}`;
+  state.tilopayPages.set(pageId, {
+    orderNumber: body.orderNumber,
+    amount: body.amount,
+    currency: body.currency,
+    redirect: body.redirect,
+  });
+  console.log(`[tilopay] payment page ${pageId} for ${body.orderNumber}: ${body.amount} ${body.currency}`);
+  sendJson(res, 200, { type: "100", html: "Use url redirect", url: `http://localhost:${PORT}/mock-tilopay/pay?page=${pageId}` });
+}
+
+function handleTilopayPage(url, res) {
+  const pageId = url.searchParams.get("page");
+  const page = state.tilopayPages.get(pageId);
+  if (!page) {
+    res.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
+    return res.end("Unknown payment page");
+  }
+  const result = url.searchParams.get("result");
+  if (!result) {
+    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+    return res.end(`<!doctype html><html><head><meta charset="utf-8"><title>Mock Tilopay</title></head>
+<body style="font-family:system-ui;padding:3rem;text-align:center">
+<h1>Mock Tilopay</h1><p>Order <strong>${page.orderNumber}</strong>: ${page.amount} ${page.currency}</p>
+<p><a href="?page=${pageId}&result=pay">Pay</a> · <a href="?page=${pageId}&result=decline">Decline</a></p>
+</body></html>`);
+  }
+  const approved = result === "pay";
+  const attempts = state.tilopayAttempts.get(page.orderNumber) ?? [];
+  const tpt = String(counters.nextOrderNumber++);
+  const auth = approved ? String(100000 + Number(tpt) % 900000) : "";
+  attempts.push({
+    id_tilopay: Number(tpt),
+    orderNumber: page.orderNumber,
+    amount: page.amount,
+    currency: page.currency,
+    code: approved ? "1" : "2",
+    auth,
+    response: approved ? "Transacción aprobada" : "Transacción denegada",
+    environment: "Test",
+    type: "Payment",
+  });
+  state.tilopayAttempts.set(page.orderNumber, attempts);
+  const query = new URLSearchParams({
+    code: approved ? "1" : "2",
+    description: approved ? "Transaction is approved." : "Transaction was declined.",
+    auth,
+    order: page.orderNumber,
+    tpt,
+    "tilopay-transaction": tpt,
+    OrderHash: "0".repeat(64),
+  });
+  const redirectTo = `${page.redirect}${page.redirect.includes("?") ? "&" : "?"}${query}`;
+  console.log(`[tilopay] ${approved ? "paid" : "declined"} ${page.orderNumber} (tpt ${tpt}), redirecting to ${redirectTo}`);
+  res.writeHead(302, { Location: redirectTo });
+  res.end();
+}
+
+function handleTilopayConsult(body, res) {
+  const attempts = state.tilopayAttempts.get(body.orderNumber);
+  if (!attempts) {
+    return sendJson(res, 200, { type: "400", message: `Order number: ${body.orderNumber} does not exist` });
+  }
+  sendJson(res, 200, { type: "200", message: "", response: attempts });
+}
+
 // ── routing ──────────────────────────────────────────────────────────────────
 
 const server = http.createServer(async (req, res) => {
@@ -433,10 +517,26 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+  // Tilopay
+  if (req.method === "POST" && pathname === "/tilopay/api/v1/login") {
+    return sendJson(res, 200, { access_token: "mock-tilopay-token", token_type: "bearer", expires_in: 86400 });
+  }
+  if (req.method === "POST" && pathname === "/tilopay/api/v1/processPayment") {
+    return handleTilopayProcessPayment(body, res);
+  }
+  if (req.method === "POST" && pathname === "/tilopay/api/v1/consult") {
+    return handleTilopayConsult(body, res);
+  }
+  if (req.method === "GET" && pathname === "/mock-tilopay/pay") {
+    return handleTilopayPage(url, res);
+  }
+
   // Test affordance: POST /mock/reset clears all in-memory state.
   if (req.method === "POST" && pathname === "/mock/reset") {
     state.reservations.clear();
     state.orders.clear();
+    state.tilopayAttempts.clear();
+    state.tilopayPages.clear();
     state.blockedDates.clear();
     console.log("[mock] state reset");
     return sendJson(res, 200, { reset: true });
@@ -447,7 +547,7 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, () => {
-  console.log(`mock Smoobu + PayPal listening on http://localhost:${PORT}`);
+  console.log(`mock Smoobu + PayPal + Tilopay listening on http://localhost:${PORT}`);
   console.log(`  set SMOOBU_BASE_URL=http://localhost:${PORT}`);
   console.log(`  set PAYPAL_BASE_URL=http://localhost:${PORT}`);
 });
