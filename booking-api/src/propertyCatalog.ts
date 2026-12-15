@@ -28,7 +28,7 @@ export const BOOKING_PROPERTIES: BookingProperty[] = kalawalaProperties;
 /**
  * Whether the home accepts a pet. Derived from the `pet` amenity so the badge a
  * guest sees on the card and the filter behind the "travelling with a pet"
- * toggle can never disagree: Casa Geco, Rana, Tucano and Pappagallo.
+ * toggle can never disagree: Casa Geco, Rana, Tucano, Pappagallo and Lirio.
  */
 export function isPetFriendly(property: BookingProperty): boolean {
   return property.amenities.some((amenity) => amenity.code === "pet");

@@ -1479,8 +1479,8 @@ function requireProperty(catalog: PropertyCatalog, propertyId: string): BookingP
 
 /**
  * Returns whether the booking carries a pet, rejecting the request when the
- * chosen home does not accept one. Casa Geco, Rana, Tucano and Pappagallo are
- * the only pet-friendly homes.
+ * chosen home does not accept one. Casa Geco, Rana, Tucano, Pappagallo and
+ * Lirio are the only pet-friendly homes.
  */
 function requirePetFriendlyIfPet(holdRequest: HoldRequest, property: BookingProperty): boolean {
   if (!holdRequest.withPet) {
