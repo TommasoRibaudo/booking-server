@@ -321,6 +321,30 @@ Response notes:
 - `properties[].actions.viewListingUrl` must be rendered as an `<a>` with `target="_blank"` and `rel="noopener noreferrer"`.
 - Search results may be short-cacheable server-side for 10 to 120 seconds, but hold creation must always recheck Smoobu.
 
+## Endpoint: Payment Methods
+
+`GET /api/payment-methods` (Kalawala) and `GET /api/c/<client>/payment-methods` (other clients).
+
+How a guest of this client can pay right now. A site shows only the options that are on: a client can book by bank deposit only while its card provider is being set up.
+
+Response `200`, `Cache-Control: public, max-age=300`:
+
+```json
+{
+  "paymentMethods": {
+    "card": { "enabled": true, "provider": "paypal" },
+    "bankDeposit": { "enabled": true }
+  }
+}
+```
+
+- `card.provider` is `"paypal"` or `"tilopay"`, and `null` when `card.enabled` is false.
+- Cards are off when the client has switched them off (`payments.cardEnabled: false` in its config) or its provider has no payment flow on the server yet. Their hold and order routes then return 404. Capture and webhook routes stay, so a payment already under way still completes.
+- Bank deposit is on for every client.
+- Rate-limited as a public read. No idempotency key or captcha.
+
+Kalawala: cards on through PayPal, as before. Jaco: cards off (bank deposit only) until a live Tilopay payment has passed.
+
 ## Endpoint: Calendar Price Dots
 
 ```text

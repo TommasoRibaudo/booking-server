@@ -9,9 +9,10 @@
  * prefix comes from BOOKING_API_CLIENT_SECRETS_ID_PREFIX
  * (e.g. "booking-server/prod/client/"). The entry holds only that business's
  * credentials:
- *   smoobuApiKey, smoobuApiSecret, smoobuWebhookSecret,
- *   paypalClientId, paypalClientSecret, paypalWebhookId,
- *   portalSessionSecret
+ *   smoobuApiKey, smoobuApiSecret, smoobuWebhookSecret, portalSessionSecret;
+ *   paypalClientId, paypalClientSecret, paypalWebhookId, for a client that
+ *   takes cards through PayPal (a client with another provider leaves them
+ *   out, and they read as empty);
  *   and optionally captchaSecretKey, ga4ApiSecret, metaCapiAccessToken.
  *
  * Two values are server-wide and still come from the default entry: the
@@ -24,15 +25,10 @@ import { SecretsManagerClient, GetSecretValueCommand } from "@aws-sdk/client-sec
 import { ApiError } from "./http/errors";
 import { BookingProviderSecrets, BookingSecretProvider, FieldErrors } from "./types";
 
-const REQUIRED_CLIENT_FIELDS = [
-  "smoobuApiKey",
-  "smoobuApiSecret",
-  "smoobuWebhookSecret",
-  "paypalClientId",
-  "paypalClientSecret",
-  "paypalWebhookId",
-  "portalSessionSecret",
-] as const;
+const REQUIRED_CLIENT_FIELDS = ["smoobuApiKey", "smoobuApiSecret", "smoobuWebhookSecret", "portalSessionSecret"] as const;
+
+/** Required only from a client that takes cards through PayPal. */
+const PAYPAL_CLIENT_FIELDS = ["paypalClientId", "paypalClientSecret", "paypalWebhookId"] as const;
 
 const OPTIONAL_CLIENT_FIELDS = ["captchaSecretKey", "ga4ApiSecret", "metaCapiAccessToken"] as const;
 
@@ -41,8 +37,18 @@ const SERVER_WIDE_FIELDS = ["rdsConnectionString", "bookingEncryptionKeyBase64"]
 
 export type ClientOwnSecrets = Pick<
   BookingProviderSecrets,
-  (typeof REQUIRED_CLIENT_FIELDS)[number] | (typeof OPTIONAL_CLIENT_FIELDS)[number]
+  | (typeof REQUIRED_CLIENT_FIELDS)[number]
+  | (typeof PAYPAL_CLIENT_FIELDS)[number]
+  | (typeof OPTIONAL_CLIENT_FIELDS)[number]
 >;
+
+/** What a client's entry must hold, which depends on its card provider. */
+export interface ClientSecretRequirements {
+  /** The PayPal credentials are required. True unless the client's cards go through another provider. */
+  paypal: boolean;
+}
+
+const PAYPAL_CLIENT: ClientSecretRequirements = { paypal: true };
 
 /** One client's own Secrets Manager entry. */
 export interface ClientSecretEntry {
@@ -60,7 +66,8 @@ export class AwsSdkClientSecretEntry implements ClientSecretEntry {
   constructor(
     private readonly secretId: string,
     private readonly cacheTtlMs: number = DEFAULT_CACHE_TTL_MS,
-    private readonly now: () => number = Date.now
+    private readonly now: () => number = Date.now,
+    private readonly requirements: ClientSecretRequirements = PAYPAL_CLIENT
   ) {}
 
   async get(): Promise<ClientOwnSecrets> {
@@ -89,7 +96,7 @@ export class AwsSdkClientSecretEntry implements ClientSecretEntry {
       throw clientSecretError("secrets_invalid", "Client secret must be valid JSON.", { secrets: ["invalid_json"] });
     }
 
-    const value = validateClientSecrets(parsed, `secret:${this.secretId}`);
+    const value = validateClientSecrets(parsed, `secret:${this.secretId}`, this.requirements);
     this.cached = { value, expiresAt: now + this.cacheTtlMs };
     return value;
   }
@@ -99,8 +106,12 @@ export class StaticClientSecretEntry implements ClientSecretEntry {
   readonly source = "static";
   private readonly value: ClientOwnSecrets;
 
-  constructor(value: unknown, sourceLabel = "static client secrets") {
-    this.value = validateClientSecrets(value, sourceLabel);
+  constructor(
+    value: unknown,
+    sourceLabel = "static client secrets",
+    requirements: ClientSecretRequirements = PAYPAL_CLIENT
+  ) {
+    this.value = validateClientSecrets(value, sourceLabel, requirements);
   }
 
   async get(): Promise<ClientOwnSecrets> {
@@ -154,7 +165,11 @@ export class ClientSecretProvider implements BookingSecretProvider {
   }
 }
 
-export function validateClientSecrets(value: unknown, sourceLabel = "client secrets"): ClientOwnSecrets {
+export function validateClientSecrets(
+  value: unknown,
+  sourceLabel = "client secrets",
+  requirements: ClientSecretRequirements = PAYPAL_CLIENT
+): ClientOwnSecrets {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     throw clientSecretError("secrets_invalid", "Client secret must be a JSON object.", { secrets: ["object_required"] });
   }
@@ -163,7 +178,7 @@ export function validateClientSecrets(value: unknown, sourceLabel = "client secr
   const errors: FieldErrors = {};
   const result: Partial<ClientOwnSecrets> = {};
 
-  for (const field of REQUIRED_CLIENT_FIELDS) {
+  const readRequired = (field: (typeof REQUIRED_CLIENT_FIELDS)[number] | (typeof PAYPAL_CLIENT_FIELDS)[number]) => {
     const raw = body[field];
     if (typeof raw !== "string" || raw.trim().length === 0) {
       errors[field] = ["required"];
@@ -171,6 +186,23 @@ export function validateClientSecrets(value: unknown, sourceLabel = "client secr
       errors[field] = ["too_short"];
     } else {
       result[field] = raw.trim();
+    }
+  };
+
+  for (const field of REQUIRED_CLIENT_FIELDS) {
+    readRequired(field);
+  }
+
+  for (const field of PAYPAL_CLIENT_FIELDS) {
+    if (requirements.paypal) {
+      readRequired(field);
+    } else if (body[field] !== undefined) {
+      // Credentials for a provider the client doesn't use are a copy-paste
+      // mistake, most likely another client's.
+      errors[field] = ["not_used_by_client"];
+    } else {
+      // Read as empty: nothing calls PayPal for this client.
+      result[field] = "";
     }
   }
 

@@ -6,7 +6,7 @@
 import { BOOKING_LANGUAGES } from "../../bookingSessions";
 import { enabledClients } from "../../clientConfig";
 import { isValidSlugForClient } from "../../slugRules";
-import { getClient, paymentProviderFor } from "..";
+import { cardPaymentProviderFor, getClient, paymentProviderFor } from "..";
 import { kalawalaClient } from "../kalawala";
 import { jacoClient } from ".";
 import { jacoHomePlan, jacoThumbnailUrl } from "./properties";
@@ -29,6 +29,16 @@ describe("Jaco client", () => {
   it("takes cards through Tilopay, not PayPal", () => {
     expect(paymentProviderFor(jacoClient)).toBe("tilopay");
     expect(paymentProviderFor(kalawalaClient)).toBe("paypal");
+  });
+
+  it("books by bank deposit only until Tilopay is switched on", () => {
+    expect(jacoClient.payments).toEqual({ provider: "tilopay", cardEnabled: false });
+    expect(cardPaymentProviderFor(jacoClient)).toBeNull();
+    expect(cardPaymentProviderFor(kalawalaClient)).toBe("paypal");
+  });
+
+  it("checks the reCAPTCHA v3 tokens the site sends", () => {
+    expect(jacoClient.settings?.captchaProvider).toBe("recaptcha");
   });
 
   it("links to the site's own booking and listing pages", () => {

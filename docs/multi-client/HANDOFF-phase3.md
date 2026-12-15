@@ -129,15 +129,14 @@ The name is `booking-server/prod/client/jaco`. It holds a JSON object. Every val
   "smoobuApiKey": "…",
   "smoobuApiSecret": "…",
   "smoobuWebhookSecret": "…",
-  "paypalClientId": "…",
-  "paypalClientSecret": "…",
-  "paypalWebhookId": "…",
   "portalSessionSecret": "<new random value, e.g. openssl rand -base64 48>",
   "captchaSecretKey": "<optional>",
   "ga4ApiSecret": "<optional>",
   "metaCapiAccessToken": "<optional>"
 }
 ```
+
+Jaco takes cards through Tilopay, so the entry has no PayPal credentials (`paypalClientId`, `paypalClientSecret`, `paypalWebhookId`). They are required only from a client on PayPal, and refused from one that isn't. Tilopay's credentials are added when its payment flow is built. `captchaSecretKey` is the secret of Jaco's own reCAPTCHA v3 keys for jacovacation.com.
 
 The server rejects the entry (503 on Jaco's routes only) if:
 - it contains `rdsConnectionString` or `bookingEncryptionKeyBase64`, which are shared and come from Kalawala's entry;

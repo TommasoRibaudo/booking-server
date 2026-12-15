@@ -468,3 +468,68 @@ describe("a client that takes cards through another provider", () => {
     expect(bodyOf(response)).not.toMatchObject({ error: { message: "Endpoint not found." } });
   });
 });
+
+describe("payment methods", () => {
+  it("tells Kalawala's site that cards go through PayPal, as today", async () => {
+    const response = await setup().handler(event("GET", "/api/payment-methods", { origin: KALAWALA_ORIGIN }));
+    expect(response.statusCode).toBe(200);
+    expect(bodyOf(response)).toEqual({
+      paymentMethods: { card: { enabled: true, provider: "paypal" }, bankDeposit: { enabled: true } },
+    });
+  });
+
+  it("reports cards off for a client whose provider has no payment flow yet", async () => {
+    const tilo: ClientConfig = { ...acmeClient, id: "tilo", reservationPrefix: "TIL", payments: { provider: "tilopay" } };
+    const handler = createBookingApiHandler(baseConfig(["tilo"]), {
+      clients: [...REGISTRY, tilo],
+      clientSecretEntries: { tilo: new StaticClientSecretEntry(ACME_SECRETS) },
+    });
+    const response = await handler(event("GET", "/api/c/tilo/payment-methods", { origin: ACME_ORIGIN }));
+    expect(bodyOf(response)).toEqual({
+      paymentMethods: { card: { enabled: false, provider: null }, bankDeposit: { enabled: true } },
+    });
+  });
+});
+
+describe("a PayPal client with card payments switched off", () => {
+  const depositOnly: ClientConfig = {
+    ...acmeClient,
+    id: "deponly",
+    reservationPrefix: "DEP",
+    tokens: { portalType: "DEP-portal", signedType: "DEP-signed", signedKeyLabel: "dep-signed-token-v1" },
+    payments: { provider: "paypal", cardEnabled: false },
+  };
+
+  function handler() {
+    return createBookingApiHandler(baseConfig(["deponly"]), {
+      clients: [...REGISTRY, depositOnly],
+      clientSecretEntries: { deponly: new StaticClientSecretEntry(ACME_SECRETS) },
+    });
+  }
+  const writeHeaders = { "idempotency-key": "route-test-idempotency-key-0002" };
+  const notFound = { error: { message: "Endpoint not found." } };
+
+  it.each(["/holds", "/paypal/order", "/bookings/00000000-0000-4000-8000-000000000001/paypal/create-order"])(
+    "can't start a card payment at %s",
+    async (path) => {
+      const response = await handler()(event("POST", `/api/c/deponly${path}`, { body: {}, headers: writeHeaders, origin: ACME_ORIGIN }));
+      expect(response.statusCode).toBe(404);
+      expect(bodyOf(response)).toMatchObject(notFound);
+    }
+  );
+
+  it.each([
+    "/paypal/capture",
+    "/bookings/00000000-0000-4000-8000-000000000001/paypal/capture",
+    "/webhooks/paypal",
+    "/deposit-holds",
+  ])("still has %s, so payments under way and deposits go through", async (path) => {
+    const response = await handler()(event("POST", `/api/c/deponly${path}`, { body: {}, headers: writeHeaders, origin: ACME_ORIGIN }));
+    expect(bodyOf(response)).not.toMatchObject(notFound);
+  });
+
+  it("tells the site cards are off", async () => {
+    const response = await handler()(event("GET", "/api/c/deponly/payment-methods", { origin: ACME_ORIGIN }));
+    expect(bodyOf(response)).toMatchObject({ paymentMethods: { card: { enabled: false, provider: null } } });
+  });
+});

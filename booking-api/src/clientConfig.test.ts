@@ -207,6 +207,19 @@ describe("client secrets", () => {
     );
   });
 
+  it("lets a client that isn't on PayPal leave the PayPal credentials out", () => {
+    const { paypalClientId: _id, paypalClientSecret: _secret, paypalWebhookId: _webhook, ...withoutPayPal } = ACME_OWN;
+    const secrets = validateClientSecrets(withoutPayPal, "test", { paypal: false });
+    expect(secrets).toMatchObject({ paypalClientId: "", paypalClientSecret: "", paypalWebhookId: "" });
+    expect(secrets.smoobuApiKey).toBe(ACME_OWN.smoobuApiKey);
+    // A PayPal client still needs them.
+    expect(() => validateClientSecrets(withoutPayPal)).toThrow(/invalid/);
+  });
+
+  it("refuses PayPal credentials from a client that isn't on PayPal", () => {
+    expect(() => validateClientSecrets(ACME_OWN, "test", { paypal: false })).toThrow(/invalid/);
+  });
+
   it("does not change the server provider's result", async () => {
     const server = new StaticSecretProvider(KALAWALA_SECRETS);
     await new ClientSecretProvider(server, new StaticClientSecretEntry(ACME_OWN)).getSecrets();
@@ -274,5 +287,57 @@ describe("reservation ids", () => {
 
   it("an unregistered client never mints a KWL- id", () => {
     expect(reservationPrefixFor("acme")).toBe("ACM");
+  });
+});
+
+describe("per-client hold lifetimes and CAPTCHA provider", () => {
+  function configWith(settings: Partial<NonNullable<ClientConfig["settings"]>>, base = kalawalaBase()): BookingApiConfig {
+    const client: ClientConfig = { ...acmeClient, settings: { ...acmeClient.settings!, ...settings } };
+    return configForClient(base, client, { secretEntry: new StaticClientSecretEntry(ACME_OWN) });
+  }
+
+  it("uses the server's values when the client sets none", () => {
+    const base = kalawalaBase();
+    const config = acmeConfig(base);
+    expect(config.hold).toEqual(base.hold);
+    expect(config.deposit).toEqual(base.deposit);
+    expect(config.abuseProtection.captchaVerifier?.provider).toBe(base.abuseProtection.captchaVerifier?.provider);
+  });
+
+  it("uses the client's own hold lifetimes, leaving Kalawala's alone", () => {
+    const base = kalawalaBase();
+    const before = { hold: { ...base.hold }, deposit: { ...base.deposit! } };
+    const config = configWith({ holds: { cardHoldTtlMinutes: 25, depositHoldTtlHours: 12 } }, base);
+    expect(config.hold).toEqual({ ...base.hold, defaultTtlMinutes: 25 });
+    expect(config.deposit).toEqual({ ...base.deposit, holdTtlHours: 12 });
+    expect({ hold: base.hold, deposit: base.deposit }).toEqual(before);
+  });
+
+  it("sets only the hold lifetime the client names", () => {
+    const base = kalawalaBase();
+    const config = configWith({ holds: { depositHoldTtlHours: 12 } }, base);
+    expect(config.hold.defaultTtlMinutes).toBe(base.hold.defaultTtlMinutes);
+    expect(config.deposit?.holdTtlHours).toBe(12);
+  });
+
+  it.each([0, -5, 1.5, Number.NaN])("refuses a hold lifetime of %p", (value) => {
+    expect(() => configWith({ holds: { cardHoldTtlMinutes: value } })).toThrow(/whole number above zero/);
+  });
+
+  it("uses the client's CAPTCHA provider, never Kalawala's key", () => {
+    const base = kalawalaBase();
+    const config = configWith({ captchaProvider: "recaptcha" }, base);
+    expect(config.abuseProtection.captchaVerifier).toEqual({ provider: "recaptcha" });
+    expect(base.abuseProtection.captchaVerifier).toMatchObject({ provider: "hcaptcha", secretKey: "kalawala-env-captcha-secret" });
+  });
+
+  it("drops a verify URL meant for another provider", () => {
+    const base = kalawalaBase();
+    base.abuseProtection.captchaVerifier = { provider: "hcaptcha", verifyUrl: "https://captcha.test/verify" };
+    expect(configWith({ captchaProvider: "recaptcha" }, base).abuseProtection.captchaVerifier).toEqual({ provider: "recaptcha" });
+    expect(configWith({ captchaProvider: "hcaptcha" }, base).abuseProtection.captchaVerifier).toEqual({
+      provider: "hcaptcha",
+      verifyUrl: "https://captcha.test/verify",
+    });
   });
 });
