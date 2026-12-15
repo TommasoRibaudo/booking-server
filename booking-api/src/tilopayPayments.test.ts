@@ -145,7 +145,7 @@ interface Setup {
   tiloConfig: BookingApiConfig;
 }
 
-function setup(client: ClientConfig = tiloClient()): Setup {
+function setup(client: ClientConfig = tiloClient(), logLevel: "silent" | "error" = "silent"): Setup {
   const tilopay = new FakeTilopay();
   const sessions = new InMemoryBookingSessionRepository();
   const holds = new InMemoryHoldRepository();
@@ -157,7 +157,8 @@ function setup(client: ClientConfig = tiloClient()): Setup {
     webhookEvents: new InMemoryWebhookEventRepository(),
     tilopayGateway: tilopay,
   };
-  const handler = createBookingApiHandler(baseConfig(), {
+  const base = { ...baseConfig(), observability: { ...baseConfig().observability, logLevel } };
+  const handler = createBookingApiHandler(base, {
     clients: [kalawalaClient, client],
     clientSecretEntries: { tilo: new StaticClientSecretEntry(TILO_SECRETS, "test", { paypal: false }) },
     clientConfigOverrides: { tilo: overrides },
@@ -399,6 +400,60 @@ describe("Tilopay card payment", () => {
     expect(bodyOf(response).error.code).toBe("payment_received_after_hold_expired");
     expect((await s.sessions.getById(bookingSessionId))?.status).toBe("hold_expired");
     expect((await s.payments.getByBookingSessionId(bookingSessionId))?.status).toBe("refund_flagged");
+  });
+
+  describe("alerts", () => {
+    let errors: jest.SpyInstance;
+    beforeEach(() => {
+      errors = jest.spyOn(console, "error").mockImplementation(() => undefined);
+    });
+    afterEach(() => errors.mockRestore());
+
+    /** Alert lines the "booking state transition failed" alarm counts. */
+    function alarmLines(): Array<Record<string, unknown>> {
+      return errors.mock.calls
+        .map(([line]) => (typeof line === "string" && line.startsWith("{") ? JSON.parse(line) : {}))
+        .filter((entry) => entry.eventType === "operational_alert" && entry.alertName === "booking_state_transition_failed");
+    }
+
+    const loud = () => setup(tiloClient(), "error");
+
+    it("raises the alarm when the guest paid after the hold ended", async () => {
+      const s = loud();
+      const { bookingSessionId, order } = await startPayment(s);
+      await s.sessions.markHoldExpired({ bookingSessionId });
+      s.tilopay.pay(order.orderId);
+      await confirm(s, bookingSessionId, `code=1&order=${order.orderId}`);
+      expect(alarmLines()).toEqual([
+        expect.objectContaining({ errorCode: "tilopay_paid_after_hold_released", client: "tilo", orderNumber: order.orderId }),
+      ]);
+    });
+
+    it("raises the alarm when Tilopay reports a payment that doesn't match", async () => {
+      const s = loud();
+      const { bookingSessionId, order } = await startPayment(s);
+      s.tilopay.pay(order.orderId, { amountCents: 100 });
+      await confirm(s, bookingSessionId, `code=1&order=${order.orderId}`);
+      expect(alarmLines()).toEqual([expect.objectContaining({ errorCode: "tilopay_approved_payment_rejected", client: "tilo" })]);
+    });
+
+    it("raises the alarm when the guest paid twice", async () => {
+      const s = loud();
+      const { bookingSessionId, order } = await startPayment(s);
+      s.tilopay.pay(order.orderId);
+      s.tilopay.pay(order.orderId);
+      const response = await confirm(s, bookingSessionId, `code=1&order=${order.orderId}`);
+      expect(response.statusCode).toBe(200);
+      expect(alarmLines()).toEqual([expect.objectContaining({ errorCode: "tilopay_multiple_approved_payments" })]);
+    });
+
+    it("stays quiet for an ordinary payment", async () => {
+      const s = loud();
+      const { bookingSessionId, order } = await startPayment(s);
+      s.tilopay.pay(order.orderId);
+      await confirm(s, bookingSessionId, `code=1&order=${order.orderId}`);
+      expect(alarmLines()).toEqual([]);
+    });
   });
 
   it("won't hand out a second payment page once Tilopay took the money", async () => {

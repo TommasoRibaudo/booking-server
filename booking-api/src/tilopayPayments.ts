@@ -438,6 +438,7 @@ async function lookUpPayment(
       orderNumber: payment.tilopayOrderNumber,
       transactionIds: approved.map((transaction) => transaction.transactionId),
     });
+    raisePaymentAlert(logger, "tilopay.payment.duplicate", "tilopay_multiple_approved_payments", payment);
   }
 
   if (matching.length === 0) {
@@ -452,6 +453,7 @@ async function lookUpPayment(
         currency,
       })),
     });
+    raisePaymentAlert(logger, "tilopay.payment.verify", "tilopay_approved_payment_rejected", payment);
     return { kind: "unverifiable" };
   }
 
@@ -504,6 +506,7 @@ async function settleApprovedPayment(
         amountCents: transaction.amountCents,
         currency: transaction.currency,
       });
+      raisePaymentAlert(logger, "tilopay.payment.confirm", "tilopay_paid_after_hold_released", payment);
       return { kind: "paid_too_late" };
     }
   }
@@ -741,11 +744,39 @@ function confirmedResponse(
   };
 }
 
+/**
+ * Money Tilopay took that didn't become a confirmed booking. Written as the
+ * operational alert the "booking state transition failed" alarm already counts
+ * (infra/cloudwatch.tf), so it emails the alert list for every client without
+ * an alarm of its own. The log line carries the client.
+ */
+function raisePaymentAlert(logger: ObservabilityLogger, action: string, errorCode: string, payment: PaymentRecord): void {
+  logger.error("operational_alert", {
+    alertName: "booking_state_transition_failed",
+    severity: "critical",
+    entityType: "payment",
+    action,
+    errorCode,
+    bookingSessionId: payment.bookingSessionId,
+    orderNumber: payment.tilopayOrderNumber,
+  });
+}
+
 function jobObservability(logger: ObservabilityLogger): RouteObservability {
   return {
     logger,
     recordProviderCall: (observation) => logger.debug("tilopay_job_provider_call", { ...observation }),
-    recordStateTransition: (observation) => logger.info("tilopay_job_state_transition", { ...observation }),
+    recordStateTransition: (observation) => {
+      if (observation.success) {
+        logger.info("tilopay_job_state_transition", { ...observation });
+        return;
+      }
+      logger.error("operational_alert", {
+        ...observation,
+        alertName: "booking_state_transition_failed",
+        severity: "critical",
+      });
+    },
     recordSecurityEvent: (observation) => logger.warn("tilopay_job_security_event", { ...observation }),
   };
 }
