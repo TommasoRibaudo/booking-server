@@ -58,7 +58,7 @@ encryption_secret_name = "kalawala/dev/encryption"
 # The API serves it only once it is also in booking_api_enabled_clients.
 # extra_clients = {
 #   jaco = {
-#     allowed_origins = ["https://www.jacovacation.com", "https://jacovacation.com", "http://localhost:4321"]
+#     allowed_origins = ["https://www.jacovacation.com", "https://jacovacation.com", "https://jaco-staging.reservaskalawala.com", "http://localhost:4321"]
 #     ses_domain      = "jacovacation.com"
 #     ses_from_email  = "reservas@jacovacation.com"
 #   }

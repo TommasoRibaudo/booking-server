@@ -52,8 +52,16 @@ Smoobu API facts that shape this contract:
 Base path:
 
 ```text
-/api
+/api                 Reservas Kalawala
+/api/c/<client>      every other business, once enabled (e.g. /api/c/jaco)
 ```
+
+Every endpoint in this document exists under both bases, with these differences for a business other than Kalawala:
+
+- Paths are the same after the base: `/api/c/jaco/search`, `/api/c/jaco/portal/login`, and so on.
+- Card-payment endpoints exist only for the business's provider: PayPal's for a PayPal business, Tilopay's for a Tilopay one, and neither while its cards are off. `GET /payment-methods` says which (see "Endpoint: Payment Methods" once #29 is merged).
+- CORS, CAPTCHA, rate limits, hold times, emails and reservation ids (`JCO-…` for Jaco) are the business's own.
+- A business that isn't enabled answers `404 not_found` ("Endpoint not found.") on every path.
 
 Request headers:
 
@@ -320,6 +328,58 @@ Response notes:
 - Raw Smoobu `errorMessages` stay server-side.
 - `properties[].actions.viewListingUrl` must be rendered as an `<a>` with `target="_blank"` and `rel="noopener noreferrer"`.
 - Search results may be short-cacheable server-side for 10 to 120 seconds, but hold creation must always recheck Smoobu.
+
+## Endpoint: Property List
+
+`GET /properties`. The business's homes for its website: every home with a page, including ones taken off Smoobu, so a site can show "not available right now" instead of a 404. No parameters. `Cache-Control: public, max-age=60`.
+
+```json
+{
+  "properties": [
+    {
+      "propertyId": "b8a1f2e7-86d3-4c30-8f6a-8046a5f9a111",
+      "slug": "casa-geco",
+      "name": "Casa Geco",
+      "guestCapacity": 4,
+      "thumbnailUrl": "https://…",
+      "amenities": [{ "code": "pool", "label": "Pool" }],
+      "petFriendly": false,
+      "bookable": true,
+      "parentSlug": null,
+      "unitSlugs": []
+    }
+  ]
+}
+```
+
+`bookable` is whether the home can be searched and booked right now. It follows Smoobu within about a minute. `parentSlug` and `unitSlugs` link a complex and its units (Villas Colibri and its Casas); both are empty for other homes.
+
+## Endpoint: Exchange Rate
+
+`GET /exchange-rate`. Display-only reference rates from US dollars, for showing colón and euro estimates beside dollar prices. Every quote, hold and payment stays in dollars.
+
+```json
+{
+  "base": "USD",
+  "quote": "CRC",
+  "rate": 507.12,
+  "rates": { "CRC": 507.12, "EUR": 0.92 },
+  "source": "open.er-api.com",
+  "fetchedAt": "2031-01-01T00:00:00.000Z",
+  "stale": false,
+  "cache": { "status": "hit", "ttlSeconds": 20000 }
+}
+```
+
+`rate` is the colón rate, kept for older clients. `rates.EUR` is `null` when no source carried it. `stale: true` means every source failed and this is the last known rate (at most 48 hours old). `503 exchange_rate_unavailable` means there is none; hide the estimate.
+
+## Endpoint: Pageview
+
+`POST /metrics/pageview` with `{ "path": "/en/homes/casa-geco", "language": "en" }`. It returns `200 { "status": "ok" }`. The body is an anonymous count, per day, path, language, device type and referrer type, with no cookies and nothing about the visitor, so it needs no consent.
+
+## Endpoint: Resume A Hold
+
+`GET /holds/:bookingSessionId`. Reopens a booking still waiting for payment, from the link in the "payment pending" or deposit-instructions email. It returns the same body as hold creation while the hold is active. For a bank-deposit booking it needs the deposit access token from the email as `Authorization: Bearer`, and also returns `bankInfo` and a fresh `depositAccessToken`. Errors: `404 not_found`, `409 hold_expired`, `409 invalid_booking_state`.
 
 ## Endpoint: Calendar Price Dots
 
@@ -1168,6 +1228,10 @@ Success response:
   "messageKey": "portal.requestReceived"
 }
 ```
+
+## Endpoint: Portal Guest Count
+
+`PUT /portal/reservation/:reservationPublicId/guests` with `{ "guests": 3 }`, signed in (`Authorization: Bearer <portal token>`). It changes the number of guests on a confirmed booking, within the home's capacity, in Smoobu and then in the database. It returns `{ "status": "updated", "message": "…", … }` followed by the same reservation fields as `GET /portal/reservation/:reservationPublicId`. Errors: `400 guest_count_exceeds_capacity`, `400 validation_error`, `409 invalid_booking_state` (not confirmed), `502 provider_error` (Smoobu didn't take the change; nothing was changed).
 
 ## Endpoint: Portal Cancellation Request (deprecated)
 
