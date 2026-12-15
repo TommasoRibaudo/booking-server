@@ -1,9 +1,30 @@
-# Kalawala Booking API
+# Booking API
 
-Task 2.1 scaffold for the backend-only booking engine.
+The booking engine's API, as AWS Lambdas behind API Gateway. It serves
+Reservas Kalawala on `/api/...` and every other enabled business on
+`/api/c/<id>/...` (Jaco Vacation, once switched on). It is separate from the
+websites so Smoobu, payment, database and webhook secrets never reach a browser.
 
-This service is intentionally separate from the CRA frontend so Smoobu, PayPal,
-database, and webhook secrets never enter the browser bundle.
+The endpoints are in `../docs/own_booking_engine/api_contract.md`. Switching a
+business on or off, undoing a change and answering an alarm are in
+`../docs/multi-client/RUNBOOK.md`.
+
+## Businesses
+
+Each business is a `ClientConfig` in `src/clients/<id>/` (Kalawala's settings
+still come from the environment, unchanged). A business other than Kalawala:
+
+- is served only once its id is in `BOOKING_API_ENABLED_CLIENTS`;
+- reads its secrets from its own Secrets Manager entry,
+  `<BOOKING_API_CLIENT_SECRETS_ID_PREFIX><id>`;
+- has its own homes in the `properties` table, and every row it writes carries
+  its `client_id`; repositories never read across businesses
+  (`clientIsolation.pg.test.ts`);
+- may take cards through PayPal or Tilopay, or bank deposit only
+  (`payments.provider`, `payments.cardEnabled`; `GET /payment-methods` tells
+  its website);
+- may set its own hold times and CAPTCHA provider (`settings.holds`,
+  `settings.captchaProvider`).
 
 ## Current Scope
 
@@ -35,14 +56,18 @@ database, and webhook secrets never enter the browser bundle.
   (`rates.CRC`, `rates.EUR`; `rate` is the colón rate, kept for older clients)
   used to show colón and euro estimates beside dollar prices. Display only —
   every quote, hold and payment stays in USD.
-- PayPal hold creation:
+- Card holds and payments (PayPal; Tilopay for Jaco):
   - quote/session validation,
   - just-in-time Smoobu availability recheck,
   - local hold state with overlap protection,
   - Smoobu provisional reservation creation using the blocked channel by default,
-  - idempotent success replay for hold creation retries.
-- Fail-closed placeholder handlers for provider/database work scheduled in later
-  tasks.
+  - idempotent success replay for hold creation retries,
+  - confirmation only on the provider's own server-side answer, never on a
+    browser redirect.
+- Bank-deposit bookings confirmed by staff, with receipt upload.
+- Guest portal: sign-in, reservation, help request, cancellation, guest count.
+- Scheduled jobs, run once per enabled business: hold expiry, payment
+  reconciliation, availability watchdog.
 
 ## Scripts
 
@@ -58,6 +83,27 @@ From inside `booking-api/`, use:
 npm run typecheck
 npm run build
 npm run migrate
+```
+
+## Tests
+
+`npx jest` runs everything that needs no database. Before any change that could
+touch Kalawala, check that the golden snapshots (`kalawalaGolden.test.ts`) pass
+**unchanged**; never update one to make a test pass.
+
+The Postgres suites (`*.pg.test.ts`) are skipped unless `ISOLATION_DATABASE_URL`
+points at a database they may wipe. A throwaway one:
+
+```powershell
+docker run -d --rm --name scratch-pg -e POSTGRES_PASSWORD=scratch -e POSTGRES_DB=scratch -p 5544:5432 postgres:15-alpine
+```
+
+```powershell
+$env:ISOLATION_DATABASE_URL = "postgres://postgres:scratch@localhost:5544/scratch"; npx jest --runInBand "\.pg\."
+```
+
+```powershell
+docker stop scratch-pg
 ```
 
 ## Writing migrations
@@ -83,7 +129,9 @@ Two rules that are easy to trip over:
 
 | Variable | Purpose |
 | --- | --- |
-| `BOOKING_API_ALLOWED_ORIGINS` | Comma-separated CORS allowlist. |
+| `BOOKING_API_ALLOWED_ORIGINS` | Comma-separated CORS allowlist (Kalawala). Other businesses list theirs in `settings.allowedOrigins`. |
+| `BOOKING_API_ENABLED_CLIENTS` | Comma-separated ids of the businesses served besides Kalawala. Empty: Kalawala only. Set by Terraform (`booking_api_enabled_clients`). |
+| `BOOKING_API_CLIENT_SECRETS_ID_PREFIX` | Secrets Manager prefix for those businesses' entries, e.g. `booking-server/prod/client/`. |
 | `BOOKING_API_MAX_BODY_BYTES` | Optional JSON body limit, defaults to `65536`. |
 | `BOOKING_API_SECRETS_MANAGER_SECRET_ID` | AWS Secrets Manager secret ID/ARN for the booking provider secret bundle. Required outside local/test. |
 | `BOOKING_API_SECRETS_EXTENSION_ENDPOINT` | Optional AWS Parameters and Secrets Lambda Extension endpoint, defaults to `http://localhost:2773`. |
@@ -104,6 +152,7 @@ Two rules that are easy to trip over:
 | `BOOKING_API_MIGRATION_SSL` | Optional migration runner override. Defaults to TLS enabled; set to `false` only for local PostgreSQL. |
 | `BOOKING_API_MIGRATION_SSL_REJECT_UNAUTHORIZED` | Optional migration runner override. Defaults to `true`; set to `false` only when using a local/self-signed test database. |
 | `SMOOBU_BASE_URL` | Optional Smoobu API origin, defaults to `https://login.smoobu.com`. |
+| `TILOPAY_BASE_URL` | Local only: points every Tilopay business at the mock (`http://localhost:4010/tilopay/api/v1`). Never set in AWS. |
 | `SMOOBU_CUSTOMER_ID` | Required for `POST /api/search`; Smoobu customer/user ID used with configured apartment IDs. |
 | `SMOOBU_TIMEOUT_MS` | Optional outbound Smoobu fetch timeout, defaults to `8000`. |
 | `SMOOBU_MAX_RETRIES` | Optional retry count for idempotent Smoobu calls, defaults to `3`. |
@@ -133,6 +182,11 @@ The Secrets Manager value must be a JSON object with this shape:
   "rdsConnectionString": "postgres://user:password@host:5432/kalawala_booking"
 }
 ```
+
+A business other than Kalawala has its own entry with the same fields, except
+that PayPal's are left out when it doesn't use PayPal, and Tilopay's
+(`tilopayApiKey`, `tilopayApiUser`, `tilopayApiPassword`) are added when it
+does. See `../docs/multi-client/HANDOFF-phase3.md`.
 
 For local tests only, `BOOKING_API_SECRETS_JSON` or individual raw env vars can
 be enabled with `BOOKING_API_ALLOW_INSECURE_ENV_SECRETS=true`. Do not use those

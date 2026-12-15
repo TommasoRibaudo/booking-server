@@ -92,8 +92,14 @@ export const jacoClient: ClientConfig = {
   },
 
   settings: {
-    // http://localhost:4321 is for testing the site; remove it at launch.
-    allowedOrigins: ["https://www.jacovacation.com", "https://jacovacation.com", "http://localhost:4321"],
+    // The staging site (jaco-vacation-web docs/STAGING_SETUP.md) and
+    // http://localhost:4321 are for testing the site; remove both at launch.
+    allowedOrigins: [
+      "https://www.jacovacation.com",
+      "https://jacovacation.com",
+      "https://jaco-staging.reservaskalawala.com",
+      "http://localhost:4321",
+    ],
     bookingPageBaseUrl: "https://www.jacovacation.com",
     // PENDING: Jaco's Smoobu customer id and the channel holds go on.
     smoobu: { customerId: 0, holdChannelId: 11 },

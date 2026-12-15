@@ -58,6 +58,7 @@ describe("Jaco client", () => {
     expect(jacoClient.settings?.allowedOrigins).toEqual([
       "https://www.jacovacation.com",
       "https://jacovacation.com",
+      "https://jaco-staging.reservaskalawala.com",
       "http://localhost:4321",
     ]);
     expect(jacoClient.settings?.bookingPageBaseUrl).toBe("https://www.jacovacation.com");
