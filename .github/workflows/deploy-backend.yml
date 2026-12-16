@@ -233,6 +233,9 @@ jobs:
       - name: Materialise tfvars from secret
         env:
           TFVARS_CONTENT: ${{ needs.setup.outputs.environment == 'prod' && secrets.TFVARS_PROD || secrets.TFVARS_STAGING }}
+          # Public phc_ key (the website ships it too), so a plain repository
+          # variable rather than an edit of the whole TFVARS secret.
+          POSTHOG_PROJECT_API_KEY: ${{ vars.POSTHOG_PROJECT_API_KEY }}
         run: |
           if [ -z "$TFVARS_CONTENT" ]; then
             echo "::error::Missing TFVARS_<ENV> secret — terraform cannot run without it."
@@ -241,6 +244,10 @@ jobs:
           printf '%s' "$TFVARS_CONTENT" > "${{ needs.setup.outputs.tfvars_file }}"
           # Never print the contents; confirm only that it is non-empty.
           echo "Wrote ${{ needs.setup.outputs.tfvars_file }} ($(wc -l < "${{ needs.setup.outputs.tfvars_file }}") lines)."
+          if [ -n "$POSTHOG_PROJECT_API_KEY" ] && ! grep -q '^[[:space:]]*posthog_project_api_key' "${{ needs.setup.outputs.tfvars_file }}"; then
+            printf '\nposthog_project_api_key = "%s"\n' "$POSTHOG_PROJECT_API_KEY" >> "${{ needs.setup.outputs.tfvars_file }}"
+            echo "Added posthog_project_api_key from the repository variable."
+          fi
 
       - name: Terraform Validate
         run: terraform validate
@@ -333,6 +340,9 @@ jobs:
       - name: Materialise tfvars from secret
         env:
           TFVARS_CONTENT: ${{ needs.setup.outputs.environment == 'prod' && secrets.TFVARS_PROD || secrets.TFVARS_STAGING }}
+          # Public phc_ key (the website ships it too), so a plain repository
+          # variable rather than an edit of the whole TFVARS secret.
+          POSTHOG_PROJECT_API_KEY: ${{ vars.POSTHOG_PROJECT_API_KEY }}
         run: |
           if [ -z "$TFVARS_CONTENT" ]; then
             echo "::error::Missing TFVARS_<ENV> secret — terraform cannot run without it."
@@ -341,6 +351,10 @@ jobs:
           printf '%s' "$TFVARS_CONTENT" > "${{ needs.setup.outputs.tfvars_file }}"
           # Never print the contents; confirm only that it is non-empty.
           echo "Wrote ${{ needs.setup.outputs.tfvars_file }} ($(wc -l < "${{ needs.setup.outputs.tfvars_file }}") lines)."
+          if [ -n "$POSTHOG_PROJECT_API_KEY" ] && ! grep -q '^[[:space:]]*posthog_project_api_key' "${{ needs.setup.outputs.tfvars_file }}"; then
+            printf '\nposthog_project_api_key = "%s"\n' "$POSTHOG_PROJECT_API_KEY" >> "${{ needs.setup.outputs.tfvars_file }}"
+            echo "Added posthog_project_api_key from the repository variable."
+          fi
 
       - name: Download plan artifact
         uses: actions/download-artifact@v4
