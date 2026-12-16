@@ -52,3 +52,10 @@ describe("loadConfig — server-side PostHog capture", () => {
     ).toBe("https://us.i.posthog.com");
   });
 });
+
+describe("loadConfig server conversion secrets", () => {
+  it("wires resolveSecrets so the GA4 secret and CAPI token reach the reporter", () => {
+    const config = loadConfig({ GA4_MEASUREMENT_ID: "G-TEST123" });
+    expect(typeof config.serverConversions?.resolveSecrets).toBe("function");
+  });
+});

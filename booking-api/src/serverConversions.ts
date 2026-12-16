@@ -68,6 +68,42 @@ export interface ServerConversionConfig {
   /** Which tenant these events belong to ("kalawala"); sent as `client_id`. */
   clientId?: string;
   timeoutMs?: number;
+  /**
+   * Supplies `ga4ApiSecret` and `metaCapiAccessToken` from Secrets Manager at
+   * call time. loadConfig sets it; without it those two values are never
+   * filled in from the secret, so GA4 and Meta stay off.
+   */
+  resolveSecrets?: () => Promise<Pick<ServerConversionConfig, "ga4ApiSecret" | "metaCapiAccessToken">>;
+}
+
+/**
+ * Fills the GA4 API secret and Meta CAPI token from `resolveSecrets` when the
+ * config does not carry them. Values set directly on the config win. A failed
+ * lookup leaves GA4/Meta off for this event; PostHog needs no secret.
+ */
+async function withResolvedSecrets(
+  config: ServerConversionConfig,
+  logger: ObservabilityLogger
+): Promise<ServerConversionConfig> {
+  if (!config.resolveSecrets || (config.ga4ApiSecret && config.metaCapiAccessToken)) {
+    return config;
+  }
+
+  try {
+    const resolved = await config.resolveSecrets();
+    return {
+      ...config,
+      ...(!config.ga4ApiSecret && resolved.ga4ApiSecret ? { ga4ApiSecret: resolved.ga4ApiSecret } : {}),
+      ...(!config.metaCapiAccessToken && resolved.metaCapiAccessToken
+        ? { metaCapiAccessToken: resolved.metaCapiAccessToken }
+        : {}),
+    };
+  } catch (error) {
+    logger.warn("server_conversion_secrets_unavailable", {
+      error: error instanceof Error ? error.message : String(error),
+    });
+    return config;
+  }
 }
 
 /** Request-scoped signals Meta uses for attribution and match quality. */
@@ -461,7 +497,7 @@ export async function reportServerConversion(
     return;
   }
 
-  const reporter = createServerConversionReporter(config, logger);
+  const reporter = createServerConversionReporter(await withResolvedSecrets(config, logger), logger);
 
   switch (event) {
     case "search":

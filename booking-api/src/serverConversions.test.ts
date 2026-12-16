@@ -452,3 +452,57 @@ describe("reportServerConversion purchase → PostHog", () => {
     expect(urls).toEqual([]);
   });
 });
+
+describe("reportServerConversion secrets from Secrets Manager", () => {
+  const originalFetch = global.fetch;
+  const PUBLIC_IDS: ServerConversionConfig = { ga4MeasurementId: "G-TEST123", metaPixelId: "1167925005402403" };
+  let urls: string[];
+  beforeEach(() => {
+    urls = [];
+    global.fetch = jest.fn(async (url: string | URL) => {
+      urls.push(url.toString());
+      return okResponse();
+    }) as unknown as typeof fetch;
+  });
+  afterEach(() => {
+    global.fetch = originalFetch;
+  });
+
+  it("stays silent with only the public IDs (the prod bug this guards)", async () => {
+    await reportServerConversion("purchase", createSession(), PUBLIC_IDS, createLogger());
+    expect(urls).toEqual([]);
+  });
+
+  it("reports to GA4 and Meta once resolveSecrets supplies the secret and token", async () => {
+    const resolveSecrets = jest.fn(async () => ({ ga4ApiSecret: "ga4-secret", metaCapiAccessToken: "meta-token" }));
+    await reportServerConversion("purchase", createSession(), { ...PUBLIC_IDS, resolveSecrets }, createLogger());
+
+    expect(resolveSecrets).toHaveBeenCalledTimes(1);
+    expect(urls.some((url) => url.includes("google-analytics.com/mp/collect") && url.includes("api_secret=ga4-secret"))).toBe(true);
+    expect(urls.some((url) => url.includes("graph.facebook.com") && url.includes("access_token=meta-token"))).toBe(true);
+  });
+
+  it("keeps values set on the config over resolved ones", async () => {
+    const resolveSecrets = jest.fn(async () => ({ ga4ApiSecret: "from-sm", metaCapiAccessToken: "from-sm" }));
+    await reportServerConversion("purchase", createSession(), { ...CONFIG, resolveSecrets }, createLogger());
+
+    expect(resolveSecrets).not.toHaveBeenCalled();
+    expect(urls.some((url) => url.includes("api_secret=ga4-secret"))).toBe(true);
+  });
+
+  it("logs and still sends PostHog when the secret lookup fails", async () => {
+    const logger = createLogger();
+    const resolveSecrets = jest.fn(async () => {
+      throw new Error("AccessDenied");
+    });
+    await reportServerConversion(
+      "purchase",
+      createSession(),
+      { ...PUBLIC_IDS, posthogProjectApiKey: "phc_test_key", resolveSecrets },
+      logger
+    );
+
+    expect(logger.warnings).toContain("server_conversion_secrets_unavailable");
+    expect(urls).toEqual([`${DEFAULT_POSTHOG_HOST}/i/v0/e/`]);
+  });
+});
