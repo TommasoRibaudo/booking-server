@@ -46,6 +46,7 @@ export const kalawalaClient: ClientConfig = {
   properties: kalawalaProperties,
 
   links: {
+    siteOrigin: "https://www.reservaskalawala.com",
     // The SPA registers "book" under a locale prefix only ("/en/book",
     // "/es/book"); a bare "/book" 404s. See frontendLinks.ts.
     bookPath: (language) => (language === "es" ? "/es/book" : "/en/book"),

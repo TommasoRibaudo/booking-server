@@ -34,6 +34,7 @@ export const jacoClient: ClientConfig = {
   // English pages. No trailing slash on bookPath: card payments return to
   // `${bookPath}/return`, which the site serves.
   links: {
+    siteOrigin: "https://www.jacovacation.com",
     bookPath: (language) => (language === "es" ? "/es/reservar" : "/en/book"),
     listingPath: (slug, language) => (language === "es" ? `/es/propiedades/${slug}/` : `/en/properties/${slug}/`),
   },

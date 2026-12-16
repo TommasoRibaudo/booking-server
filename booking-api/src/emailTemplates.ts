@@ -46,7 +46,9 @@ export interface EmailTemplateInput {
     bankAccount: { accountHolder: string; colonesIban: string; dolaresIban: string };
   };
   /** Where the guest uploads their transfer receipt. */
-  depositUploadUrl?: string;
+  depositUploadUrl?: string;
+  /** WhatsApp link (with a prefilled message) for sending the receipt in the deposit reminder. */
+  whatsappUrl?: string;
   /** Presigned link to an uploaded receipt, for the staff review email. */
   depositReceiptUrl?: string;
   /** Signed one-click staff links. */
@@ -348,6 +350,79 @@ ${detailsTable(rows, input.language)}
  * to contact us to check availability, which is no longer true now that the
  * dates are actually held.
  */
+/**
+ * Sent once, when two thirds of a deposit hold has passed and no receipt has
+ * been uploaded. Same bank details and upload link as the instructions email,
+ * plus a WhatsApp option, because many guests pay and then only send the
+ * receipt by chat.
+ */
+export function renderDepositReminderEmail(input: EmailTemplateInput): RenderedEmail {
+  const c = input.client ?? defaultClient;
+  const s = c.email.strings[input.language];
+  const t = s.depositReminder;
+  const instructions = s.depositInstructions;
+  const bank = input.bankInfo;
+
+  const rows: Array<[string, string]> = [
+    [s.reservationId, input.reservationPublicId],
+    [s.property, input.propertyName],
+    [s.arrival, formatDate(input.arrivalDate)],
+    [s.departure, formatDate(input.departureDate)],
+    ...(input.totalAmountCents !== undefined && input.currency
+      ? ([[s.totalAmount, formatAmount(input.totalAmountCents, input.currency)]] as Array<[string, string]>)
+      : []),
+    ...(input.holdExpiresAt ? ([[s.holdExpires, input.holdExpiresAt]] as Array<[string, string]>) : []),
+  ];
+
+  const bankRows: Array<[string, string]> = bank
+    ? [
+        [s.sinpe, `${bank.sinpePhone} · ${bank.sinpeName}`],
+        [s.accountHolder, bank.bankAccount.accountHolder],
+        [s.colones, bank.bankAccount.colonesIban],
+        [s.dolares, bank.bankAccount.dolaresIban],
+      ]
+    : [];
+
+  const links = [
+    ...(input.depositUploadUrl
+      ? [`<a href="${input.depositUploadUrl}" style="color:${c.brand.accentColor};font-weight:700">${instructions.uploadCta}</a>`]
+      : []),
+    ...(input.whatsappUrl
+      ? [`<a href="${input.whatsappUrl}" style="color:${c.brand.accentColor};font-weight:700">${t.whatsappCta}</a>`]
+      : []),
+  ];
+
+  const html = layout(
+    `<p>${s.greeting(input.guestFirstName)}</p>
+<p>${t.intro}</p>
+${links.length > 0 ? `<p>${links.join(" &nbsp;·&nbsp; ")}</p>` : ""}
+${detailsTable(rows, input.language)}
+${bankRows.length > 0 ? detailsTable(bankRows, input.language) : ""}
+<p style="color:#b03a2e;font-weight:600">${instructions.warning}</p>`,
+    s.footer,
+    input.language,
+    c.brand
+  );
+
+  const text = [
+    s.greeting(input.guestFirstName),
+    "",
+    t.intro,
+    "",
+    ...(input.depositUploadUrl ? [`${instructions.uploadCta}: ${input.depositUploadUrl}`] : []),
+    ...(input.whatsappUrl ? [`${t.whatsappCta}: ${input.whatsappUrl}`] : []),
+    "",
+    detailsText(rows),
+    "",
+    ...(bankRows.length > 0 ? [detailsText(bankRows), ""] : []),
+    instructions.warning,
+    "",
+    s.footer,
+  ].join("\n");
+
+  return { subject: t.subject(input.reservationPublicId), html, text };
+}
+
 export function renderDepositInstructionsEmail(input: EmailTemplateInput): RenderedEmail {
   const c = input.client ?? defaultClient;
   const s = c.email.strings[input.language];

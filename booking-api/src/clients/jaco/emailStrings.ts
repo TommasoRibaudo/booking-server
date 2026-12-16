@@ -74,6 +74,12 @@ const en: LanguageStrings = {
     uploadCta: "Upload your receipt",
     note: "Once our team confirms the payment we will email you the confirmation and your portal access.",
   },
+  depositReminder: {
+    subject: (id: string) => `Reminder: send your deposit receipt for ${id}`,
+    intro:
+      "Your dates are still on hold, but we have not received your transfer receipt yet. If you have already paid, upload the receipt or send it to us on WhatsApp and we will confirm your booking.",
+    whatsappCta: "Send the receipt on WhatsApp",
+  },
   depositConfirmed: {
     subject: (id: string) => `Booking confirmed: ${id}`,
     intro: "We have verified your deposit and your booking is confirmed. We look forward to welcoming you!",
@@ -193,6 +199,12 @@ const es: LanguageStrings = {
       "Tus fechas quedan reservadas solo hasta la hora indicada arriba. Si no confirmamos la transferencia antes, la reserva se libera y la propiedad vuelve a estar disponible.",
     uploadCta: "Sube tu comprobante",
     note: "Cuando nuestro equipo confirme el pago te enviaremos la confirmación y el acceso a tu portal.",
+  },
+  depositReminder: {
+    subject: (id: string) => `Recordatorio: envía el comprobante de tu depósito para ${id}`,
+    intro:
+      "Tus fechas siguen reservadas, pero aún no hemos recibido el comprobante de tu transferencia. Si ya pagaste, sube el comprobante o envíanoslo por WhatsApp y confirmaremos tu reserva.",
+    whatsappCta: "Enviar el comprobante por WhatsApp",
   },
   depositConfirmed: {
     subject: (id: string) => `Reserva confirmada: ${id}`,

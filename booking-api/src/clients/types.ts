@@ -139,6 +139,11 @@ export interface ClientConfig {
 
   /** Paths on the client's own website, relative to its origin. */
   links: {
+    /**
+     * The client's public website, for guest links built where no request
+     * Origin exists (scheduled workers). BOOKING_PAGE_BASE_URL wins when set.
+     */
+    siteOrigin?: string;
     bookPath(language: BookingLanguage): string;
     listingPath(slug: string, language: BookingLanguage): string;
   };

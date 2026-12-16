@@ -21,6 +21,7 @@ import {
   renderDepositConfirmedEmail,
   renderDepositHandoffEmail,
   renderDepositInstructionsEmail,
+  renderDepositReminderEmail,
   renderDepositRejectedEmail,
   renderGuestCancellationEmail,
   renderStaffDepositReviewEmail,
@@ -329,6 +330,33 @@ export class EmailClient {
     const { subject, html, text } = renderDepositInstructionsEmail(input);
     await this.send(session.guest.email, subject, html, text, {
       template: "deposit_instructions",
+      reservationPublicId: session.reservationPublicId,
+      bookingSessionId: session.id,
+    });
+  }
+
+  /** One-off reminder when a deposit hold is two thirds through with no receipt. */
+  async sendDepositReminder(
+    session: BookingSessionRecord,
+    propertyName: string,
+    options: {
+      bankInfo: EmailTemplateInput["bankInfo"];
+      depositUploadUrl?: string;
+      whatsappUrl?: string;
+      holdExpiresAt?: string;
+    }
+  ): Promise<void> {
+    if (!session.guest?.email) return;
+    const input: EmailTemplateInput = {
+      ...buildTemplateInput(session, propertyName, this.client),
+      ...(options.bankInfo ? { bankInfo: options.bankInfo } : {}),
+      ...(options.depositUploadUrl ? { depositUploadUrl: options.depositUploadUrl } : {}),
+      ...(options.whatsappUrl ? { whatsappUrl: options.whatsappUrl } : {}),
+      ...(options.holdExpiresAt ? { holdExpiresAt: options.holdExpiresAt } : {}),
+    };
+    const { subject, html, text } = renderDepositReminderEmail(input);
+    await this.send(session.guest.email, subject, html, text, {
+      template: "deposit_reminder",
       reservationPublicId: session.reservationPublicId,
       bookingSessionId: session.id,
     });
