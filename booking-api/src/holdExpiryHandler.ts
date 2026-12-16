@@ -1,3 +1,4 @@
+import { processDepositReminders } from "./depositReminder";
 import { clientFor } from "./clients";
 import { loadConfig } from "./config";
 import { RdsBookingSessionRepository } from "./bookingSessions";
@@ -64,7 +65,7 @@ async function runHoldExpiry(
   await refreshPropertyCatalog(config, logger);
   const smoobuClient = await createSmoobuClient(config);
 
-  return processExpiredHolds({
+  const result = await processExpiredHolds({
     client: clientFor(config),
     propertyCatalog: config.propertyCatalog,
     holds: config.holds,
@@ -73,6 +74,31 @@ async function runHoldExpiry(
     logger,
     emailConfig: config.email,
   });
+
+  // After the sweep, so a hold that just expired is never reminded. Never
+  // allowed to fail the expiry run.
+  try {
+    const { portalSessionSecret } = await config.secrets.getSecrets();
+    const reminders = await processDepositReminders({
+      client: clientFor(config),
+      propertyCatalog: config.propertyCatalog,
+      holds: config.holds,
+      bookingSessions: config.bookingSessions,
+      logger,
+      emailConfig: config.email,
+      portalSessionSecret,
+      bookingPageBaseUrl: config.bookingPageBaseUrl,
+    });
+    if (reminders.candidates > 0) {
+      logger.info("deposit_reminder_sweep_completed", { ...reminders });
+    }
+  } catch (error) {
+    logger.error("deposit_reminder_sweep_failed", {
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
+
+  return result;
 }
 
 async function ensureRepositories(config: BookingApiConfig, poolSecrets: BookingSecretProvider): Promise<void> {

@@ -173,6 +173,11 @@ export interface BookingSessionRepository {
   markFailed(input: { bookingSessionId: string; reason: string }): Promise<BookingSessionRecord>;
   markHoldExpired(input: { bookingSessionId: string }): Promise<BookingSessionRecord>;
   /**
+   * Records that the deposit reminder went out. True only for the first caller,
+   * so a reminder is never sent twice even if two sweeps overlap.
+   */
+  claimDepositReminder(bookingSessionId: string): Promise<boolean>;
+  /**
    * Terminal cancellation of a confirmed booking. Idempotent: re-cancelling an
    * already-cancelled session returns the existing record rather than throwing,
    * so a double-submit and the reflected Smoobu webhook are both safe.
@@ -641,6 +646,21 @@ export class RdsBookingSessionRepository implements BookingSessionRepository {
     throw new Error(`Booking session ${input.bookingSessionId} was not found.`);
   }
 
+  async claimDepositReminder(bookingSessionId: string): Promise<boolean> {
+    const result = await this.pool.query(
+      `
+        update booking_sessions
+        set deposit_reminder_sent_at = now()
+        where id = $1
+          and deposit_reminder_sent_at is null
+          and client_id = $2
+        returning id
+      `,
+      [bookingSessionId, this.clientId]
+    );
+    return result.rows.length > 0;
+  }
+
   async markHoldExpired(input: { bookingSessionId: string }): Promise<BookingSessionRecord> {
     const result = await this.pool.query<BookingSessionRow>(
       `
@@ -999,6 +1019,14 @@ export class InMemoryBookingSessionRepository implements BookingSessionRepositor
       failureReason: input.reason,
       updatedAt: new Date().toISOString(),
     });
+  }
+
+  private readonly depositRemindersSent = new Set<string>();
+
+  async claimDepositReminder(bookingSessionId: string): Promise<boolean> {
+    if (this.depositRemindersSent.has(bookingSessionId)) return false;
+    this.depositRemindersSent.add(bookingSessionId);
+    return true;
   }
 
   async markHoldExpired(input: { bookingSessionId: string }): Promise<BookingSessionRecord> {

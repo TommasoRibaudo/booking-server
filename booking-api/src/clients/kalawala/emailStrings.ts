@@ -69,6 +69,12 @@ export const kalawalaEmailStrings = {
       uploadCta: "Upload your receipt",
       note: "Once our team confirms the payment we will email you the confirmation and your portal access.",
     },
+    depositReminder: {
+      subject: (id: string) => `Reminder: send your deposit receipt for ${id}`,
+      intro:
+        "Your dates are still on hold, but we have not received your transfer receipt yet. If you have already paid, upload the receipt or send it to us on WhatsApp and we will confirm your booking.",
+      whatsappCta: "Send the receipt on WhatsApp",
+    },
     depositConfirmed: {
       subject: (id: string) => `Booking confirmed: ${id}`,
       intro: "We have verified your deposit and your booking is confirmed. We look forward to welcoming you!",
@@ -186,6 +192,12 @@ export const kalawalaEmailStrings = {
         "Tus fechas quedan reservadas solo hasta la hora indicada arriba. Si no confirmamos la transferencia antes, la reserva se libera y la propiedad vuelve a estar disponible.",
       uploadCta: "Sube tu comprobante",
       note: "Cuando nuestro equipo confirme el pago te enviaremos la confirmación y el acceso a tu portal.",
+    },
+    depositReminder: {
+      subject: (id: string) => `Recordatorio: envía el comprobante de tu depósito para ${id}`,
+      intro:
+        "Tus fechas siguen reservadas, pero aún no hemos recibido el comprobante de tu transferencia. Si ya pagaste, sube el comprobante o envíanoslo por WhatsApp y confirmaremos tu reserva.",
+      whatsappCta: "Enviar el comprobante por WhatsApp",
     },
     depositConfirmed: {
       subject: (id: string) => `Reserva confirmada: ${id}`,
@@ -305,6 +317,12 @@ export const kalawalaEmailStrings = {
       uploadCta: "Beleg hochladen",
       note: "Sobald unser Team die Zahlung bestätigt hat, senden wir Ihnen die Bestätigung und den Zugang zu Ihrem Portal.",
     },
+    depositReminder: {
+      subject: (id: string) => `Erinnerung: Senden Sie Ihren Zahlungsbeleg für ${id}`,
+      intro:
+        "Ihre Daten sind weiterhin reserviert, aber wir haben Ihren Überweisungsbeleg noch nicht erhalten. Wenn Sie bereits bezahlt haben, laden Sie den Beleg hoch oder senden Sie ihn uns per WhatsApp, und wir bestätigen Ihre Buchung.",
+      whatsappCta: "Beleg per WhatsApp senden",
+    },
     depositConfirmed: {
       subject: (id: string) => `Buchung bestätigt: ${id}`,
       intro: "Wir haben Ihre Anzahlung überprüft und Ihre Buchung ist bestätigt. Wir freuen uns auf Sie!",
@@ -422,6 +440,12 @@ export const kalawalaEmailStrings = {
         "Vos dates ne sont réservées que jusqu'à l'heure indiquée ci-dessus. Si nous n'avons pas confirmé le virement d'ici là, la réservation est libérée et le logement redevient disponible.",
       uploadCta: "Téléversez votre reçu",
       note: "Une fois le paiement confirmé par notre équipe, nous vous enverrons la confirmation et l'accès à votre portail.",
+    },
+    depositReminder: {
+      subject: (id: string) => `Rappel : envoyez le reçu de votre dépôt pour ${id}`,
+      intro:
+        "Vos dates sont toujours réservées, mais nous n'avons pas encore reçu le reçu de votre virement. Si vous avez déjà payé, téléversez le reçu ou envoyez-le-nous sur WhatsApp et nous confirmerons votre réservation.",
+      whatsappCta: "Envoyer le reçu sur WhatsApp",
     },
     depositConfirmed: {
       subject: (id: string) => `Réservation confirmée : ${id}`,
@@ -541,6 +565,12 @@ export const kalawalaEmailStrings = {
       uploadCta: "Carica la tua ricevuta",
       note: "Una volta che il nostro team confermerà il pagamento, ti invieremo la conferma e l'accesso al tuo portale.",
     },
+    depositReminder: {
+      subject: (id: string) => `Promemoria: invia la ricevuta del deposito per ${id}`,
+      intro:
+        "Le tue date sono ancora bloccate, ma non abbiamo ancora ricevuto la ricevuta del bonifico. Se hai già pagato, carica la ricevuta o inviacela su WhatsApp e confermeremo la tua prenotazione.",
+      whatsappCta: "Invia la ricevuta su WhatsApp",
+    },
     depositConfirmed: {
       subject: (id: string) => `Prenotazione confermata: ${id}`,
       intro: "Abbiamo verificato il tuo deposito e la tua prenotazione è confermata. Non vediamo l'ora di accoglierti!",
@@ -658,6 +688,12 @@ export const kalawalaEmailStrings = {
         "Suas datas ficam reservadas apenas até o horário indicado acima. Se não confirmarmos a transferência até lá, a reserva é liberada e a propriedade volta a ficar disponível.",
       uploadCta: "Enviar comprovante",
       note: "Assim que nossa equipe confirmar o pagamento, enviaremos a confirmação e o acesso ao seu portal.",
+    },
+    depositReminder: {
+      subject: (id: string) => `Lembrete: envie o comprovativo do seu depósito para ${id}`,
+      intro:
+        "As suas datas continuam reservadas, mas ainda não recebemos o comprovativo da sua transferência. Se já pagou, carregue o comprovativo ou envie-o por WhatsApp e confirmaremos a sua reserva.",
+      whatsappCta: "Enviar o comprovativo por WhatsApp",
     },
     depositConfirmed: {
       subject: (id: string) => `Reserva confirmada: ${id}`,
@@ -777,6 +813,12 @@ export const kalawalaEmailStrings = {
       uploadCta: "העלו את הקבלה שלכם",
       note: "לאחר שהצוות שלנו יאשר את התשלום, נשלח לכם את האישור ואת הגישה לפורטל שלכם.",
     },
+    depositReminder: {
+      subject: (id: string) => `תזכורת: שלחו את אישור ההעברה עבור ${id}`,
+      intro:
+        "התאריכים שלכם עדיין שמורים, אבל עדיין לא קיבלנו את אישור ההעברה. אם כבר שילמתם, העלו את האישור או שלחו לנו אותו בוואטסאפ ונאשר את ההזמנה.",
+      whatsappCta: "שליחת האישור בוואטסאפ",
+    },
     depositConfirmed: {
       subject: (id: string) => `ההזמנה אושרה: ${id}`,
       intro: "אימתנו את ההפקדה שלכם וההזמנה שלכם אושרה. מצפים לארח אתכם!",
@@ -895,6 +937,12 @@ export const kalawalaEmailStrings = {
       uploadCta: "अपनी रसीद अपलोड करें",
       note: "जब हमारी टीम भुगतान की पुष्टि कर देगी, तो हम आपको पुष्टिकरण और आपके पोर्टल की पहुँच ईमेल करेंगे।",
     },
+    depositReminder: {
+      subject: (id: string) => `अनुस्मारक: ${id} के लिए अपनी जमा राशि की रसीद भेजें`,
+      intro:
+        "आपकी तारीखें अभी भी होल्ड पर हैं, लेकिन हमें अभी तक आपकी ट्रांसफ़र रसीद नहीं मिली है। अगर आप भुगतान कर चुके हैं, तो रसीद अपलोड करें या हमें WhatsApp पर भेजें, और हम आपकी बुकिंग की पुष्टि कर देंगे।",
+      whatsappCta: "रसीद WhatsApp पर भेजें",
+    },
     depositConfirmed: {
       subject: (id: string) => `बुकिंग की पुष्टि हुई: ${id}`,
       intro: "हमने आपके डिपॉज़िट की पुष्टि कर दी है और आपकी बुकिंग की पुष्टि हो गई है। हम आपका स्वागत करने के लिए उत्सुक हैं!",
@@ -1012,6 +1060,12 @@ export const kalawalaEmailStrings = {
         "Je data blijven alleen gereserveerd tot het hierboven aangegeven tijdstip. Als we de overschrijving daarvoor niet hebben bevestigd, wordt de reservering vrijgegeven en komt de accommodatie weer beschikbaar.",
       uploadCta: "Upload je bewijs",
       note: "Zodra ons team de betaling bevestigt, sturen we je de bevestiging en toegang tot je portaal.",
+    },
+    depositReminder: {
+      subject: (id: string) => `Herinnering: stuur het betaalbewijs van je aanbetaling voor ${id}`,
+      intro:
+        "Je data zijn nog vastgehouden, maar we hebben je betaalbewijs nog niet ontvangen. Heb je al betaald? Upload het bewijs of stuur het ons via WhatsApp en we bevestigen je boeking.",
+      whatsappCta: "Stuur het bewijs via WhatsApp",
     },
     depositConfirmed: {
       subject: (id: string) => `Boeking bevestigd: ${id}`,

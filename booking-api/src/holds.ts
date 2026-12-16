@@ -190,6 +190,12 @@ export interface HoldRepository {
   cancelHold(holdId: string): Promise<HoldRecord>;
   listExpiredHolds(now: string): Promise<HoldRecord[]>;
   /**
+   * Active manual-deposit holds with no receipt yet and no reminder sent, once
+   * two thirds of the hold's lifetime has passed and at least 15 minutes are
+   * left. The deposit reminder worker's working set (depositReminder.ts).
+   */
+  listDepositHoldsDueReminder(now: string): Promise<HoldRecord[]>;
+  /**
    * Confirmed bookings whose stay has not ended yet — the availability
    * watchdog's working set. These are the holds whose dates MUST be closed on
    * Smoobu and on every connected channel; anything bookable here is either an
@@ -682,6 +688,32 @@ export class RdsHoldRepository implements HoldRepository {
     return result.rows.map(mapHoldRow);
   }
 
+  async listDepositHoldsDueReminder(now: string): Promise<HoldRecord[]> {
+    const result = await this.pool.query<HoldRow>(
+      `
+        select ${HOLD_COLUMNS}
+        from holds
+        where id in (
+          select h.id
+          from holds h
+          join booking_sessions bs on bs.id = h.booking_session_id
+          where h.client_id = $2
+            and h.status = 'active'
+            and bs.status = 'hold_active'
+            and bs.payment_method = 'manual_deposit'
+            and bs.deposit_receipt_s3_key is null
+            and bs.deposit_reminder_sent_at is null
+            and h.expires_at > $1::timestamptz + interval '15 minutes'
+            and $1::timestamptz >= h.created_at + (h.expires_at - h.created_at) * (2.0 / 3)
+        )
+        order by expires_at asc
+      `,
+      [now, this.clientId]
+    );
+
+    return result.rows.map(mapHoldRow);
+  }
+
   async listExpiredHolds(now: string): Promise<HoldRecord[]> {
     const result = await this.pool.query<HoldRow>(
       `
@@ -959,6 +991,27 @@ export class InMemoryHoldRepository implements HoldRepository {
     };
     this.holdsById.set(updated.id, updated);
     return updated;
+  }
+
+  /**
+   * The in-memory repo cannot see sessions, so this returns every active hold
+   * in the reminder window; depositReminder.ts checks the session itself.
+   */
+  async listDepositHoldsDueReminder(now: string): Promise<HoldRecord[]> {
+    const nowMs = Date.parse(now);
+    const results: HoldRecord[] = [];
+    for (const hold of this.holdsById.values()) {
+      const createdMs = Date.parse(hold.createdAt);
+      const expiresMs = Date.parse(hold.expiresAt);
+      if (
+        hold.status === "active" &&
+        expiresMs > nowMs + 15 * 60 * 1000 &&
+        nowMs >= createdMs + ((expiresMs - createdMs) * 2) / 3
+      ) {
+        results.push(hold);
+      }
+    }
+    return results;
   }
 
   async listExpiredHolds(now: string): Promise<HoldRecord[]> {
