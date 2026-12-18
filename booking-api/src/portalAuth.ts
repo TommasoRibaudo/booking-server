@@ -50,12 +50,16 @@ export async function handlePortalLogin(
   const storedHash = session?.portalPasswordHash ?? DUMMY_HASH;
   const passwordMatches = await verifyPortalPassword(body.password, storedHash);
 
-  if (!session || !passwordMatches) {
+  // A guest who set no password at checkout has no portal access: refuse them
+  // with the same uniform error, after the same hash work as everyone else.
+  const hasPortalPassword = Boolean(session?.portalPasswordHash);
+
+  if (!session || !hasPortalPassword || !passwordMatches) {
     request.observability.recordSecurityEvent({
       name: "portal_login_failed",
       severity: "warn",
       route: "/api/portal/login",
-      errorCode: !session ? "reservation_not_found" : "password_mismatch",
+      errorCode: !session ? "reservation_not_found" : !hasPortalPassword ? "no_portal_password" : "password_mismatch",
       bookingSessionId: session?.id,
     });
 

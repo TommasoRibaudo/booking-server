@@ -46,7 +46,8 @@ export interface HoldRequest {
   /** The client's card provider; a hold asking for another is refused. */
   paymentMethod: "paypal" | "tilopay";
   guest: GuestDetails;
-  portalPassword: string;
+  /** Absent when the guest chose not to set one: the portal then refuses them. */
+  portalPassword?: string;
   termsAccepted: true;
   marketingConsent?: boolean;
   nonRefundable?: boolean;
@@ -188,7 +189,8 @@ export function validateHoldRequest(value: unknown, expectedMethod: "paypal" | "
   const bookingSessionId = requireUuid(body, "bookingSessionId", errors);
   const propertyId = requireUuid(body, "propertyId", errors);
   const paymentMethod = body.paymentMethod;
-  const portalPassword = requireTrimmedString(body, "portalPassword", errors, 256);
+  // Optional: a guest who skips it books normally but cannot sign in to the portal.
+  const portalPassword = optionalTrimmedString(body, "portalPassword", errors, 256) || undefined;
 
   if (paymentMethod !== expectedMethod) {
     addError(errors, "paymentMethod", `payment_method_must_be_${expectedMethod}`);
@@ -210,7 +212,7 @@ export function validateHoldRequest(value: unknown, expectedMethod: "paypal" | "
     propertyId,
     paymentMethod: expectedMethod,
     guest,
-    portalPassword,
+    ...(portalPassword ? { portalPassword } : {}),
     termsAccepted: true,
     marketingConsent: body.marketingConsent === true,
     nonRefundable: body.nonRefundable === true,
@@ -233,7 +235,8 @@ export function validateDepositHoldRequest(value: unknown): HoldRequest {
   const quoteId = requireTrimmedString(body, "quoteId", errors, 128);
   const bookingSessionId = requireUuid(body, "bookingSessionId", errors);
   const propertyId = requireUuid(body, "propertyId", errors);
-  const portalPassword = requireTrimmedString(body, "portalPassword", errors, 256);
+  // Optional: a guest who skips it books normally but cannot sign in to the portal.
+  const portalPassword = optionalTrimmedString(body, "portalPassword", errors, 256) || undefined;
 
   if (portalPassword && portalPassword.length < 8) {
     addError(errors, "portalPassword", "portal_password_too_short");
@@ -251,7 +254,7 @@ export function validateDepositHoldRequest(value: unknown): HoldRequest {
     propertyId,
     paymentMethod: "paypal",
     guest,
-    portalPassword,
+    ...(portalPassword ? { portalPassword } : {}),
     termsAccepted: true,
     marketingConsent: body.marketingConsent === true,
     nonRefundable: body.nonRefundable === true,

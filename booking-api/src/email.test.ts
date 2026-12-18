@@ -9,6 +9,7 @@ import {
   renderHoldCreatedEmail,
   renderPaymentPendingEmail,
   renderBookingConfirmedEmail,
+  renderDepositConfirmedEmail,
   renderCancelledEmail,
   renderDepositHandoffEmail,
   renderStaffDepositReviewEmail,
@@ -194,6 +195,29 @@ describe("renderDepositInstructionsEmail", () => {
 
     expect(result.html).toContain('<a href="https://kalawala.com/en/book?bookingSessionId=sess-1&depositAccessToken=tok"');
     expect(result.text).toContain("https://kalawala.com/en/book?bookingSessionId=sess-1&depositAccessToken=tok");
+  });
+});
+
+describe("confirmed emails without a portal password", () => {
+  const base = {
+    language: "en" as const,
+    guestFirstName: "Dana",
+    guestEmail: "dana@example.com",
+    reservationPublicId: "KWL-CONF002",
+    propertyName: "Villa Mar",
+    arrivalDate: "2026-10-01",
+    departureDate: "2026-10-07",
+    guests: 2,
+  };
+
+  it("leaves out the sign-in-with-your-password line, and keeps it otherwise", () => {
+    for (const render of [renderBookingConfirmedEmail, renderDepositConfirmedEmail]) {
+      const without = render({ ...base, hasPortalAccess: false });
+      expect(without.text).not.toMatch(/password/i);
+      expect(without.html).not.toMatch(/password/i);
+      expect(render({ ...base, hasPortalAccess: true }).text).toMatch(/password/i);
+      expect(render(base).text).toMatch(/password/i);
+    }
   });
 });
 

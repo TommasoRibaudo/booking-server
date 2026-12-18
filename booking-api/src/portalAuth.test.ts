@@ -103,19 +103,22 @@ function loginRequest(body: unknown, ip = "1.2.3.4"): LambdaHttpRequest {
  * Build a confirmed booking session with a known portal password hash.
  * The hash format must match holds.ts hashPortalPassword().
  */
-async function seedConfirmedSession(password: string): Promise<string> {
+async function seedConfirmedSession(password: string | null): Promise<string> {
   const { scrypt: scryptCallback } = await import("crypto");
   const { randomUUID } = await import("crypto");
 
-  const salt = randomUUID().replace(/-/g, "");
-  const derived = await new Promise<Buffer>((resolve, reject) => {
-    scryptCallback(password, salt, 64, { N: 16384, r: 8, p: 1 }, (err, key) => {
-      if (err) reject(err);
-      else resolve(key);
+  // null: the guest skipped the optional portal password at checkout.
+  let hash: string | undefined;
+  if (password !== null) {
+    const salt = randomUUID().replace(/-/g, "");
+    const derived = await new Promise<Buffer>((resolve, reject) => {
+      scryptCallback(password, salt, 64, { N: 16384, r: 8, p: 1 }, (err, key) => {
+        if (err) reject(err);
+        else resolve(key);
+      });
     });
-  });
-
-  const hash = `scryptN16384r8p1${salt}${derived.toString("base64")}`;
+    hash = `scryptN16384r8p1${salt}${derived.toString("base64")}`;
+  }
 
   // Create a session and advance it to booking_confirmed
   const session = await bookingSessions.createQuotedSession({
@@ -142,7 +145,7 @@ async function seedConfirmedSession(password: string): Promise<string> {
       rateSource: "smoobu",
     },
     guest: { firstName: "Test", lastName: "Guest", email: "test@example.com" },
-    portalPasswordHash: hash,
+    ...(hash ? { portalPasswordHash: hash } : {}),
     expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
   });
   await bookingSessions.markHoldActive({
@@ -263,6 +266,20 @@ describe("POST /api/portal/login", () => {
       code: "database_unavailable",
       retryable: true,
     });
+  });
+
+  it("returns 401 for a booking made without a portal password, whatever is typed", async () => {
+    const reservationPublicId = await seedConfirmedSession(null);
+
+    for (const password of ["", "anything-at-all-1", "\u0000"]) {
+      const response = await handler(loginRequest({ reservationPublicId, password, language: "en" }));
+      // Empty fails validation (422); anything else gets the same 401 as a wrong password.
+      expect([401, 422]).toContain(response.statusCode);
+      expect(JSON.parse(response.body).token).toBeUndefined();
+    }
+    const response = await handler(loginRequest({ reservationPublicId, password: "anything-at-all-1", language: "en" }));
+    expect(response.statusCode).toBe(401);
+    expect(JSON.parse(response.body).error.code).toBe("invalid_credentials");
   });
 
   it("returns 401 for wrong password (uniform error)", async () => {
