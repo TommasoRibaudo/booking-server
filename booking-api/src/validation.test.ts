@@ -304,6 +304,15 @@ test("validateHoldRequest: requires the phone in international format with a cou
   }
 });
 
+test("validateHoldRequest and validateDepositHoldRequest: the portal password is optional", () => {
+  for (const portalPassword of [undefined, null, "", "   "]) {
+    const body = { ...validHold, portalPassword };
+    expect(validateHoldRequest(body).portalPassword).toBeUndefined();
+    expect(validateDepositHoldRequest(body).portalPassword).toBeUndefined();
+  }
+  expect(validateHoldRequest(validHold).portalPassword).toBe("correct-horse-battery");
+});
+
 test("validateHoldRequest: rejects short portalPassword", () => {
   assertValidationError(
     () => validateHoldRequest({ ...validHold, portalPassword: "short" }),

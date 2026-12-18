@@ -58,6 +58,11 @@ export interface EmailTemplateInput {
   contactWhatsApp?: string;
   /** Override default contact email address (falls back to config/env default) */
   contactEmail?: string;
+  /**
+   * False when the guest set no portal password at checkout: the line telling
+   * them to sign in with it is left out. Unset means they have one.
+   */
+  hasPortalAccess?: boolean;
   /** Free-text guest message — portal help/cancellation requests. HTML-escaped by the renderer, not the caller. */
   guestMessage?: string;
   /** Optional category the guest picked for a help request (e.g. "general", "maintenance"). */
@@ -253,6 +258,7 @@ export function renderBookingConfirmedEmail(input: EmailTemplateInput): Rendered
   const c = input.client ?? defaultClient;
   const s = c.email.strings[input.language];
   const t = s.confirmed;
+  const portalLine = input.hasPortalAccess === false ? undefined : t.cta;
 
   const rows: Array<[string, string]> = [
     [s.reservationId, input.reservationPublicId],
@@ -275,8 +281,7 @@ export function renderBookingConfirmedEmail(input: EmailTemplateInput): Rendered
     `<p>${s.greeting(input.guestFirstName)}</p>
 <p>${t.intro}</p>
 ${detailsTable(rows, input.language)}
-<p style="color:${c.brand.accentColor};font-weight:600">${t.cta}</p>
-<p style="color:#888;font-size:13px">${t.note}</p>`,
+${portalLine ? `<p style="color:${c.brand.accentColor};font-weight:600">${portalLine}</p>\n` : ""}<p style="color:#888;font-size:13px">${t.note}</p>`,
     s.footer,
     input.language,
     c.brand
@@ -289,8 +294,7 @@ ${detailsTable(rows, input.language)}
     "",
     detailsText(rows),
     "",
-    t.cta,
-    "",
+    ...(portalLine ? [portalLine, ""] : []),
     t.note,
     "",
     s.footer,
@@ -492,6 +496,7 @@ export function renderDepositConfirmedEmail(input: EmailTemplateInput): Rendered
   const c = input.client ?? defaultClient;
   const s = c.email.strings[input.language];
   const t = s.depositConfirmed;
+  const portalLine = input.hasPortalAccess === false ? undefined : t.portalCta;
 
   const rows: Array<[string, string]> = [
     [s.reservationId, input.reservationPublicId],
@@ -508,14 +513,13 @@ export function renderDepositConfirmedEmail(input: EmailTemplateInput): Rendered
     `<p>${s.greeting(input.guestFirstName)}</p>
 <p>${t.intro}</p>
 ${detailsTable(rows, input.language)}
-<p style="color:${c.brand.accentColor};font-weight:600">${t.portalCta}</p>
-<p style="color:#888;font-size:13px">${t.note}</p>`,
+${portalLine ? `<p style="color:${c.brand.accentColor};font-weight:600">${portalLine}</p>\n` : ""}<p style="color:#888;font-size:13px">${t.note}</p>`,
     s.footer,
     input.language,
     c.brand
   );
 
-  const text = [s.greeting(input.guestFirstName), "", t.intro, "", detailsText(rows), "", t.portalCta, "", t.note, "", s.footer].join("\n");
+  const text = [s.greeting(input.guestFirstName), "", t.intro, "", detailsText(rows), "", ...(portalLine ? [portalLine, ""] : []), t.note, "", s.footer].join("\n");
 
   return { subject: t.subject(input.reservationPublicId), html, text };
 }

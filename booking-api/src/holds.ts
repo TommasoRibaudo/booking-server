@@ -1230,7 +1230,8 @@ export async function createSmoobuBackedHold(
     const withPet = requirePetFriendlyIfPet(holdRequest, property);
     const quotedPrice = requireQuotedPrice(session, property.propertyId);
     const expiresAt = new Date(Date.now() + flavour.ttlMsFor(session)).toISOString();
-    const portalPasswordHash = await hashPortalPassword(holdRequest.portalPassword);
+    // No password, no hash: the portal refuses a session without one.
+    const portalPasswordHash = holdRequest.portalPassword ? await hashPortalPassword(holdRequest.portalPassword) : undefined;
 
     const customerId = config.smoobu.customerId;
     if (!customerId) {

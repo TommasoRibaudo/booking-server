@@ -485,6 +485,7 @@ function buildTemplateInput(
     currency: session.currency,
     totalAmountCents: session.totalAmountCents,
     holdExpiresAt: session.expiresAt,
+    hasPortalAccess: Boolean(session.portalPasswordHash),
   };
 }
 

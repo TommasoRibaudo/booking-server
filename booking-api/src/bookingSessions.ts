@@ -150,7 +150,8 @@ export interface BookingSessionRepository {
     hasPet?: boolean;
     price: BookingSessionQuotedProperty;
     guest: HoldGuestDetails;
-    portalPasswordHash: string;
+    /** Absent when the guest set no portal password. */
+    portalPasswordHash?: string;
     expiresAt: string;
     /**
      * Re-sent at checkout because the guest may have accepted the cookie banner
@@ -436,7 +437,8 @@ export class RdsBookingSessionRepository implements BookingSessionRepository {
     hasPet?: boolean;
     price: BookingSessionQuotedProperty;
     guest: HoldGuestDetails;
-    portalPasswordHash: string;
+    /** Absent when the guest set no portal password. */
+    portalPasswordHash?: string;
     expiresAt: string;
     /**
      * Re-sent at checkout because the guest may have accepted the cookie banner
@@ -463,8 +465,8 @@ export class RdsBookingSessionRepository implements BookingSessionRepository {
           guest_phone = $11,
           guest_country = $12,
           guest_message = $13,
-          portal_password_hash = $14,
-          portal_password_set_at = now(),
+          portal_password_hash = $14::text,
+          portal_password_set_at = case when $14::text is null then null else now() end,
           expires_at = $15,
           ga_client_id = coalesce($16, ga_client_id),
           ga_session_id = coalesce($17, ga_session_id),
@@ -492,7 +494,7 @@ export class RdsBookingSessionRepository implements BookingSessionRepository {
         input.guest.phone ?? null,
         input.guest.country ?? null,
         input.guest.message ?? null,
-        input.portalPasswordHash,
+        input.portalPasswordHash ?? null,
         input.expiresAt,
         input.tracking?.gaClientId ?? null,
         input.tracking?.gaSessionId ?? null,
@@ -892,7 +894,8 @@ export class InMemoryBookingSessionRepository implements BookingSessionRepositor
     hasPet?: boolean;
     price: BookingSessionQuotedProperty;
     guest: HoldGuestDetails;
-    portalPasswordHash: string;
+    /** Absent when the guest set no portal password. */
+    portalPasswordHash?: string;
     expiresAt: string;
     /**
      * Re-sent at checkout because the guest may have accepted the cookie banner
@@ -918,7 +921,7 @@ export class InMemoryBookingSessionRepository implements BookingSessionRepositor
       totalAmountCents: input.price.totalAmountCents,
       guest: input.guest,
       portalPasswordHash: input.portalPasswordHash,
-      portalPasswordSetAt: new Date().toISOString(),
+      portalPasswordSetAt: input.portalPasswordHash ? new Date().toISOString() : undefined,
       expiresAt: input.expiresAt,
       // Mirrors the coalesce() in the RDS repository: merge on top of what was
       // captured at search rather than replacing it.
