@@ -4,6 +4,7 @@ import { configForClient, enabledClients } from "./clientConfig";
 import type { ClientSecretEntry } from "./clientSecrets";
 import { loadConfig } from "./config";
 import { AbuseGuard } from "./abuseProtection";
+import { ApiError } from "./http/errors";
 import { RdsBookingSessionRepository } from "./bookingSessions";
 import { getPool } from "./db";
 import { RdsHoldRepository } from "./holds";
@@ -24,6 +25,7 @@ import {
   getUserAgent,
   normalizeHeaders,
   parseJsonBody,
+  redactPathForLogs,
 } from "./http/request";
 import { buildHeaders, errorResponse, optionsResponse } from "./http/response";
 import { createRouter } from "./routes";
@@ -36,6 +38,7 @@ import {
   ObservabilityLogger,
   RouteRequest,
 } from "./types";
+import type { AbuseProtectionPolicyName } from "./types";
 
 // Holds the in-flight or resolved repository initialisation promise so that
 // concurrent requests that arrive before the first pool connection completes
@@ -127,9 +130,11 @@ export function createBookingApiHandler(config?: BookingApiConfig, options: Book
     let method: HttpMethod = "GET";
     let path = "/";
     let routePattern: string | undefined;
-    let abusePolicy: string | undefined;
+    let abusePolicy: AbuseProtectionPolicyName | undefined;
     let response: ApiResponse | undefined;
     let errorForLog: unknown;
+    // Set once the abuse guard has counted this request.
+    let countedRequest: RouteRequest | undefined;
 
     try {
       method = getMethod(event);
@@ -138,7 +143,8 @@ export function createBookingApiHandler(config?: BookingApiConfig, options: Book
         return response;
       }
 
-      path = fullPath;
+      // Only ever used for logs and metrics; routing uses routedPath.
+      path = redactPathForLogs(fullPath);
       const query = getQuery(event);
       const { route, pathParams } = router.match({ method, path: routedPath });
       routePattern = route.pattern;
@@ -176,6 +182,7 @@ export function createBookingApiHandler(config?: BookingApiConfig, options: Book
 
       assertRouteHardening(request, route.options);
       await abuseGuard.assertAllowed(request, route.options.abuseProtection);
+      countedRequest = request;
       // The pool always opens with the server's own secrets, so one client's
       // broken secret entry can never fail the shared pool.
       await ensurePersistenceRepositories(requestConfig, route.pattern, body, runtimeConfig.secrets);
@@ -190,6 +197,9 @@ export function createBookingApiHandler(config?: BookingApiConfig, options: Book
       return response;
     } catch (error) {
       errorForLog = error;
+      if (countedRequest && error instanceof ApiError) {
+        abuseGuard.forgive(countedRequest, abusePolicy, error.code);
+      }
       response = errorResponse(error, responseHeaders, correlationId);
       return response;
     } finally {

@@ -28,6 +28,17 @@ import { HoldRequest } from "./validation";
 
 const DEPOSIT_HOLD_IDEMPOTENCY_SCOPE = "booking.deposit_hold.create";
 
+/**
+ * How many deposit holds may wait for a transfer at once. A deposit hold needs
+ * no payment and takes the dates off sale on every channel for up to
+ * holdTtlHours, so without these one caller could block the whole calendar for
+ * free. Sized from production (Sept to Dec 2026: at most 3 open at once for the
+ * whole client, at most 2 from one guest), with room to grow. Override with
+ * DEPOSIT_MAX_OPEN_HOLDS and DEPOSIT_MAX_OPEN_HOLDS_PER_EMAIL.
+ */
+export const DEFAULT_MAX_OPEN_DEPOSIT_HOLDS = 8;
+export const DEFAULT_MAX_OPEN_DEPOSIT_HOLDS_PER_EMAIL = 3;
+
 /** A deposit access token only needs to outlive the upload step. */
 const DEPOSIT_ACCESS_TOKEN_TTL_SECONDS = 24 * 60 * 60;
 
@@ -53,6 +64,8 @@ export async function handleCreateDepositHold(
       noticePrefix: clientFor(config).smoobuNotices.depositHoldPrefix,
       noticeCaveat: "Awaiting bank transfer / SINPE. Not confirmed until staff verify the deposit.",
       allowNonRefundable: true,
+      precheck: ({ holdRequest: requested, config: cfg, request: req }) =>
+        assertDepositHoldCapacity(requested.guest.email, cfg, req),
       async finalize({ session, property, config: cfg, request: req }) {
         const { portalSessionSecret } = await cfg.secrets.getSecrets();
 
@@ -95,6 +108,65 @@ export async function handleCreateDepositHold(
     request,
     config
   );
+}
+
+/**
+ * Refuses a new deposit hold when too many are already waiting for a transfer:
+ * for this guest's email, or for the client as a whole. Paid and card bookings
+ * are never counted or refused, and a hold frees its place as soon as staff
+ * confirm or reject it, or it expires.
+ */
+async function assertDepositHoldCapacity(guestEmail: string, config: BookingApiConfig, request: RouteRequest): Promise<void> {
+  const sessions = config.bookingSessions;
+  if (!sessions) {
+    return;
+  }
+  const deposit = requireDepositConfig(config);
+  const perEmailLimit = deposit.maxOpenHoldsPerEmail ?? DEFAULT_MAX_OPEN_DEPOSIT_HOLDS_PER_EMAIL;
+  const clientLimit = deposit.maxOpenHolds ?? DEFAULT_MAX_OPEN_DEPOSIT_HOLDS;
+  const now = new Date().toISOString();
+
+  const openForGuest = await sessions.countOpenUnpaidHolds({ paymentMethod: "manual_deposit", guestEmail, now });
+  if (openForGuest >= perEmailLimit) {
+    request.observability.recordSecurityEvent({
+      name: "deposit_hold_guest_limit_reached",
+      severity: "warn",
+      route: "/api/deposit-holds",
+      errorCode: "too_many_pending_deposit_bookings",
+    });
+    throw new ApiError(
+      409,
+      "too_many_pending_deposit_bookings",
+      "You already have bookings waiting for a deposit. Send us the receipt for one of them, or contact us.",
+      { fieldErrors: { "guest.email": ["too_many_pending_deposit_bookings"] } }
+    );
+  }
+
+  const openForClient = await sessions.countOpenUnpaidHolds({ paymentMethod: "manual_deposit", now });
+  if (openForClient >= clientLimit) {
+    // Either a very busy day or someone blocking the calendar: staff must look.
+    // Rejecting the holds nobody is paying for (the links in the staff emails)
+    // frees their places at once.
+    request.observability.logger.error("operational_alert", {
+      alertName: "deposit_hold_cap_reached",
+      severity: "warning",
+      route: "/api/deposit-holds",
+      openDepositHolds: openForClient,
+      limit: clientLimit,
+    });
+    request.observability.recordSecurityEvent({
+      name: "deposit_hold_client_limit_reached",
+      severity: "error",
+      route: "/api/deposit-holds",
+      errorCode: "deposit_bookings_paused",
+    });
+    throw new ApiError(
+      409,
+      "deposit_bookings_paused",
+      "Bank-transfer bookings are briefly unavailable. Please pay by card, or contact us to book.",
+      { retryable: true }
+    );
+  }
 }
 
 /**

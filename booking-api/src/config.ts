@@ -16,7 +16,9 @@ const DEFAULT_SMOOBU_MAX_RATE_LIMIT_DELAY_MS = 60_000;
 const DEFAULT_SMOOBU_HOLD_CHANNEL_ID = 11;
 const DEFAULT_PAYPAL_BASE_URL = "https://api-m.sandbox.paypal.com";
 const DEFAULT_PAYPAL_TIMEOUT_MS = 10_000;
-const DEFAULT_PAYPAL_HOLD_TTL_MINUTES = 60;
+// Real guests pay within 8 minutes of the hold (production, Sept to Dec 2026).
+// A longer timer only lets an unpaid hold block the dates for longer.
+const DEFAULT_PAYPAL_HOLD_TTL_MINUTES = 20;
 const DEFAULT_IDEMPOTENCY_TTL_MINUTES = 24 * 60;
 const DEFAULT_STALE_IDEMPOTENCY_LOCK_SECONDS = 120;
 // Long enough for a bank transfer or SINPE to clear and for staff to see it,
@@ -136,6 +138,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): BookingApiConf
     },
     hold: {
       defaultTtlMinutes: parsePositiveInteger(env.PAYPAL_HOLD_TTL_MINUTES, DEFAULT_PAYPAL_HOLD_TTL_MINUTES),
+      // Unset leaves the defaults in holds.ts.
+      ...(env.CARD_MAX_OPEN_HOLDS?.trim()
+        ? { maxOpenCardHolds: parsePositiveInteger(env.CARD_MAX_OPEN_HOLDS, 0) || undefined }
+        : {}),
+      ...(env.CARD_MAX_OPEN_HOLDS_PER_EMAIL?.trim()
+        ? { maxOpenCardHoldsPerEmail: parsePositiveInteger(env.CARD_MAX_OPEN_HOLDS_PER_EMAIL, 0) || undefined }
+        : {}),
       idempotencyTtlMinutes: parsePositiveInteger(
         env.BOOKING_API_IDEMPOTENCY_TTL_MINUTES,
         DEFAULT_IDEMPOTENCY_TTL_MINUTES
@@ -172,6 +181,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): BookingApiConf
         DEFAULT_DEPOSIT_CONFIRM_TOKEN_TTL_HOURS
       ),
       staffConfirmBaseUrl: env.DEPOSIT_STAFF_CONFIRM_BASE_URL?.trim() || "",
+      // Unset leaves the defaults in depositHolds.ts.
+      ...(env.DEPOSIT_MAX_OPEN_HOLDS?.trim()
+        ? { maxOpenHolds: parsePositiveInteger(env.DEPOSIT_MAX_OPEN_HOLDS, 0) || undefined }
+        : {}),
+      ...(env.DEPOSIT_MAX_OPEN_HOLDS_PER_EMAIL?.trim()
+        ? { maxOpenHoldsPerEmail: parsePositiveInteger(env.DEPOSIT_MAX_OPEN_HOLDS_PER_EMAIL, 0) || undefined }
+        : {}),
     },
     observability: {
       serviceName: env.BOOKING_API_SERVICE_NAME?.trim() || DEFAULT_SERVICE_NAME,
@@ -348,10 +364,15 @@ function parseCaptchaVerifierConfig(env: NodeJS.ProcessEnv): CaptchaVerifierConf
 
   const verifyUrl = env.CAPTCHA_VERIFY_URL?.trim() || undefined;
 
+  // CAPTCHA_MIN_SCORE: 0 to 1. Anything else is ignored and the default applies.
+  const rawMinScore = env.CAPTCHA_MIN_SCORE?.trim();
+  const minScore = rawMinScore ? Number(rawMinScore) : Number.NaN;
+
   return {
     provider,
     ...(secretKey ? { secretKey } : {}),
     ...(verifyUrl ? { verifyUrl } : {}),
+    ...(Number.isFinite(minScore) && minScore >= 0 && minScore <= 1 ? { minScore } : {}),
   };
 }
 

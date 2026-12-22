@@ -20,6 +20,25 @@ const RECAPTCHA_VERIFY_URL = "https://www.google.com/recaptcha/api/siteverify";
 const CAPTCHA_VERIFY_TIMEOUT_MS = 5_000;
 
 /**
+ * reCAPTCHA v3 never shows a puzzle: every token is "valid", and the score says
+ * how human the visitor looked (0.1 is typical of a script, 0.7 to 0.9 of a
+ * person). Accepting any valid token therefore stops nobody. Holds must reach
+ * this score; kept below Google's suggested 0.5 because a refused guest is a
+ * lost booking. Override with CAPTCHA_MIN_SCORE.
+ */
+export const DEFAULT_CAPTCHA_MIN_SCORE = 0.3;
+
+/** The policies whose CAPTCHA must also reach the minimum score. */
+const SCORE_ENFORCED_POLICIES: ReadonlySet<AbuseProtectionPolicyName> = new Set(["holdCreate"]);
+
+export interface CaptchaCheck {
+  /** The provider accepted the token. */
+  valid: boolean;
+  /** reCAPTCHA v3 only; hCaptcha and v2 tokens carry none. */
+  score?: number;
+}
+
+/**
  * Verifies a CAPTCHA token against the configured provider (hCaptcha or reCAPTCHA).
  * Returns true if the token is valid, false on any failure (network error, timeout,
  * non-200 response, malformed JSON, or success !== true).
@@ -30,9 +49,19 @@ export async function verifyCaptchaToken(
   clientIp?: string,
   secretKeyOverride?: string
 ): Promise<boolean> {
+  return (await checkCaptchaToken(token, cfg, clientIp, secretKeyOverride)).valid;
+}
+
+/** verifyCaptchaToken, plus the score the provider gave the visitor. */
+export async function checkCaptchaToken(
+  token: string,
+  cfg: CaptchaVerifierConfig,
+  clientIp?: string,
+  secretKeyOverride?: string
+): Promise<CaptchaCheck> {
   const secretKey = secretKeyOverride ?? cfg.secretKey;
   if (!secretKey) {
-    return false;
+    return { valid: false };
   }
 
   const url =
@@ -56,14 +85,17 @@ export async function verifyCaptchaToken(
     });
 
     if (!response.ok) {
-      return false;
+      return { valid: false };
     }
 
-    const json = (await response.json()) as { success?: boolean };
-    return json.success === true;
+    const json = (await response.json()) as { success?: boolean; score?: unknown };
+    return {
+      valid: json.success === true,
+      ...(typeof json.score === "number" && Number.isFinite(json.score) ? { score: json.score } : {}),
+    };
   } catch {
     // Covers AbortError (timeout), network errors, and JSON parse failures.
-    return false;
+    return { valid: false };
   } finally {
     clearTimeout(timer);
   }
@@ -85,14 +117,28 @@ interface AbusePolicy {
 
 interface Bucket {
   count: number;
+  /** Attempts in `count` that failed harmlessly; see AbuseGuard.forgive. */
+  forgiven: number;
   resetAtMs: number;
 }
 
 interface RuleResult {
   rule: RateLimitRule;
   count: number;
+  /** `count` less the forgiven attempts: what the CAPTCHA step is judged on. */
+  challengeCount: number;
   resetAtMs: number;
 }
+
+/**
+ * Hold attempts that end in one of these did nothing: no hold, no call to
+ * Smoobu. A guest whose price ran out while they typed their details gets two
+ * or three of them in a row, and used to be met with a CAPTCHA for it (seen in
+ * production, Nov and Dec 2026). They still count towards the hard limit.
+ */
+const FORGIVABLE_ERROR_CODES: Partial<Record<AbuseProtectionPolicyName, ReadonlySet<string>>> = {
+  holdCreate: new Set(["quote_expired", "validation_failed", "invalid_booking_state"]),
+};
 
 const DEFAULT_POLICIES: Record<AbuseProtectionPolicyName, AbusePolicy> = {
   publicRead: {
@@ -236,10 +282,10 @@ export class AbuseGuard {
     }
 
     const captchaRequired = results.find(
-      ({ rule, count }) =>
+      ({ rule, challengeCount }) =>
         this.config.captchaChallengesEnabled &&
         typeof rule.captchaAfter === "number" &&
-        count > rule.captchaAfter
+        challengeCount > rule.captchaAfter
     );
     if (!captchaRequired) {
       return;
@@ -259,12 +305,27 @@ export class AbuseGuard {
             provider: this.config.captchaVerifier.provider,
           });
         }
-        valid = await verifyCaptchaToken(
+        const check = await checkCaptchaToken(
           inboundToken,
           this.config.captchaVerifier,
           request.clientIp ?? undefined,
           secretKey
         );
+        const minScore = SCORE_ENFORCED_POLICIES.has(policy.name)
+          ? this.config.captchaVerifier.minScore ?? DEFAULT_CAPTCHA_MIN_SCORE
+          : 0;
+        // A token with no score (hCaptcha) is judged on validity alone.
+        const scoreTooLow = check.score !== undefined && check.score < minScore;
+        valid = check.valid && !scoreTooLow;
+        // Logged every time, so the threshold can be tuned on real guests' scores.
+        request.observability?.logger[check.valid && scoreTooLow ? "warn" : "info"]("captcha_checked", {
+          policy: policy.name,
+          provider: this.config.captchaVerifier.provider,
+          providerAccepted: check.valid,
+          score: check.score,
+          minScore,
+          accepted: valid,
+        });
       } catch (err) {
         // verifyCaptchaToken already swallows most errors internally; this is a
         // last-resort guard. Log and fall through to the 403 below.
@@ -288,22 +349,43 @@ export class AbuseGuard {
     });
   }
 
+  /**
+   * Call when a request that passed assertAllowed then failed with `errorCode`.
+   * If that failure was harmless (FORGIVABLE_ERROR_CODES), the attempt stops
+   * counting towards the CAPTCHA step. The hard limit still counts it, so
+   * failing on purpose buys no extra requests.
+   */
+  forgive(request: RouteRequest, policyName: AbuseProtectionPolicyName | undefined, errorCode: string): void {
+    if (!this.config.enabled || !policyName || !FORGIVABLE_ERROR_CODES[policyName]?.has(errorCode)) {
+      return;
+    }
+    const policy = DEFAULT_POLICIES[policyName];
+    const nowMs = this.now();
+    for (const rule of policy.rules) {
+      this.store.forgive(bucketKey(policy, rule, request), nowMs);
+    }
+  }
+
   private consumeRule(
     policy: AbusePolicy,
     rule: RateLimitRule,
     request: RouteRequest,
     nowMs: number
   ): RuleResult {
-    const identity = rule.scope === "ip" ? getIpIdentity(request) : getDeviceIdentity(request);
-    const key = `${policy.name}:${rule.scope}:${hashIdentity(identity)}:${rule.windowSeconds}`;
-    const bucket = this.store.increment(key, rule.windowSeconds, nowMs);
+    const bucket = this.store.increment(bucketKey(policy, rule, request), rule.windowSeconds, nowMs);
 
     return {
       rule,
       count: bucket.count,
+      challengeCount: bucket.count - bucket.forgiven,
       resetAtMs: bucket.resetAtMs,
     };
   }
+}
+
+function bucketKey(policy: AbusePolicy, rule: RateLimitRule, request: RouteRequest): string {
+  const identity = rule.scope === "ip" ? getIpIdentity(request) : getDeviceIdentity(request);
+  return `${policy.name}:${rule.scope}:${hashIdentity(identity)}:${rule.windowSeconds}`;
 }
 
 class InMemoryRateLimitStore {
@@ -319,7 +401,7 @@ class InMemoryRateLimitStore {
     const windowMs = windowSeconds * 1000;
 
     if (!existing || existing.resetAtMs <= nowMs) {
-      const bucket = { count: 1, resetAtMs: nowMs + windowMs };
+      const bucket = { count: 1, forgiven: 0, resetAtMs: nowMs + windowMs };
       this.buckets.set(key, bucket);
       this.pruneIfNeeded();
       return bucket;
@@ -327,6 +409,13 @@ class InMemoryRateLimitStore {
 
     existing.count += 1;
     return existing;
+  }
+
+  forgive(key: string, nowMs: number): void {
+    const bucket = this.buckets.get(key);
+    if (bucket && bucket.resetAtMs > nowMs && bucket.forgiven < bucket.count) {
+      bucket.forgiven += 1;
+    }
   }
 
   private pruneIfNeeded(): void {

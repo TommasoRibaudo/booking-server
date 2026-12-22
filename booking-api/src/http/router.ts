@@ -70,7 +70,12 @@ function matchPattern(pattern: string, path: string): Record<string, string> | n
     const actual = pathParts[index];
 
     if (expected.startsWith(":")) {
-      params[expected.slice(1)] = decodeURIComponent(actual);
+      try {
+        params[expected.slice(1)] = decodeURIComponent(actual);
+      } catch {
+        // A stray "%" is the caller's mistake, not a server error.
+        throw new ApiError(400, "invalid_path", "The request path is not valid.");
+      }
       continue;
     }
 

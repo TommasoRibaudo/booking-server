@@ -207,6 +207,128 @@ test("AbuseGuard: valid CAPTCHA token bypasses the 403 challenge", async () => {
   await new Promise<void>((resolve) => server.close(() => resolve()));
 });
 
+// reCAPTCHA v3 calls every token "valid" and reports a score instead. A hold
+// must also reach the minimum score, or a script passes the challenge.
+async function guardWithScore(score: number | undefined, minScore?: number) {
+  const http = await import("http");
+  const server = http.createServer((_req, res) => {
+    res.writeHead(200, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ success: true, ...(score === undefined ? {} : { score }) }));
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const { port } = server.address() as { port: number };
+  const guard = new AbuseGuard(
+    {
+      ...config,
+      captchaVerifier: {
+        provider: "recaptcha",
+        secretKey: "test-secret",
+        verifyUrl: `http://127.0.0.1:${port}/siteverify`,
+        ...(minScore === undefined ? {} : { minScore }),
+      },
+    },
+    () => 1_000
+  );
+  return { guard, close: () => new Promise<void>((resolve) => server.close(() => resolve())) };
+}
+
+async function challengedRequest(guard: AbuseGuard, policy: "holdCreate" | "availabilitySearch") {
+  const request = makeRequest();
+  const untilChallenged = policy === "holdCreate" ? 2 : 14;
+  for (let i = 0; i < untilChallenged; i++) {
+    await guard.assertAllowed(request, policy);
+  }
+  return makeRequest({ headers: { ...request.headers, "x-captcha-token": "valid-token-from-client" } });
+}
+
+test("AbuseGuard: a valid reCAPTCHA token with a bot-like score does not pass a hold", async () => {
+  const { guard, close } = await guardWithScore(0.1);
+  const request = await challengedRequest(guard, "holdCreate");
+
+  const error = await captureApiErrorAsync(() => guard.assertAllowed(request, "holdCreate"));
+
+  expect(error.statusCode).toBe(403);
+  expect(error.code).toBe("captcha_required");
+  await close();
+});
+
+test("AbuseGuard: a valid reCAPTCHA token with a human-like score passes a hold", async () => {
+  const { guard, close } = await guardWithScore(0.7);
+  const request = await challengedRequest(guard, "holdCreate");
+
+  await expect(guard.assertAllowed(request, "holdCreate")).resolves.toBeUndefined();
+  await close();
+});
+
+test("AbuseGuard: the default minimum score lets a 0.3 guest through", async () => {
+  const { guard, close } = await guardWithScore(0.3);
+  const request = await challengedRequest(guard, "holdCreate");
+
+  await expect(guard.assertAllowed(request, "holdCreate")).resolves.toBeUndefined();
+  await close();
+});
+
+test("AbuseGuard: the minimum score is configurable, and 0 turns the check off", async () => {
+  const strict = await guardWithScore(0.5, 0.7);
+  const strictRequest = await challengedRequest(strict.guard, "holdCreate");
+  expect((await captureApiErrorAsync(() => strict.guard.assertAllowed(strictRequest, "holdCreate"))).statusCode).toBe(403);
+  await strict.close();
+
+  const off = await guardWithScore(0.1, 0);
+  const offRequest = await challengedRequest(off.guard, "holdCreate");
+  await expect(off.guard.assertAllowed(offRequest, "holdCreate")).resolves.toBeUndefined();
+  await off.close();
+});
+
+test("AbuseGuard: the score is not enforced on searches, only on holds", async () => {
+  const { guard, close } = await guardWithScore(0.1);
+  const request = await challengedRequest(guard, "availabilitySearch");
+
+  await expect(guard.assertAllowed(request, "availabilitySearch")).resolves.toBeUndefined();
+  await close();
+});
+
+test("AbuseGuard: hold attempts that failed harmlessly do not bring on the CAPTCHA", async () => {
+  const guard = new AbuseGuard(config, () => 1_000);
+  const request = makeRequest();
+
+  // A guest whose price ran out retries; each attempt ends in quote_expired.
+  for (let i = 0; i < 4; i++) {
+    await guard.assertAllowed(request, "holdCreate");
+    guard.forgive(request, "holdCreate", "quote_expired");
+  }
+
+  // Fifth attempt, with a fresh quote: no CAPTCHA.
+  await expect(guard.assertAllowed(request, "holdCreate")).resolves.toBeUndefined();
+});
+
+test("AbuseGuard: forgiven attempts still count towards the hard limit", async () => {
+  const guard = new AbuseGuard(config, () => 1_000);
+  const request = makeRequest();
+
+  for (let i = 0; i < 5; i++) {
+    await guard.assertAllowed(request, "holdCreate");
+    guard.forgive(request, "holdCreate", "quote_expired");
+  }
+
+  const error = await captureApiErrorAsync(() => guard.assertAllowed(request, "holdCreate"));
+  expect(error.statusCode).toBe(429);
+});
+
+test("AbuseGuard: other failures, and other routes, are not forgiven", async () => {
+  const guard = new AbuseGuard(config, () => 1_000);
+  const request = makeRequest();
+
+  for (let i = 0; i < 2; i++) {
+    await guard.assertAllowed(request, "holdCreate");
+    guard.forgive(request, "holdCreate", "property_no_longer_available");
+    guard.forgive(request, "paymentCreate", "quote_expired");
+  }
+
+  const error = await captureApiErrorAsync(() => guard.assertAllowed(request, "holdCreate"));
+  expect(error.code).toBe("captcha_required");
+});
+
 test("AbuseGuard: invalid CAPTCHA token still returns 403", async () => {
   const http = await import("http");
   const server = http.createServer((_req, res) => {

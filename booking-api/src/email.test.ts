@@ -193,7 +193,8 @@ describe("renderDepositInstructionsEmail", () => {
       depositUploadUrl: "https://kalawala.com/en/book?bookingSessionId=sess-1&depositAccessToken=tok",
     });
 
-    expect(result.html).toContain('<a href="https://kalawala.com/en/book?bookingSessionId=sess-1&depositAccessToken=tok"');
+    // "&" is written "&amp;" inside an HTML attribute; mail clients decode it back.
+    expect(result.html).toContain('<a href="https://kalawala.com/en/book?bookingSessionId=sess-1&amp;depositAccessToken=tok"');
     expect(result.text).toContain("https://kalawala.com/en/book?bookingSessionId=sess-1&depositAccessToken=tok");
   });
 });
