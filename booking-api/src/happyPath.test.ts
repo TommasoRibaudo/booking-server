@@ -442,6 +442,36 @@ test("tracking identifiers captured at search survive through to the hold", asyn
     fbp: "fb.1.1785166661469.365729390",
     fbc: "fb.1.1700000000000.abc123",
   });
+  // Nothing is stored for a search; the checkout request is.
+  expect(stored?.conversionContext).toBeUndefined();
+  expect(afterHold?.conversionContext).toEqual({
+    eventSourceUrl: "https://kalawala.test/",
+    clientIpAddress: "203.0.113.1",
+  });
+});
+
+test("a checkout without marketing consent stores no IP address, browser or page", async () => {
+  global.fetch = happyPathFetch() as typeof fetch;
+  const handler = createBookingApiHandler(config);
+
+  const search = await handler(searchEvent());
+  const searchBody = JSON.parse(search.body as string);
+  const hold = await handler(
+    holdEvent({
+      quoteId: searchBody.quoteId,
+      bookingSessionId: searchBody.bookingSessionId,
+      propertyId: searchBody.properties[0].propertyId,
+      paymentMethod: "paypal",
+      guest: { firstName: "Ada", lastName: "Lovelace", email: "ada@example.com", phone: "+50684632276", country: "CR" },
+      portalPassword: "correct horse battery",
+      termsAccepted: true,
+    })
+  );
+  expect(hold.statusCode).toBe(200);
+
+  const afterHold = await bookingSessions.getById(searchBody.bookingSessionId);
+  expect(afterHold?.status).toBe("hold_active");
+  expect(afterHold?.conversionContext).toBeUndefined();
 });
 
 /**

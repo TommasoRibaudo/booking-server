@@ -1,6 +1,7 @@
 import { createHash } from "crypto";
 import { BookingSessionRecord } from "./bookingSessions";
 import {
+  conversionContextFromRequest,
   createServerConversionReporter,
   DEFAULT_POSTHOG_HOST,
   deterministicUuid,
@@ -504,5 +505,70 @@ describe("reportServerConversion secrets from Secrets Manager", () => {
 
     expect(logger.warnings).toContain("server_conversion_secrets_unavailable");
     expect(urls).toEqual([`${DEFAULT_POSTHOG_HOST}/i/v0/e/`]);
+  });
+});
+
+describe("Meta request context", () => {
+  const originalFetch = global.fetch;
+  afterEach(() => {
+    global.fetch = originalFetch;
+  });
+
+  const STORED = {
+    eventSourceUrl: "https://www.reservaskalawala.com/en/book/",
+    clientIpAddress: "203.0.113.5",
+    userAgent: "Guest Browser",
+  };
+
+  async function metaEvent(
+    event: "search" | "begin_checkout" | "add_payment_info" | "purchase",
+    session: BookingSessionRecord,
+    context?: Parameters<typeof reportServerConversion>[4]
+  ): Promise<any> {
+    const fetchFn = jest.fn(async (_url: string, _init: RequestInit) => okResponse());
+    global.fetch = fetchFn as unknown as typeof fetch;
+    await reportServerConversion(event, session, { ...CONFIG, ga4ApiSecret: undefined }, createLogger(), context);
+    return JSON.parse(fetchFn.mock.calls[0][1].body as string).data[0];
+  }
+
+  it.each(["begin_checkout", "add_payment_info", "purchase"] as const)(
+    "sends the stored checkout context with %s",
+    async (name) => {
+      const event = await metaEvent(name, createSession({ conversionContext: STORED }));
+      expect(event.event_source_url).toBe(STORED.eventSourceUrl);
+      expect(event.user_data.client_ip_address).toBe(STORED.clientIpAddress);
+      expect(event.user_data.client_user_agent).toBe(STORED.userAgent);
+    }
+  );
+
+  it("sends the live request context with search", async () => {
+    const event = await metaEvent("search", createSession(), STORED);
+    expect(event.event_source_url).toBe(STORED.eventSourceUrl);
+    expect(event.user_data.client_ip_address).toBe(STORED.clientIpAddress);
+    expect(event.user_data.client_user_agent).toBe(STORED.userAgent);
+  });
+
+  const ALLOWED = ["https://www.reservaskalawala.com"];
+
+  it("keeps the page path but drops the query string", () => {
+    expect(
+      conversionContextFromRequest(
+        {
+          headers: { referer: "https://www.reservaskalawala.com/en/book/?email=a@b.c#x", origin: ALLOWED[0] },
+          clientIp: "203.0.113.5",
+          userAgent: "Guest Browser",
+        },
+        ALLOWED
+      )
+    ).toEqual(STORED);
+  });
+
+  it("falls back to Origin, and ignores sites that are not the client's", () => {
+    expect(conversionContextFromRequest({ headers: { origin: ALLOWED[0] } }, ALLOWED)).toEqual({
+      eventSourceUrl: "https://www.reservaskalawala.com/",
+    });
+    expect(
+      conversionContextFromRequest({ headers: { referer: "https://evil.test/x", origin: "null" } }, ALLOWED)
+    ).toEqual({});
   });
 });
