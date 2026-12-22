@@ -15,7 +15,12 @@ import { createBookingApiHandler } from "./app";
 import { InMemoryBookingSessionRepository } from "./bookingSessions";
 import { InMemoryHoldRepository } from "./holds";
 import { StaticSecretProvider } from "./secrets";
-import { issuePortalSessionToken, verifyPortalSessionToken, PORTAL_SESSION_TTL_SECONDS } from "./portalSessions";
+import {
+  InMemoryPortalSessionRepository,
+  issuePortalSessionToken,
+  verifyPortalSessionToken,
+  PORTAL_SESSION_TTL_SECONDS,
+} from "./portalSessions";
 import { BookingApiConfig, LambdaHttpRequest } from "./types";
 
 // ── test helpers ──────────────────────────────────────────────────────────────
@@ -398,5 +403,69 @@ describe("POST /api/portal/login", () => {
     }
 
     expect(lastResponse?.statusCode).toBe(429);
+  });
+});
+
+// The per-IP rate limit lives in each Lambda instance's memory, so a caller who
+// rotates addresses is never slowed by it. This throttle is counted per
+// reservation in shared storage instead.
+describe("POST /api/portal/login per-reservation throttle", () => {
+  function throttledHandler() {
+    const throttledConfig = createTestConfig();
+    throttledConfig.portalSessions = new InMemoryPortalSessionRepository();
+    return createBookingApiHandler(throttledConfig);
+  }
+
+  it("refuses further guesses on one reservation, even from new IPs and with the right password", async () => {
+    const throttled = throttledHandler();
+    const reservationPublicId = await seedConfirmedSession("correct-password-123");
+
+    for (let i = 0; i < 8; i++) {
+      const response = await throttled(
+        loginRequest({ reservationPublicId, password: `wrong-password-${i}`, language: "en" }, `10.0.0.${i + 1}`)
+      );
+      expect(response.statusCode).toBe(401);
+    }
+
+    const blocked = await throttled(
+      loginRequest({ reservationPublicId, password: "correct-password-123", language: "en" }, "10.0.9.9")
+    );
+    expect(blocked.statusCode).toBe(429);
+    expect(JSON.parse(blocked.body).error.code).toBe("too_many_login_attempts");
+    expect(blocked.headers?.["Retry-After"]).toBe("900");
+  });
+
+  it("throttles an unknown reservation id the same way, so it reveals nothing", async () => {
+    const throttled = throttledHandler();
+
+    for (let i = 0; i < 8; i++) {
+      await throttled(loginRequest({ reservationPublicId: "KWL-NOSUCH01", password: `guess-number-${i}`, language: "en" }));
+    }
+    const blocked = await throttled(
+      loginRequest({ reservationPublicId: "KWL-NOSUCH01", password: "guess-number-9", language: "en" })
+    );
+    expect(blocked.statusCode).toBe(429);
+  });
+
+  it("does not count failures on other reservations, and a correct login clears the count", async () => {
+    const throttled = throttledHandler();
+    const reservationPublicId = await seedConfirmedSession("correct-password-123");
+
+    for (let i = 0; i < 7; i++) {
+      await throttled(loginRequest({ reservationPublicId, password: `wrong-password-${i}`, language: "en" }));
+    }
+    for (let i = 0; i < 8; i++) {
+      await throttled(loginRequest({ reservationPublicId: "KWL-OTHER001", password: `guess-number-${i}`, language: "en" }));
+    }
+
+    const ok = await throttled(loginRequest({ reservationPublicId, password: "correct-password-123", language: "en" }));
+    expect(ok.statusCode).toBe(200);
+
+    // Seven more wrong guesses after the success are still under the limit.
+    for (let i = 0; i < 7; i++) {
+      await throttled(loginRequest({ reservationPublicId, password: `wrong-again-${i}`, language: "en" }));
+    }
+    const stillOk = await throttled(loginRequest({ reservationPublicId, password: "correct-password-123", language: "en" }));
+    expect(stillOk.statusCode).toBe(200);
   });
 });

@@ -72,6 +72,23 @@ export interface PortalSessionRepository {
     seenAt: string;
   }): Promise<PortalSessionRecord | undefined>;
   revokeSession(input: { token: string; revokedAt: string }): Promise<PortalSessionRecord | undefined>;
+  /**
+   * Failed logins against one reservation id inside the window, counted from
+   * its last successful login. Shared by every Lambda instance, unlike the
+   * in-memory rate limiter, so it also holds against a caller who rotates IPs.
+   */
+  countRecentFailedLogins(input: { reservationPublicId: string; windowSeconds: number }): Promise<number>;
+  recordLoginAttempt(input: PortalLoginAttemptInput): Promise<void>;
+}
+
+export interface PortalLoginAttemptInput {
+  reservationPublicId: string;
+  /** Unset when the reservation id matched no booking. */
+  bookingSessionId?: string;
+  success: boolean;
+  failureReason?: string;
+  requestIp?: string;
+  userAgent?: string;
 }
 
 interface Queryable {
@@ -214,10 +231,77 @@ export class RdsPortalSessionRepository implements PortalSessionRepository {
 
     return mapOptionalPortalSessionRow(result.rows[0]);
   }
+
+  async countRecentFailedLogins(input: { reservationPublicId: string; windowSeconds: number }): Promise<number> {
+    const result = await this.pool.query<{ failures: number | string }>(
+      `
+        select count(*) as failures
+        from portal_login_attempts attempt
+        where attempt.reservation_public_id_hash = $1
+          and attempt.success = false
+          and attempt.created_at > now() - make_interval(secs => $2)
+          and attempt.created_at > coalesce(
+            (
+              select max(succeeded.created_at)
+              from portal_login_attempts succeeded
+              where succeeded.reservation_public_id_hash = $1
+                and succeeded.success = true
+            ),
+            '-infinity'::timestamptz
+          )
+      `,
+      [hashReservationPublicId(input.reservationPublicId), input.windowSeconds]
+    );
+
+    return Number(result.rows[0]?.failures ?? 0);
+  }
+
+  async recordLoginAttempt(input: PortalLoginAttemptInput): Promise<void> {
+    await this.pool.query(
+      `
+        insert into portal_login_attempts (
+          reservation_public_id_hash,
+          booking_session_id,
+          request_ip,
+          user_agent_hash,
+          success,
+          failure_reason
+        )
+        values ($1, $2, $3::inet, $4, $5, $6)
+      `,
+      [
+        hashReservationPublicId(input.reservationPublicId),
+        input.bookingSessionId ?? null,
+        normalizeOptionalString(input.requestIp),
+        input.userAgent ? hashUserAgent(input.userAgent) : null,
+        input.success,
+        input.failureReason ?? null,
+      ]
+    );
+  }
 }
 
 export class InMemoryPortalSessionRepository implements PortalSessionRepository {
   private readonly recordsByTokenHash = new Map<string, PortalSessionRecord>();
+  private readonly loginAttempts: Array<{ idHash: string; success: boolean; atMs: number }> = [];
+
+  async countRecentFailedLogins(input: { reservationPublicId: string; windowSeconds: number }): Promise<number> {
+    const idHash = hashReservationPublicId(input.reservationPublicId);
+    const attempts = this.loginAttempts.filter((attempt) => attempt.idHash === idHash);
+    const lastSuccessMs = Math.max(-Infinity, ...attempts.filter((attempt) => attempt.success).map((attempt) => attempt.atMs));
+    const windowStartMs = Date.now() - input.windowSeconds * 1000;
+    return attempts.filter(
+      (attempt) => !attempt.success && attempt.atMs > windowStartMs && attempt.atMs > lastSuccessMs
+    ).length;
+  }
+
+  async recordLoginAttempt(input: PortalLoginAttemptInput): Promise<void> {
+    this.loginAttempts.push({
+      idHash: hashReservationPublicId(input.reservationPublicId),
+      success: input.success,
+      atMs: Date.now(),
+    });
+  }
 
   async createSession(input: CreatePortalSessionInput): Promise<PortalSessionRecord> {
     const now = new Date().toISOString();
@@ -428,6 +512,11 @@ function hashToken(token: string): string {
 
 function hashUserAgent(userAgent: string): string {
   return sha256(userAgent);
+}
+
+/** Reservation ids are never stored in the attempts table, only this hash. */
+function hashReservationPublicId(reservationPublicId: string): string {
+  return sha256(`portal-login:${reservationPublicId.trim()}`);
 }
 
 function sha256(input: string): string {

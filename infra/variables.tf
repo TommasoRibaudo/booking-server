@@ -344,9 +344,9 @@ variable "paypal_secret_name" {
 }
 
 variable "paypal_hold_ttl_minutes" {
-  description = "How long a PayPal-backed hold blocks a property before it expires and the hold-expiry worker releases it. Code default is 60 if unset."
+  description = "How long a PayPal-backed hold blocks a property before it expires and the hold-expiry worker releases it. Real guests pay within 8 minutes; code default is 20 if unset."
   type        = number
-  default     = 60
+  default     = 20
 
   validation {
     condition     = var.paypal_hold_ttl_minutes > 0

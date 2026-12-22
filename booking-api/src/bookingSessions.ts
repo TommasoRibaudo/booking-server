@@ -155,6 +155,16 @@ export interface BookingSessionRepository {
   getById(id: string): Promise<BookingSessionRecord | undefined>;
   getByQuoteId(quoteId: string): Promise<BookingSessionRecord | undefined>;
   getByReservationPublicId(reservationPublicId: string): Promise<BookingSessionRecord | undefined>;
+  /**
+   * Holds of one payment method that are still waiting to be paid: created or
+   * active, and not past their expiry. With `guestEmail`, only that guest's.
+   * Counted in the database so every Lambda instance sees the same number.
+   */
+  countOpenUnpaidHolds(input: {
+    paymentMethod: BookingPaymentMethod;
+    guestEmail?: string;
+    now: string;
+  }): Promise<number>;
   markHoldCreating(input: {
     bookingSessionId: string;
     propertyId: string;
@@ -449,6 +459,26 @@ export class RdsBookingSessionRepository implements BookingSessionRepository {
       [reservationPublicId, this.clientId]
     );
     return mapOptionalBookingSessionRow(result.rows[0]);
+  }
+
+  async countOpenUnpaidHolds(input: {
+    paymentMethod: BookingPaymentMethod;
+    guestEmail?: string;
+    now: string;
+  }): Promise<number> {
+    const result = await this.pool.query<{ open_holds: number | string }>(
+      `
+        select count(*) as open_holds
+        from booking_sessions
+        where client_id = $1
+          and payment_method = $2
+          and status in ('hold_creating', 'hold_active')
+          and (expires_at is null or expires_at > $3)
+          and ($4::text is null or lower(guest_email) = lower($4::text))
+      `,
+      [this.clientId, input.paymentMethod, input.now, input.guestEmail?.trim() || null]
+    );
+    return Number(result.rows[0]?.open_holds ?? 0);
   }
 
   async markHoldCreating(input: {
@@ -914,6 +944,22 @@ export class InMemoryBookingSessionRepository implements BookingSessionRepositor
 
   async getByReservationPublicId(reservationPublicId: string): Promise<BookingSessionRecord | undefined> {
     return this.sessionsByPublicId.get(reservationPublicId);
+  }
+
+  async countOpenUnpaidHolds(input: {
+    paymentMethod: BookingPaymentMethod;
+    guestEmail?: string;
+    now: string;
+  }): Promise<number> {
+    const nowMs = Date.parse(input.now);
+    const email = input.guestEmail?.trim().toLowerCase();
+    return Array.from(this.sessionsById.values()).filter(
+      (session) =>
+        session.paymentMethod === input.paymentMethod &&
+        (session.status === "hold_creating" || session.status === "hold_active") &&
+        (!session.expiresAt || Date.parse(session.expiresAt) > nowMs) &&
+        (!email || session.guest?.email.trim().toLowerCase() === email)
+    ).length;
   }
 
   async markHoldCreating(input: {

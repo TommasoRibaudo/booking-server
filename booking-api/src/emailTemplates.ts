@@ -81,10 +81,12 @@ export const strings = kalawalaEmailStrings;
 // ─── Shared layout ────────────────────────────────────────────────────────────
 
 /**
- * Escapes free-text guest input before it goes into an HTML email body.
- * Every other field these templates interpolate is bounded/structured (IDs,
- * dates, amounts); the portal help/cancellation message is arbitrary text a
- * guest typed, so it's the one field here that genuinely needs this.
+ * Escapes a value before it goes into an HTML email body or attribute.
+ *
+ * Anything a guest typed is hostile here: first name, email, cancellation
+ * reason and messages all reach staff inboxes, and the staff deposit email
+ * prints the guest's name right above the link that confirms a booking.
+ * detailsTable escapes every value it is given, so rows carry plain text.
  */
 function escapeHtml(value: string): string {
   return value
@@ -113,7 +115,7 @@ function detailsTable(rows: Array<[string, string]>, language: string): string {
   const isRtl = language === "he";
   const labelPadding = isRtl ? "padding:4px 0 4px 12px" : "padding:4px 12px 4px 0";
   const rowsHtml = rows
-    .map(([label, value]) => `<tr><td style="${labelPadding};color:#555;white-space:nowrap">${label}</td><td style="padding:4px 0;color:#171717;font-weight:600">${value}</td></tr>`)
+    .map(([label, value]) => `<tr><td style="${labelPadding};color:#555;white-space:nowrap">${label}</td><td style="padding:4px 0;color:#171717;font-weight:600">${escapeHtml(value)}</td></tr>`)
     .join("\n");
   return `<table dir="${isRtl ? "rtl" : "ltr"}" style="border-collapse:collapse;margin:16px 0">${rowsHtml}</table>`;
 }
@@ -169,7 +171,7 @@ export function renderHoldCreatedEmail(input: EmailTemplateInput): RenderedEmail
   ];
 
   const html = layout(
-    `<p>${s.greeting(input.guestFirstName)}</p>
+    `<p>${s.greeting(escapeHtml(input.guestFirstName))}</p>
 <p>${t.intro}</p>
 ${detailsTable(rows, input.language)}
 <p style="color:${c.brand.accentColor};font-weight:600">${t.cta}</p>
@@ -221,11 +223,11 @@ export function renderPaymentPendingEmail(input: EmailTemplateInput): RenderedEm
   ];
 
   const cta = input.paypalResumeUrl
-    ? `<a href="${input.paypalResumeUrl}" style="color:${c.brand.accentColor};font-weight:600">${t.cta}</a>`
+    ? `<a href="${escapeHtml(input.paypalResumeUrl)}" style="color:${c.brand.accentColor};font-weight:600">${t.cta}</a>`
     : t.cta;
 
   const html = layout(
-    `<p>${s.greeting(input.guestFirstName)}</p>
+    `<p>${s.greeting(escapeHtml(input.guestFirstName))}</p>
 <p>${t.intro}</p>
 ${detailsTable(rows, input.language)}
 <p style="color:${c.brand.accentColor};font-weight:600">${cta}</p>
@@ -278,7 +280,7 @@ export function renderBookingConfirmedEmail(input: EmailTemplateInput): Rendered
   ];
 
   const html = layout(
-    `<p>${s.greeting(input.guestFirstName)}</p>
+    `<p>${s.greeting(escapeHtml(input.guestFirstName))}</p>
 <p>${t.intro}</p>
 ${detailsTable(rows, input.language)}
 ${portalLine ? `<p style="color:${c.brand.accentColor};font-weight:600">${portalLine}</p>\n` : ""}<p style="color:#888;font-size:13px">${t.note}</p>`,
@@ -318,7 +320,7 @@ export function renderCancelledEmail(input: EmailTemplateInput): RenderedEmail {
   ];
 
   const html = layout(
-    `<p>${s.greeting(input.guestFirstName)}</p>
+    `<p>${s.greeting(escapeHtml(input.guestFirstName))}</p>
 <p>${t.intro}</p>
 ${detailsTable(rows, input.language)}
 <p style="color:${c.brand.accentColor};font-weight:600">${t.cta}</p>
@@ -389,15 +391,15 @@ export function renderDepositReminderEmail(input: EmailTemplateInput): RenderedE
 
   const links = [
     ...(input.depositUploadUrl
-      ? [`<a href="${input.depositUploadUrl}" style="color:${c.brand.accentColor};font-weight:700">${instructions.uploadCta}</a>`]
+      ? [`<a href="${escapeHtml(input.depositUploadUrl)}" style="color:${c.brand.accentColor};font-weight:700">${instructions.uploadCta}</a>`]
       : []),
     ...(input.whatsappUrl
-      ? [`<a href="${input.whatsappUrl}" style="color:${c.brand.accentColor};font-weight:700">${t.whatsappCta}</a>`]
+      ? [`<a href="${escapeHtml(input.whatsappUrl)}" style="color:${c.brand.accentColor};font-weight:700">${t.whatsappCta}</a>`]
       : []),
   ];
 
   const html = layout(
-    `<p>${s.greeting(input.guestFirstName)}</p>
+    `<p>${s.greeting(escapeHtml(input.guestFirstName))}</p>
 <p>${t.intro}</p>
 ${links.length > 0 ? `<p>${links.join(" &nbsp;·&nbsp; ")}</p>` : ""}
 ${detailsTable(rows, input.language)}
@@ -455,11 +457,11 @@ export function renderDepositInstructionsEmail(input: EmailTemplateInput): Rende
     : [];
 
   const uploadLink = input.depositUploadUrl
-    ? `<p><a href="${input.depositUploadUrl}" style="color:${c.brand.accentColor};font-weight:700">${t.uploadCta}</a></p>`
+    ? `<p><a href="${escapeHtml(input.depositUploadUrl)}" style="color:${c.brand.accentColor};font-weight:700">${t.uploadCta}</a></p>`
     : "";
 
   const html = layout(
-    `<p>${s.greeting(input.guestFirstName)}</p>
+    `<p>${s.greeting(escapeHtml(input.guestFirstName))}</p>
 <p>${t.intro}</p>
 ${detailsTable(rows, input.language)}
 ${bankRows.length > 0 ? detailsTable(bankRows, input.language) : ""}
@@ -510,7 +512,7 @@ export function renderDepositConfirmedEmail(input: EmailTemplateInput): Rendered
   ];
 
   const html = layout(
-    `<p>${s.greeting(input.guestFirstName)}</p>
+    `<p>${s.greeting(escapeHtml(input.guestFirstName))}</p>
 <p>${t.intro}</p>
 ${detailsTable(rows, input.language)}
 ${portalLine ? `<p style="color:${c.brand.accentColor};font-weight:600">${portalLine}</p>\n` : ""}<p style="color:#888;font-size:13px">${t.note}</p>`,
@@ -544,7 +546,7 @@ export function renderDepositRejectedEmail(input: EmailTemplateInput): RenderedE
   ];
 
   const html = layout(
-    `<p>${s.greeting(input.guestFirstName)}</p>
+    `<p>${s.greeting(escapeHtml(input.guestFirstName))}</p>
 <p>${t.intro}</p>
 ${detailsTable(rows, input.language)}
 <p style="color:${c.brand.accentColor};font-weight:600">${t.cta}</p>
@@ -595,10 +597,10 @@ export function renderStaffDepositReviewEmail(input: EmailTemplateInput): Render
 
   const actions = [
     input.depositConfirmUrl
-      ? `<p><a href="${input.depositConfirmUrl}" style="color:${c.brand.accentColor};font-weight:700">${t.confirmLabel}</a></p>`
+      ? `<p><a href="${escapeHtml(input.depositConfirmUrl)}" style="color:${c.brand.accentColor};font-weight:700">${t.confirmLabel}</a></p>`
       : "",
     input.depositRejectUrl
-      ? `<p><a href="${input.depositRejectUrl}" style="color:#b03a2e;font-weight:700">${t.rejectLabel}</a></p>`
+      ? `<p><a href="${escapeHtml(input.depositRejectUrl)}" style="color:#b03a2e;font-weight:700">${t.rejectLabel}</a></p>`
       : "",
   ].join("\n");
 
@@ -660,7 +662,7 @@ export function renderGuestCancellationEmail(input: EmailTemplateInput): Rendere
   const refundCopy = refundExpected ? t.refundPending : t.noRefund;
 
   const html = layout(
-    `<p>${s.greeting(input.guestFirstName)}</p>
+    `<p>${s.greeting(escapeHtml(input.guestFirstName))}</p>
 <p>${t.intro}</p>
 ${detailsTable(rows, input.language)}
 <p style="color:${c.brand.accentColor};font-weight:600">${refundCopy}</p>
@@ -749,7 +751,7 @@ export function renderStaffHelpRequestEmail(input: EmailTemplateInput): Rendered
     [s.arrival, formatDate(input.arrivalDate)],
     [s.departure, formatDate(input.departureDate)],
     ...(input.helpRequestType ? ([[t.typeLabel, input.helpRequestType]] as Array<[string, string]>) : []),
-    [t.guestContact, `${escapeHtml(input.guestFirstName)} · ${escapeHtml(input.guestEmail)}`],
+    [t.guestContact, `${input.guestFirstName} · ${input.guestEmail}`],
   ];
 
   const message = input.guestMessage ?? "";
@@ -788,7 +790,7 @@ export function renderStaffCancellationRequestEmail(input: EmailTemplateInput): 
     [s.arrival, formatDate(input.arrivalDate)],
     [s.departure, formatDate(input.departureDate)],
     ...(input.cancellationReason ? ([[t.reasonLabel, input.cancellationReason]] as Array<[string, string]>) : []),
-    [t.guestContact, `${escapeHtml(input.guestFirstName)} · ${escapeHtml(input.guestEmail)}`],
+    [t.guestContact, `${input.guestFirstName} · ${input.guestEmail}`],
   ];
 
   const message = input.guestMessage ?? "";
@@ -843,7 +845,7 @@ export function renderDepositHandoffEmail(input: EmailTemplateInput): RenderedEm
   ];
 
   const html = layout(
-    `<p>${s.greeting(input.guestFirstName)}</p>
+    `<p>${s.greeting(escapeHtml(input.guestFirstName))}</p>
 <p>${t.intro}</p>
 ${contextRows.length > 0 ? detailsTable(contextRows, input.language) : ""}
 <ol style="${isRtl ? "padding-right:20px" : "padding-left:20px"};line-height:1.8">

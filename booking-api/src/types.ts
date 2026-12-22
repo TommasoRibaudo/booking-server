@@ -123,6 +123,15 @@ export interface DepositConfig {
   confirmTokenTtlHours: number;
   /** Public base URL the staff confirmation link points at. */
   staffConfirmBaseUrl: string;
+  /**
+   * Most deposit holds that may be waiting for a transfer at once, for the whole
+   * client. A deposit hold costs nothing and blocks the dates on every channel,
+   * so without a ceiling one caller can take the whole calendar off sale.
+   * Unset: DEFAULT_MAX_OPEN_DEPOSIT_HOLDS (depositHolds.ts).
+   */
+  maxOpenHolds?: number;
+  /** The same, for one guest email. Unset: DEFAULT_MAX_OPEN_DEPOSIT_HOLDS_PER_EMAIL. */
+  maxOpenHoldsPerEmail?: number;
 }
 
 export interface S3UploadConfig {
@@ -226,6 +235,14 @@ export interface ExchangeRateConfig {
 
 export interface HoldConfig {
   defaultTtlMinutes: number;
+  /**
+   * Most card holds (PayPal or Tilopay) that may be waiting for payment at
+   * once, for the whole client. Like a deposit hold, a card hold is free and
+   * blocks the dates on every channel. Unset: DEFAULT_MAX_OPEN_CARD_HOLDS (holds.ts).
+   */
+  maxOpenCardHolds?: number;
+  /** The same, for one guest email. Unset: DEFAULT_MAX_OPEN_CARD_HOLDS_PER_EMAIL. */
+  maxOpenCardHoldsPerEmail?: number;
   idempotencyTtlMinutes: number;
   staleIdempotencyLockSeconds: number;
 }
@@ -242,6 +259,11 @@ export interface CaptchaVerifierConfig {
   secretKey?: string;
   /** Override the verification endpoint (useful for tests). Defaults to the provider's production URL. */
   verifyUrl?: string;
+  /**
+   * Lowest reCAPTCHA v3 score (0 = bot, 1 = human) accepted on hold creation.
+   * Unset: DEFAULT_CAPTCHA_MIN_SCORE (abuseProtection.ts). 0 turns the check off.
+   */
+  minScore?: number;
 }
 
 export interface AbuseProtectionConfig {

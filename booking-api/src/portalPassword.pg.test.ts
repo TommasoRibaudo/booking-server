@@ -11,6 +11,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { Pool } from "pg";
 import { RdsBookingSessionRepository } from "./bookingSessions";
+import { RdsPortalSessionRepository } from "./portalSessions";
 
 const DATABASE_URL = process.env.ISOLATION_DATABASE_URL;
 const describeIfDb = DATABASE_URL ? describe : describe.skip;
@@ -84,5 +85,66 @@ describeIfDb("optional portal password (real Postgres)", () => {
     const record = await createHold("scryptN16384r8p1hash");
     expect(record.portalPasswordHash).toBe("scryptN16384r8p1hash");
     expect(record.portalPasswordSetAt).toBeDefined();
+  });
+  // The deposit-hold cap (depositHolds.ts) counts with this query.
+  it("counts open unpaid holds by payment method, guest email and expiry", async () => {
+    const now = "2030-06-01T00:00:00.000Z";
+    const count = (guestEmail?: string, at = now) =>
+      sessions.countOpenUnpaidHolds({ paymentMethod: "paypal", ...(guestEmail ? { guestEmail } : {}), now: at });
+    const before = await count();
+    const beforeForGuest = await count("ana@example.test");
+
+    await createHold(undefined);
+
+    expect(await count()).toBe(before + 1);
+    expect(await count("ANA@example.test")).toBe(beforeForGuest + 1);
+    expect(await count("someone-else@example.test")).toBe(0);
+    expect(await sessions.countOpenUnpaidHolds({ paymentMethod: "manual_deposit", now })).toBe(0);
+    // Past the holds' expiry (2031-01-01) none is open any more.
+    expect(await count(undefined, "2031-06-01T00:00:00.000Z")).toBe(0);
+    // Another client never sees these.
+    const other = new RdsBookingSessionRepository(pool, "jaco");
+    expect(await other.countOpenUnpaidHolds({ paymentMethod: "paypal", now })).toBe(0);
+  });
+
+  // The per-reservation sign-in throttle (portalAuth.ts) counts in this table.
+  it("counts failed sign-ins per reservation, inside the window, since the last success", async () => {
+    const portal = new RdsPortalSessionRepository(pool, "kalawala");
+    const hold = await createHold(undefined);
+    const id = hold.reservationPublicId;
+    const count = () => portal.countRecentFailedLogins({ reservationPublicId: id, windowSeconds: 900 });
+
+    expect(await count()).toBe(0);
+
+    for (let i = 0; i < 3; i++) {
+      await portal.recordLoginAttempt({
+        reservationPublicId: id,
+        bookingSessionId: hold.id,
+        success: false,
+        failureReason: "password_mismatch",
+        requestIp: "203.0.113.5",
+        userAgent: "jest",
+      });
+    }
+    // An id that matches no booking is counted too, on its own.
+    await portal.recordLoginAttempt({ reservationPublicId: "KWL-NOSUCH01", success: false });
+
+    expect(await count()).toBe(3);
+    expect(await portal.countRecentFailedLogins({ reservationPublicId: "KWL-NOSUCH01", windowSeconds: 900 })).toBe(1);
+
+    // Failures older than the window no longer count.
+    await pool.query("update portal_login_attempts set created_at = now() - interval '1 hour' where booking_session_id = $1", [hold.id]);
+    expect(await count()).toBe(0);
+
+    // A success resets the count; only failures after it count.
+    await pool.query("update portal_login_attempts set created_at = now() - interval '10 seconds' where booking_session_id = $1", [hold.id]);
+    expect(await count()).toBe(3);
+    await pool.query(
+      "insert into portal_login_attempts (reservation_public_id_hash, booking_session_id, success, created_at) select reservation_public_id_hash, booking_session_id, true, now() - interval '5 seconds' from portal_login_attempts where booking_session_id = $1 limit 1",
+      [hold.id]
+    );
+    expect(await count()).toBe(0);
+    await portal.recordLoginAttempt({ reservationPublicId: id, bookingSessionId: hold.id, success: false });
+    expect(await count()).toBe(1);
   });
 });

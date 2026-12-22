@@ -35,6 +35,15 @@ export function getPath(event: LambdaHttpRequest): string {
   return normalized.replace(/\/+$/, "") || "/";
 }
 
+/**
+ * The path as it may be written to logs. The staff deposit-review link carries
+ * its signed token as a path segment, and that token alone confirms or rejects
+ * a booking, so it must never reach CloudWatch.
+ */
+export function redactPathForLogs(path: string): string {
+  return path.replace(/(\/staff\/deposit-review\/)[^/]+/i, "$1[REDACTED]");
+}
+
 export function getQuery(event: LambdaHttpRequest): Record<string, string> {
   const result: Record<string, string> = {};
 
