@@ -19,7 +19,7 @@ import { BookingProperty, isPetFriendly } from "./propertyCatalog";
 import { createSmoobuClient, SmoobuProviderError } from "./smoobuClient";
 import { ApiResponse, BookingApiConfig, HeadersMap, RouteObservability, RouteRequest } from "./types";
 import { HoldRequest } from "./validation";
-import { reportServerConversion } from "./serverConversions";
+import { conversionContextFromRequest, reportServerConversion } from "./serverConversions";
 import { catalogFor, type PropertyCatalog } from "./propertyCatalogStore";
 
 const HOLD_IDEMPOTENCY_SCOPE = "booking.hold.create";
@@ -1300,6 +1300,9 @@ export async function createSmoobuBackedHold(
       // between searching and checking out.
       ...(holdRequest.tracking ? { tracking: holdRequest.tracking } : {}),
       marketingConsent: holdRequest.marketingConsent === true,
+      ...(holdRequest.marketingConsent === true
+        ? { conversionContext: conversionContextFromRequest(request, config.allowedOrigins) }
+        : {}),
     });
 
     request.observability.recordStateTransition({

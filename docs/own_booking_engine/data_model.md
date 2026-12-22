@@ -230,6 +230,13 @@ create table booking_sessions (
   deposit_confirmed_by text,
   deposit_confirm_token_jti text,  -- which signed staff link was spent
 
+  -- The checkout request, for Meta conversion events reported after the guest
+  -- has left. Personal data: written at hold creation only, and only with
+  -- marketing_consent.                                                  (0035)
+  conversion_source_url text,
+  conversion_client_ip text,
+  conversion_user_agent text,
+
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
 
