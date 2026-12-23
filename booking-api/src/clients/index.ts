@@ -9,9 +9,9 @@
 import type { BookingApiConfig } from "../types";
 import { jacoClient } from "./jaco";
 import { kalawalaClient } from "./kalawala";
-import type { ClientConfig, PaymentProvider } from "./types";
+import type { ClientConfig, PaymentProvider, TilopayEnvironment } from "./types";
 
-export type { ClientConfig, PaymentProvider } from "./types";
+export type { ClientConfig, PaymentProvider, TilopayEnvironment } from "./types";
 
 export const DEFAULT_CLIENT_ID = "kalawala";
 
@@ -51,22 +51,62 @@ export function clientFor(config: Pick<BookingApiConfig, "client">): ClientConfi
   return config.client ?? defaultClient;
 }
 
-/** The provider that takes a client's card payments; PayPal unless the client says otherwise. */
+/** The client's main card provider; PayPal unless the client says otherwise. */
 export function paymentProviderFor(client: Pick<ClientConfig, "payments">): PaymentProvider {
   return client.payments?.provider ?? "paypal";
+}
+
+/**
+ * Every card provider the client is set up with, main one first, whether or
+ * not it takes new payments now. A provider in this list keeps its confirm
+ * route, webhook and reconciliation, so a payment already under way finishes.
+ */
+export function paymentProvidersFor(client: Pick<ClientConfig, "payments">): readonly PaymentProvider[] {
+  const providers: PaymentProvider[] = [paymentProviderFor(client)];
+  for (const extra of client.payments?.alsoAccept ?? []) {
+    if (!providers.includes(extra.provider)) providers.push(extra.provider);
+  }
+  return providers;
 }
 
 /** Card providers this server has a payment flow for. */
 const IMPLEMENTED_CARD_PROVIDERS: ReadonlySet<PaymentProvider> = new Set(["paypal", "tilopay"]);
 
 /**
- * The provider a guest of this client can pay by card with right now, or null
- * when card payments are off for it (bank deposit only).
+ * The providers a guest of this client can start a card payment with right
+ * now, main one first. Empty when card payments are off (bank deposit only).
+ */
+export function cardPaymentProvidersFor(client: Pick<ClientConfig, "payments">): readonly PaymentProvider[] {
+  const switches = [
+    { provider: paymentProviderFor(client), cardEnabled: client.payments?.cardEnabled },
+    ...(client.payments?.alsoAccept ?? []),
+  ];
+  const providers: PaymentProvider[] = [];
+  for (const entry of switches) {
+    if (entry.cardEnabled === false) continue;
+    if (!IMPLEMENTED_CARD_PROVIDERS.has(entry.provider)) continue;
+    if (!providers.includes(entry.provider)) providers.push(entry.provider);
+  }
+  return providers;
+}
+
+/**
+ * The provider a guest of this client is offered first for a card payment,
+ * or null when card payments are off (bank deposit only).
  */
 export function cardPaymentProviderFor(client: Pick<ClientConfig, "payments">): PaymentProvider | null {
-  if (client.payments?.cardEnabled === false) {
-    return null;
-  }
-  const provider = paymentProviderFor(client);
-  return IMPLEMENTED_CARD_PROVIDERS.has(provider) ? provider : null;
+  return cardPaymentProvidersFor(client)[0] ?? null;
+}
+
+/**
+ * Whether guests can pick paying in instalments (BAC Minicuotas through
+ * Tilopay): switched on, and Tilopay is taking this client's cards now.
+ */
+export function tilopayInstallmentsFor(client: Pick<ClientConfig, "payments">): boolean {
+  return client.payments?.tilopayInstallments?.enabled === true && cardPaymentProvidersFor(client).includes("tilopay");
+}
+
+/** The Tilopay mode this client's payments must be made in to confirm a booking. */
+export function tilopayEnvironmentFor(client: Pick<ClientConfig, "payments" | "settings">): TilopayEnvironment {
+  return client.settings?.tilopay?.environment ?? client.payments?.tilopayEnvironment ?? "production";
 }

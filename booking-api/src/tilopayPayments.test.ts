@@ -203,6 +203,9 @@ beforeEach(() => {
     if (hostname === "login.smoobu.com" && pathname === "/api/reservations") {
       return jsonResp({ id: 987654 });
     }
+    if (hostname === "login.smoobu.com" && pathname === "/api/reservations/987654") {
+      return jsonResp({ id: 987654 });
+    }
     return jsonResp({ detail: "unexpected" }, 500);
   }) as unknown as typeof fetch;
 });
@@ -350,8 +353,27 @@ describe("Tilopay card payment", () => {
     // The query claims success; Tilopay has no such payment.
     const response = await confirm(s, bookingSessionId, `code=1&order=${order.orderId}&tpt=4300&auth=123456`);
     expect(response.statusCode).toBe(409);
-    expect(bodyOf(response).error.code).toBe("payment_not_completed");
+    // Tilopay said approved, so the guest must not be asked to pay again.
+    expect(bodyOf(response).error.code).toBe("payment_not_verified");
     expect((await s.sessions.getById(bookingSessionId))?.status).toBe("hold_active");
+  });
+
+  it("confirms on a reload once Tilopay's lookup catches up with an approved return", async () => {
+    const s = setup();
+    const { bookingSessionId, order } = await startPayment(s);
+    const query = `code=1&order=${order.orderId}&tpt=4300&auth=123456`;
+    expect(bodyOf(await confirm(s, bookingSessionId, query)).error.code).toBe("payment_not_verified");
+    s.tilopay.pay(order.orderId);
+    expect((await confirm(s, bookingSessionId, query)).statusCode).toBe(200);
+    expect((await s.sessions.getById(bookingSessionId))?.status).toBe("booking_confirmed");
+  });
+
+  it("never tells a guest with an approved return to book again after the hold ended", async () => {
+    const s = setup();
+    const { bookingSessionId, order } = await startPayment(s);
+    await s.sessions.markHoldExpired({ bookingSessionId });
+    const response = await confirm(s, bookingSessionId, `code=1&order=${order.orderId}`);
+    expect(bodyOf(response).error.code).toBe("payment_not_verified");
   });
 
   it.each([
@@ -539,13 +561,194 @@ describe("cards switched off", () => {
 });
 
 describe("Kalawala", () => {
-  it("has no Tilopay routes and still takes only PayPal holds", async () => {
+  it("offers Tilopay beside PayPal, switched off until its account is live", () => {
+    expect(kalawalaClient.payments).toEqual({
+      provider: "paypal",
+      alsoAccept: [{ provider: "tilopay", cardEnabled: false }],
+      tilopayEnvironment: "production",
+      tilopayInstallments: { enabled: false },
+      tilopayBillingAddress: {
+        address: "Playa Chiquita",
+        address2: "Puerto Viejo de Talamanca",
+        city: "Puerto Viejo",
+        state: "CR-L",
+        postalCode: "70403",
+        country: "CR",
+      },
+    });
+  });
+
+  it("can't start a Tilopay payment while it is off, and still takes only PayPal holds", async () => {
     const s = setup();
-    for (const path of ["/api/tilopay/order", "/api/tilopay/confirm", "/api/webhooks/tilopay"]) {
-      const response = await s.handler(event("POST", path, {}, "https://kalawala.test"));
-      expect(response.statusCode).toBe(404);
-    }
+    const order = await s.handler(event("POST", "/api/tilopay/order", {}, "https://kalawala.test"));
+    expect(order.statusCode).toBe(404);
     const hold = await s.handler(event("POST", "/api/holds", { paymentMethod: "tilopay" }, "https://kalawala.test"));
     expect(bodyOf(hold).error.fieldErrors.paymentMethod).toEqual(["payment_method_must_be_paypal"]);
+  });
+
+  it("keeps Tilopay's confirm and webhook, so a payment under way still lands", async () => {
+    const s = setup();
+    const confirmResponse = await s.handler(
+      event(
+        "POST",
+        "/api/tilopay/confirm",
+        { bookingSessionId: "00000000-0000-4000-8000-000000000001", returnQuery: "" },
+        "https://kalawala.test"
+      )
+    );
+    expect(bodyOf(confirmResponse).error.message).toBe("Booking session was not found.");
+    const webhook = await s.handler(event("POST", "/api/webhooks/tilopay", { order: "KWL-UNKNOWN0" }, ""));
+    expect(webhook.statusCode).not.toBe(404);
+  });
+});
+
+describe("a client that takes PayPal and Tilopay", () => {
+  const both = () =>
+    tiloClient({ payments: { provider: "paypal", alsoAccept: [{ provider: "tilopay" }] } });
+
+  it("takes a Tilopay card payment from hold to confirmed booking", async () => {
+    const s = setup(both());
+    const { bookingSessionId, order } = await startPayment(s);
+    expect(order.paymentUrl).toBe("https://secure.tilopay.test/pay/1");
+    s.tilopay.pay(order.orderId);
+
+    const response = await confirm(s, bookingSessionId, `code=1&order=${order.orderId}&tpt=4300&auth=123456`);
+    expect(response.statusCode).toBe(200);
+    expect(bodyOf(response)).toMatchObject({
+      booking: { bookingSessionId, status: "booking_confirmed" },
+      payment: { method: "tilopay", status: "captured", orderId: order.orderId },
+    });
+  });
+
+  it("still makes PayPal holds when the guest picks PayPal", async () => {
+    const s = setup(both());
+    const search = bodyOf(
+      await s.handler(event("POST", "/api/c/tilo/search", { arrivalDate: "2099-06-10", departureDate: "2099-06-14", guests: 2, language: "en" }))
+    );
+    const hold = await s.handler(
+      event("POST", "/api/c/tilo/holds", {
+        quoteId: search.quoteId,
+        bookingSessionId: search.bookingSessionId,
+        propertyId: search.properties[0].propertyId,
+        paymentMethod: "paypal",
+        guest: { firstName: "Ana", lastName: "Mora", email: "ana@example.com", phone: "+50688888888", country: "CR" },
+        termsAccepted: true,
+      })
+    );
+    expect(hold.statusCode).toBe(200);
+    expect(bodyOf(hold).booking.payment.method).toBe("paypal");
+    expect((await s.sessions.getById(search.bookingSessionId))?.paymentMethod).toBe("paypal");
+  });
+
+  it("returns the guest to the client's own site when the request has no allowed origin", async () => {
+    const client = both();
+    const s = setup({ ...client, links: { ...client.links, siteOrigin: "https://www.site.test" }, settings: { ...client.settings!, bookingPageBaseUrl: "" } });
+    const { bookingSessionId } = await holdDates(s);
+    const order = await s.handler(event("POST", "/api/c/tilo/tilopay/order", { bookingSessionId }, "https://elsewhere.test"));
+    expect(order.statusCode).toBe(200);
+    expect(s.tilopay.created[0]?.redirectUrl).toBe("https://www.site.test/en/book/return/");
+  });
+
+  it("names both providers when the hold asks for neither", async () => {
+    const s = setup(both());
+    const response = await s.handler(event("POST", "/api/c/tilo/holds", { paymentMethod: "bitcoin" }));
+    expect(response.statusCode).toBe(422);
+    expect(bodyOf(response).error.fieldErrors.paymentMethod).toEqual(["payment_method_must_be_paypal_or_tilopay"]);
+  });
+
+  it("stops new Tilopay payments when only Tilopay is switched off", async () => {
+    const s = setup(tiloClient({ payments: { provider: "paypal", alsoAccept: [{ provider: "tilopay", cardEnabled: false }] } }));
+    expect((await s.handler(event("POST", "/api/c/tilo/tilopay/order", {}))).statusCode).toBe(404);
+    const hold = await s.handler(event("POST", "/api/c/tilo/holds", { paymentMethod: "tilopay" }));
+    expect(bodyOf(hold).error.fieldErrors.paymentMethod).toEqual(["payment_method_must_be_paypal"]);
+  });
+
+  it("checks payments against the client's own Tilopay mode when it has no settings", async () => {
+    const { tilopayEnvironmentFor } = await import("./clients");
+    expect(tilopayEnvironmentFor({ payments: { provider: "paypal", tilopayEnvironment: "test" } })).toBe("test");
+    expect(tilopayEnvironmentFor({ payments: { provider: "paypal" } })).toBe("production");
+    expect(
+      tilopayEnvironmentFor({
+        payments: { provider: "paypal", tilopayEnvironment: "production" },
+        settings: tiloClient().settings,
+      })
+    ).toBe("test");
+  });
+});
+
+describe("a guest releasing their own hold", () => {
+  const release = (s: Setup, bookingSessionId: string) =>
+    s.handler(event("POST", `/api/c/tilo/holds/${bookingSessionId}/release`));
+  const smoobuCancels = () =>
+    (global.fetch as jest.Mock).mock.calls.filter(
+      ([url, init]) => String(url).endsWith("/api/reservations/987654") && init?.method === "DELETE"
+    ).length;
+
+  it("frees the dates of an unpaid card hold, so the guest can pick another method", async () => {
+    const s = setup();
+    const { bookingSessionId, order } = await startPayment(s);
+
+    const response = await release(s, bookingSessionId);
+    expect(response.statusCode).toBe(200);
+    expect(bodyOf(response)).toMatchObject({ bookingSessionId, reservationPublicId: order.orderId, status: "released" });
+    expect(await s.sessions.getById(bookingSessionId)).toMatchObject({
+      status: "cancelled",
+      cancelledBy: "guest",
+      cancellationReason: "guest_released_hold",
+    });
+    expect((await s.holds.getByBookingSessionId(bookingSessionId))?.status).toBe("cancelled");
+    expect(smoobuCancels()).toBe(1);
+    expect(s.tilopay.consultCalls).toBe(1);
+
+    // A repeat call (double click, retry) is harmless.
+    expect((await release(s, bookingSessionId)).statusCode).toBe(200);
+    expect(smoobuCancels()).toBe(1);
+  });
+
+  it("releases a hold whose card payment was never started without asking Tilopay", async () => {
+    const s = setup();
+    const { bookingSessionId } = await holdDates(s);
+    expect((await release(s, bookingSessionId)).statusCode).toBe(200);
+    expect(s.tilopay.consultCalls).toBe(0);
+  });
+
+  it("keeps a hold Tilopay has already taken money for", async () => {
+    const s = setup();
+    const { bookingSessionId, order } = await startPayment(s);
+    s.tilopay.pay(order.orderId);
+
+    const response = await release(s, bookingSessionId);
+    expect(response.statusCode).toBe(409);
+    expect(bodyOf(response).error.code).toBe("payment_may_be_complete");
+    expect((await s.sessions.getById(bookingSessionId))?.status).toBe("hold_active");
+    expect(smoobuCancels()).toBe(0);
+  });
+
+  it("keeps the hold when Tilopay can't be asked", async () => {
+    const s = setup();
+    const { bookingSessionId } = await startPayment(s);
+    s.tilopay.consult = async () => {
+      throw new Error("tilopay down");
+    };
+    expect((await release(s, bookingSessionId)).statusCode).toBe(409);
+    expect((await s.sessions.getById(bookingSessionId))?.status).toBe("hold_active");
+  });
+
+  it("refuses a confirmed booking", async () => {
+    const s = setup();
+    const { bookingSessionId, order } = await startPayment(s);
+    s.tilopay.pay(order.orderId);
+    await confirm(s, bookingSessionId, `code=1&order=${order.orderId}`);
+    const cancelsBefore = smoobuCancels();
+
+    const response = await release(s, bookingSessionId);
+    expect(response.statusCode).toBe(409);
+    expect(bodyOf(response).error.code).toBe("booking_already_confirmed");
+    expect(smoobuCancels()).toBe(cancelsBefore);
+  });
+
+  it("answers 404 for an unknown booking", async () => {
+    const s = setup();
+    expect((await release(s, "00000000-0000-4000-8000-000000000999")).statusCode).toBe(404);
   });
 });

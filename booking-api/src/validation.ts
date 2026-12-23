@@ -177,10 +177,16 @@ export function validateMetricsPageviewRequest(value: unknown): MetricsPageviewR
 }
 
 /**
- * `expectedMethod` is the client's card provider. Kalawala's stays "paypal",
- * with the same error as before for anything else.
+ * `accepted` is the card providers the client takes now, main one first.
+ * Anything else is refused with `payment_method_must_be_<provider>` for a
+ * client with one provider (Kalawala's error before Tilopay, unchanged), and
+ * `payment_method_must_be_<a>_or_<b>` for a client with several.
  */
-export function validateHoldRequest(value: unknown, expectedMethod: "paypal" | "tilopay" = "paypal"): HoldRequest {
+export function validateHoldRequest(
+  value: unknown,
+  accepted: "paypal" | "tilopay" | readonly ("paypal" | "tilopay")[] = "paypal"
+): HoldRequest {
+  const acceptedMethods: readonly ("paypal" | "tilopay")[] = typeof accepted === "string" ? [accepted] : accepted;
   const body = assertJsonObject(value);
   const errors: FieldErrors = {};
   const guest = validateGuestDetails(body.guest, errors);
@@ -192,8 +198,9 @@ export function validateHoldRequest(value: unknown, expectedMethod: "paypal" | "
   // Optional: a guest who skips it books normally but cannot sign in to the portal.
   const portalPassword = optionalTrimmedString(body, "portalPassword", errors, 256) || undefined;
 
-  if (paymentMethod !== expectedMethod) {
-    addError(errors, "paymentMethod", `payment_method_must_be_${expectedMethod}`);
+  const chosenMethod = acceptedMethods.find((method) => method === paymentMethod);
+  if (!chosenMethod) {
+    addError(errors, "paymentMethod", `payment_method_must_be_${acceptedMethods.join("_or_")}`);
   }
 
   if (portalPassword && portalPassword.length < 8) {
@@ -210,7 +217,7 @@ export function validateHoldRequest(value: unknown, expectedMethod: "paypal" | "
     quoteId,
     bookingSessionId,
     propertyId,
-    paymentMethod: expectedMethod,
+    paymentMethod: chosenMethod ?? acceptedMethods[0] ?? "paypal",
     guest,
     ...(portalPassword ? { portalPassword } : {}),
     termsAccepted: true,

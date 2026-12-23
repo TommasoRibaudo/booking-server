@@ -1,4 +1,4 @@
-import { clientFor, paymentProviderFor } from "./clients";
+import { clientFor, paymentProvidersFor } from "./clients";
 import { loadConfig } from "./config";
 import { RdsBookingSessionRepository } from "./bookingSessions";
 import { getPool } from "./db";
@@ -47,33 +47,65 @@ export async function runReconciliation(
   logger: ObservabilityLogger,
   poolSecrets: BookingSecretProvider
 ): Promise<ReconciliationResult> {
-  const provider = paymentProviderFor(clientFor(config));
+  // A client can take cards through more than one provider (Kalawala: PayPal
+  // and Tilopay). Each provider's payments are reconciled on their own, and a
+  // failure of one never stops the other.
+  const providers = paymentProvidersFor(clientFor(config));
+  let total = emptyResult();
 
-  // A Tilopay client: its own lookup, against Tilopay (tilopayPayments.ts).
-  if (provider === "tilopay") {
-    await ensureRepositories(config, poolSecrets, { holds: true });
-    if (!config.bookingSessions || !config.payments || !config.holds) {
-      logger.warn("payment_reconciliation_no_repositories", { provider });
-      return emptyResult();
-    }
-    const tilopay = await reconcileTilopayPayments(config, logger);
-    return {
-      processed: tilopay.processed,
-      confirmed: tilopay.confirmed,
-      markedFailed: tilopay.markedFailed,
-      stillPending: tilopay.stillPending,
-      providerErrors: tilopay.providerErrors,
-      errors: [],
-    };
+  if (providers.includes("paypal")) {
+    total = addResults(total, await reconcilePayPal(config, logger, poolSecrets));
   }
 
-  // Anything other than PayPal from here on has nothing to reconcile: no
-  // credentials, and no payment to check.
-  if (provider !== "paypal") {
+  if (providers.includes("tilopay")) {
+    if (providers.length === 1) {
+      total = addResults(total, await reconcileTilopay(config, logger, poolSecrets));
+    } else {
+      try {
+        total = addResults(total, await reconcileTilopay(config, logger, poolSecrets));
+      } catch (error) {
+        logger.error("tilopay_reconciliation_failed", {
+          error: error instanceof Error ? error.message : String(error),
+        });
+        total = { ...total, providerErrors: total.providerErrors + 1 };
+      }
+    }
+  }
+
+  if (!providers.includes("paypal") && !providers.includes("tilopay")) {
     logger.info("payment_reconciliation_skipped", { reason: "client_not_on_paypal" });
+  }
+
+  return total;
+}
+
+/** A Tilopay client's own lookup, against Tilopay (tilopayPayments.ts). */
+async function reconcileTilopay(
+  config: BookingApiConfig,
+  logger: ObservabilityLogger,
+  poolSecrets: BookingSecretProvider
+): Promise<ReconciliationResult> {
+  await ensureRepositories(config, poolSecrets, { holds: true });
+  if (!config.bookingSessions || !config.payments || !config.holds) {
+    logger.warn("payment_reconciliation_no_repositories", { provider: "tilopay" });
     return emptyResult();
   }
+  const tilopay = await reconcileTilopayPayments(config, logger);
+  return {
+    processed: tilopay.processed,
+    confirmed: tilopay.confirmed,
+    markedFailed: tilopay.markedFailed,
+    stillPending: tilopay.stillPending,
+    providerErrors: tilopay.providerErrors,
+    errors: [],
+  };
+}
 
+async function reconcilePayPal(
+  config: BookingApiConfig,
+  logger: ObservabilityLogger,
+  poolSecrets: BookingSecretProvider
+): Promise<ReconciliationResult> {
   await ensureRepositories(config, poolSecrets);
 
   if (!config.bookingSessions || !config.payments) {
@@ -94,6 +126,17 @@ export async function runReconciliation(
     logger,
     ...(config.serverConversions ? { serverConversions: config.serverConversions } : {}),
   });
+}
+
+function addResults(a: ReconciliationResult, b: ReconciliationResult): ReconciliationResult {
+  return {
+    processed: a.processed + b.processed,
+    confirmed: a.confirmed + b.confirmed,
+    markedFailed: a.markedFailed + b.markedFailed,
+    stillPending: a.stillPending + b.stillPending,
+    providerErrors: a.providerErrors + b.providerErrors,
+    errors: [...a.errors, ...b.errors],
+  };
 }
 
 async function ensureRepositories(

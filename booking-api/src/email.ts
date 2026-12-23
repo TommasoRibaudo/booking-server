@@ -12,7 +12,7 @@
 
 import type { BookingLanguage, BookingSessionRecord } from "./bookingSessions";
 import { defaultClient } from "./clients";
-import type { ClientConfig } from "./clients/types";
+import type { ClientConfig, EmailStrings, PaymentProvider, ProviderEmailStrings } from "./clients/types";
 import type { ObservabilityLogger } from "./types";
 import {
   EmailTemplateInput,
@@ -472,7 +472,7 @@ function buildTemplateInput(
   client: ClientConfig
 ): EmailTemplateInput {
   return {
-    client,
+    client: clientWithPaymentCopy(client, session.paymentMethod),
     language: session.language,
     guestFirstName: session.guest?.firstName ?? "",
     guestEmail: session.guest?.email ?? "",
@@ -487,6 +487,49 @@ function buildTemplateInput(
     holdExpiresAt: session.expiresAt,
     hasPortalAccess: Boolean(session.portalPasswordHash),
   };
+}
+
+const paymentCopyCache = new WeakMap<ClientConfig, Map<PaymentProvider, ClientConfig>>();
+
+/**
+ * The client as its emails should read for a booking paid through `method`:
+ * its own copy, with the lines of `email.providerStrings[method]` in place of
+ * the ones written for another provider (Kalawala's copy names PayPal; its
+ * Tilopay bookings say "card payment"). Unchanged for a method with none.
+ */
+export function clientWithPaymentCopy(client: ClientConfig, method: string | undefined): ClientConfig {
+  if (method !== "paypal" && method !== "tilopay") return client;
+  const overrides = client.email.providerStrings?.[method];
+  if (!overrides) return client;
+
+  let byMethod = paymentCopyCache.get(client);
+  const cached = byMethod?.get(method);
+  if (cached) return cached;
+
+  const strings = { ...client.email.strings } as Record<string, EmailStrings[keyof EmailStrings]>;
+  for (const [language, lines] of Object.entries(overrides) as Array<[keyof EmailStrings, ProviderEmailStrings]>) {
+    const base = client.email.strings[language];
+    if (!base || !lines) continue;
+    strings[language] = {
+      ...base,
+      ...(lines.paypalOrderId ? { paypalOrderId: lines.paypalOrderId } : {}),
+      ...(lines.paypalCaptureId ? { paypalCaptureId: lines.paypalCaptureId } : {}),
+      holdCreated: { ...base.holdCreated, ...lines.holdCreated },
+      paymentPending: { ...base.paymentPending, ...lines.paymentPending },
+      guestCancelled: { ...base.guestCancelled, ...lines.guestCancelled },
+      staffCancelled: { ...base.staffCancelled, ...lines.staffCancelled },
+    };
+  }
+  const withCopy: ClientConfig = {
+    ...client,
+    email: { ...client.email, strings: strings as EmailStrings },
+  };
+  if (!byMethod) {
+    byMethod = new Map();
+    paymentCopyCache.set(client, byMethod);
+  }
+  byMethod.set(method, withCopy);
+  return withCopy;
 }
 
 // ─── Factory ──────────────────────────────────────────────────────────────────

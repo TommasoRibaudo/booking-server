@@ -29,6 +29,43 @@ export type EmailStrings = Widen<typeof kalawalaEmailStrings>;
 /** The card-payment provider a client uses. Transfer/SINPE deposits are separate and open to every client. */
 export type PaymentProvider = "paypal" | "tilopay";
 
+/** The Tilopay mode a client expects; see ClientRuntimeSettings.tilopay. */
+export type TilopayEnvironment = "test" | "production";
+
+/** Address sent to Tilopay in place of the guest's; see ClientConfig.payments. */
+export interface TilopayBillingAddress {
+  address: string;
+  address2: string;
+  city: string;
+  /** ISO 3166-2, e.g. "CR-L". */
+  state: string;
+  postalCode: string;
+  /** ISO 3166-1 alpha-2. */
+  country: string;
+}
+
+/** One card provider a client offers, and whether it takes new payments now. */
+export interface CardProviderSwitch {
+  provider: PaymentProvider;
+  /** False stops new payments through this provider; payments under way still finish. Unset means on. */
+  cardEnabled?: boolean;
+}
+
+/**
+ * Email copy that replaces part of `email.strings` for bookings paid through a
+ * provider other than the one the copy was written for (Kalawala's copy names
+ * PayPal; its Tilopay bookings get these lines instead). Anything left out
+ * keeps the client's normal copy.
+ */
+export interface ProviderEmailStrings {
+  paypalOrderId?: string;
+  paypalCaptureId?: string;
+  holdCreated?: { cta?: string };
+  paymentPending?: { intro?: string; cta?: string };
+  guestCancelled?: { refundPending?: string };
+  staffCancelled?: { action?: string };
+}
+
 export interface BankAccount {
   accountHolder: string;
   colonesIban: string;
@@ -107,7 +144,7 @@ export interface ClientRuntimeSettings {
    * other way round.
    */
   tilopay?: {
-    environment: "test" | "production";
+    environment: TilopayEnvironment;
     /** Overrides Tilopay's API base URL (local mocks). */
     baseUrl?: string;
   };
@@ -155,6 +192,11 @@ export interface ClientConfig {
     defaultContactWhatsAppUrl: string;
     /** Last-resort contact address inside the deposit handoff template. */
     templateFallbackContactEmail: string;
+    /**
+     * Per provider and language, lines that replace `strings` for a booking
+     * paid through that provider (see ProviderEmailStrings).
+     */
+    providerStrings?: Partial<Record<PaymentProvider, Partial<Record<BookingLanguage, ProviderEmailStrings>>>>;
   };
 
   paypal: {
@@ -171,6 +213,8 @@ export interface ClientConfig {
   /** Text written into Smoobu reservation notices, so staff can see where a booking came from. */
   smoobuNotices: {
     paypalHoldPrefix: string;
+    /** For a client that also takes Tilopay: the notice of a Tilopay card hold. Unset uses paypalHoldPrefix. */
+    tilopayHoldPrefix?: string;
     depositHoldPrefix: string;
     depositConfirmed(input: { confirmedAt: string; reservationPublicId: string }): string;
     watchdogHold(input: { propertyName: string; arrivalDate: string; departureDate: string; holdId: string }): string;
@@ -188,9 +232,38 @@ export interface ClientConfig {
    * `cardEnabled: false` turns card payments off while keeping the provider:
    * guests can book by bank deposit only, and no card hold or order can start.
    * Payments already started still finish (webhooks and reconciliation stay
-   * on). Unset means on. Read it through cardPaymentProviderFor.
+   * on). Unset means on. Read it through cardPaymentProvidersFor.
+   *
+   * `alsoAccept` lists further card providers the guest can pick instead of
+   * `provider`, each with its own switch (Kalawala: Tilopay beside PayPal).
+   * Every provider listed keeps its confirm, webhook and reconciliation for as
+   * long as it is listed. Read the whole set through paymentProvidersFor.
+   *
+   * `tilopayEnvironment` is the Tilopay mode for a client without `settings`
+   * (Kalawala); a client with settings uses `settings.tilopay.environment`.
+   * Unset means "production".
+   *
+   * `tilopayInstallments` offers paying in instalments (BAC Credomatic
+   * Minicuotas) as its own choice on the site. Tilopay's API has no field for
+   * it: Tilopay switches instalments on in the merchant's account, and the
+   * guest picks the term on Tilopay's page with a BAC credit card. So it needs
+   * Tilopay taking cards (read it through tilopayInstallmentsFor) and the
+   * account set up first. Unset means off.
+   *
+   * `tilopayBillingAddress` is the business's own address, sent as the billing
+   * address because the booking never asks the guest for theirs. With a full
+   * address Tilopay shows only the card fields; without one it makes the guest
+   * type name, phone and address again. A foreign bank that checks the address
+   * may decline more often. Unset sends "N/A" and the guest's country.
    */
-  payments?: { provider: PaymentProvider; cardEnabled?: boolean };
+  payments?: {
+    provider: PaymentProvider;
+    cardEnabled?: boolean;
+    alsoAccept?: readonly CardProviderSwitch[];
+    tilopayEnvironment?: TilopayEnvironment;
+    tilopayInstallments?: { enabled: boolean };
+    tilopayBillingAddress?: TilopayBillingAddress;
+  };
 
   /** Prefix of the reservation id guests see: "KWL" gives KWL-7H3K9QPA. */
   reservationPrefix: string;

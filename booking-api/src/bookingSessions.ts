@@ -75,6 +75,9 @@ export type BookingPaymentMethod = "paypal" | "manual_deposit" | "tilopay";
 /** Must stay in sync with booking_sessions_cancelled_by_check (migration 0013). */
 export type BookingCancellationActor = "guest" | "staff" | "system";
 
+/** cancellation_reason of a hold the guest let go of before paying. */
+export const GUEST_RELEASED_HOLD_REASON = "guest_released_hold";
+
 export interface HoldGuestDetails {
   firstName: string;
   lastName: string;
@@ -212,6 +215,13 @@ export interface BookingSessionRepository {
     reason: string;
     cancelledAt: string;
   }): Promise<BookingSessionRecord | undefined>;
+  /**
+   * The guest letting go of their own unpaid hold, to pick another payment
+   * method or leave. Fires only from hold_active or paypal_order_created, and
+   * never once a deposit receipt is in (staff own that booking then). Returns
+   * `undefined` on 0 rows: the caller must then leave Smoobu alone.
+   */
+  markReleasedByGuest(input: { bookingSessionId: string; cancelledAt: string }): Promise<BookingSessionRecord | undefined>;
   setDepositReceiptS3Key(input: { bookingSessionId: string; s3Key: string }): Promise<BookingSessionRecord>;
   updateGuests(input: { bookingSessionId: string; guests: number }): Promise<BookingSessionRecord>;
   listByStatus?(status: BookingSessionStatus): Promise<BookingSessionRecord[]>;
@@ -789,6 +799,31 @@ export class RdsBookingSessionRepository implements BookingSessionRepository {
     return result.rows[0] ? mapBookingSessionRow(result.rows[0]) : undefined;
   }
 
+  async markReleasedByGuest(input: {
+    bookingSessionId: string;
+    cancelledAt: string;
+  }): Promise<BookingSessionRecord | undefined> {
+    const result = await this.pool.query<BookingSessionRow>(
+      `
+        update booking_sessions
+        set
+          status = 'cancelled',
+          cancelled_at = coalesce(cancelled_at, $2),
+          cancellation_reason = coalesce(cancellation_reason, '${GUEST_RELEASED_HOLD_REASON}'),
+          cancelled_by = coalesce(cancelled_by, 'guest'),
+          updated_at = now()
+        where id = $1
+          and status in ('hold_active', 'paypal_order_created')
+          and deposit_receipt_s3_key is null
+          and client_id = $3
+        returning ${BOOKING_SESSION_COLUMNS}
+      `,
+      [input.bookingSessionId, input.cancelledAt, this.clientId]
+    );
+
+    return result.rows[0] ? mapBookingSessionRow(result.rows[0]) : undefined;
+  }
+
   async setDepositReceiptS3Key(input: { bookingSessionId: string; s3Key: string }): Promise<BookingSessionRecord> {
     const result = await this.pool.query<BookingSessionRow>(
       `
@@ -1116,6 +1151,29 @@ export class InMemoryBookingSessionRepository implements BookingSessionRepositor
       cancelledAt: existing.cancelledAt ?? input.cancelledAt,
       cancellationReason: existing.cancellationReason ?? input.reason,
       cancelledBy: existing.cancelledBy ?? "staff",
+      updatedAt: new Date().toISOString(),
+    });
+  }
+
+  async markReleasedByGuest(input: {
+    bookingSessionId: string;
+    cancelledAt: string;
+  }): Promise<BookingSessionRecord | undefined> {
+    const existing = this.sessionsById.get(input.bookingSessionId);
+    if (
+      !existing ||
+      (existing.status !== "hold_active" && existing.status !== "paypal_order_created") ||
+      existing.depositReceiptS3Key
+    ) {
+      return undefined;
+    }
+
+    return this.save({
+      ...existing,
+      status: "cancelled",
+      cancelledAt: existing.cancelledAt ?? input.cancelledAt,
+      cancellationReason: existing.cancellationReason ?? GUEST_RELEASED_HOLD_REASON,
+      cancelledBy: existing.cancelledBy ?? "guest",
       updatedAt: new Date().toISOString(),
     });
   }
