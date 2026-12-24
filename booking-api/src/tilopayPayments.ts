@@ -57,9 +57,27 @@ import type { ApiResponse, BookingApiConfig, ObservabilityLogger, RouteObservabi
 import type { WebhookEventRepository } from "./paypalWebhooks";
 import { createHash } from "crypto";
 
-/** A booking's order number at Tilopay: its reservation id (JCO-7H3K9QPA). */
-export function tilopayOrderNumber(session: Pick<BookingSessionRecord, "reservationPublicId">): string {
-  return session.reservationPublicId;
+/**
+ * The order number of a booking's nth payment page: its reservation id
+ * (JCO-7H3K9QPA), then JCO-7H3K9QPA-2, -3... Tilopay's order numbers are
+ * "unique forever" (tilopay.com/en/developers/reintentos-seguros): a second
+ * payment under a used one is refused as "Duplicate transaction", which cost a
+ * guest a booking on 2026-12-23. So no page ever repeats a number.
+ */
+function tilopayOrderNumber(reservationPublicId: string, attempt: number): string {
+  return attempt <= 1 ? reservationPublicId : `${reservationPublicId}-${attempt}`;
+}
+
+/** Every order number this booking has used. A guest can pay on any page still open. */
+function tilopayOrderNumbers(payment: PaymentRecord): string[] {
+  const first = payment.tilopayOrderNumber;
+  if (!first) return [];
+  return Array.from({ length: payment.tilopayAttempts ?? 1 }, (_, index) => tilopayOrderNumber(first, index + 1));
+}
+
+/** The reservation id behind an order number: JCO-7H3K9QPA-2 → JCO-7H3K9QPA. */
+function reservationIdOfOrder(orderNumber: string): string {
+  return orderNumber.replace(/^([A-Za-z]+-[A-Za-z0-9]+)-\d+$/, "$1");
 }
 
 // ─── POST /tilopay/order ─────────────────────────────────────────────────────
@@ -100,12 +118,11 @@ export async function handleCreateTilopayOrder(
     throw new ApiError(409, "invalid_booking_state", "The booking session has no guest details.");
   }
 
-  const orderNumber = tilopayOrderNumber(session);
   const gateway = await createTilopayGateway(config);
   const existing = await payments.getByBookingSessionId(session.id);
 
   if (existing) {
-    if (existing.provider !== "tilopay" || existing.tilopayOrderNumber !== orderNumber) {
+    if (existing.provider !== "tilopay" || existing.tilopayOrderNumber !== session.reservationPublicId) {
       throw new ApiError(409, "invalid_booking_state", "This booking already has another payment.");
     }
     if (existing.status === "failed") {
@@ -122,6 +139,16 @@ export async function handleCreateTilopayOrder(
       throw paidTooLateError();
     }
   }
+
+  // Counted before Tilopay is asked, so a request that times out, or a second
+  // one at the same moment, never leads to the same number again.
+  const payment = await payments.startTilopayAttempt({
+    bookingSessionId: session.id,
+    orderNumber: session.reservationPublicId,
+    currency: session.currency ?? "USD",
+    totalAmountCents: session.totalAmountCents ?? 0,
+  });
+  const orderNumber = tilopayOrderNumber(session.reservationPublicId, payment.tilopayAttempts ?? 1);
 
   let paymentUrl: string;
   try {
@@ -156,15 +183,6 @@ export async function handleCreateTilopayOrder(
     throw error;
   }
 
-  const payment =
-    existing ??
-    (await payments.createTilopayOrderPayment({
-      bookingSessionId: session.id,
-      orderNumber,
-      currency: session.currency ?? "USD",
-      totalAmountCents: session.totalAmountCents ?? 0,
-    }));
-
   if (!existing) {
     await reportServerConversion("add_payment_info", session, config.serverConversions, request.observability.logger);
     request.observability.recordStateTransition({
@@ -185,7 +203,7 @@ export async function handleCreateTilopayOrder(
     200,
     {
       paymentUrl,
-      orderId: payment.tilopayOrderNumber,
+      orderId: orderNumber,
       booking: bookingSummary(session, property, client, { hold }),
       nextAction: "redirect_to_payment",
     },
@@ -218,12 +236,9 @@ export async function handleConfirmTilopayPayment(
   if (session.status === "booking_confirmed" && isSettled(payment)) {
     return jsonResponse(200, confirmedResponse(session, payment, property, client), request.responseHeaders);
   }
-  if (payment.status === "failed") {
-    throw new ApiError(409, "payment_already_failed", "This payment has already failed. Please start a new booking.");
-  }
 
   const returned = parseTilopayReturn(new URLSearchParams(body.returnQuery));
-  if (returned.order && returned.order !== payment.tilopayOrderNumber) {
+  if (returned.order && !tilopayOrderNumbers(payment).includes(returned.order)) {
     logger.warn("tilopay_return_order_mismatch", { bookingSessionId: session.id, returnedOrder: returned.order });
     throw new ApiError(409, "payment_reference_mismatch", "This payment does not belong to this booking.");
   }
@@ -251,6 +266,11 @@ export async function handleConfirmTilopayPayment(
   if (returned.code === "1") {
     logger.warn("tilopay_approved_return_not_found", { bookingSessionId: session.id, orderNumber: payment.tilopayOrderNumber });
     throw new ApiError(409, "payment_not_verified", "We could not verify this payment. Please contact us before paying again.");
+  }
+
+  // Given up on after the hold ended, and Tilopay still shows no payment.
+  if (payment.status === "failed") {
+    throw new ApiError(409, "payment_already_failed", "This payment has already failed. Please start a new booking.");
   }
 
   // Not paid. The dates stay held while the hold lasts, and the site offers to pay again.
@@ -330,9 +350,9 @@ export async function handleTilopayWebhook(request: RouteRequest, config: Bookin
   }
 
   const { sessions, payments } = repositories(config);
-  const session = await sessions.getByReservationPublicId(returned.order).catch(() => undefined);
+  const session = await sessions.getByReservationPublicId(reservationIdOfOrder(returned.order)).catch(() => undefined);
   const payment = session ? await payments.getByBookingSessionId(session.id) : undefined;
-  if (!session || !payment || payment.provider !== "tilopay") {
+  if (!session || !payment || !tilopayOrderNumbers(payment).includes(returned.order)) {
     logger.warn("tilopay_webhook_unknown_order", { order: returned.order });
     await webhookEvents?.markProcessed("tilopay", externalEventId, "ignored");
     return ok();
@@ -464,7 +484,7 @@ type PaymentVerdict =
   | { kind: "unverifiable" };
 
 /**
- * Asks Tilopay what happened to the order. An approval counts only when it is
+ * Asks Tilopay what happened to every order number of this payment. An approval counts only when it is
  * in the mode this client expects and for exactly the amount and currency
  * recorded, so a test payment never confirms a real stay, and a payment for a
  * different amount never confirms this one.
@@ -475,7 +495,7 @@ async function lookUpPayment(
   config: BookingApiConfig,
   logger: ObservabilityLogger
 ): Promise<PaymentVerdict> {
-  const transactions = await gateway.consult(payment.tilopayOrderNumber ?? "");
+  const transactions = (await Promise.all(tilopayOrderNumbers(payment).map((order) => gateway.consult(order)))).flat();
   const approved = transactions.filter((transaction) => transaction.approved);
   if (approved.length === 0) {
     return { kind: "not_paid" };
@@ -672,7 +692,7 @@ async function logReturnHashCheck(
         apiPassword: secrets.tilopayApiPassword ?? "",
       },
       tpt: returned.tpt,
-      orderNumber: payment.tilopayOrderNumber ?? "",
+      orderNumber: returned.order || (payment.tilopayOrderNumber ?? ""),
       amountCents: payment.totalAmountCents,
       currency: payment.currency,
       code: returned.code,

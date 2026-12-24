@@ -786,8 +786,8 @@ Response `200`:
 }
 ```
 
-- `orderId` is Tilopay's order number, which is the reservation id. A booking has one order number for good.
-- A repeat call returns a new, usable `paymentUrl` for the same `orderId`. If Tilopay has already taken the money for this booking, no new page is handed out: the booking is confirmed and the call returns `409 booking_already_confirmed`.
+- `orderId` is Tilopay's order number: the reservation id for the first payment page, then `JCO-7H3K9QPA-2`, `-3`... Tilopay refuses a number that was used before as a duplicate transaction, so no page repeats one. Use `booking.reservationPublicId` for the reservation id.
+- A repeat call returns a new, usable `paymentUrl` under a new `orderId`. The earlier pages still work and are checked too. If Tilopay has already taken the money for this booking, no new page is handed out: the booking is confirmed and the call returns `409 booking_already_confirmed`.
 - Tilopay sends the guest back to `<origin><bookPath>/return/?<Tilopay's parameters>`, e.g. `https://www.jacovacation.com/en/book/return/?code=1&order=JCO-…&tpt=…&auth=…&OrderHash=…`. The origin is the request's `Origin` if it is one of the client's allowed origins, otherwise `bookingPageBaseUrl`. Paid, declined and cancelled all come back to this one address.
 - Errors: `404 not_found`, `409 hold_expired`, `409 invalid_booking_state`, `409 payment_already_failed`, `409 booking_already_confirmed`, `502`/`503` from Tilopay (retryable).
 

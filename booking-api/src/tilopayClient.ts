@@ -52,7 +52,7 @@ export interface TilopayBillingAddress {
 }
 
 export interface TilopayPaymentInput {
-  /** Our order number. One per booking: retries reuse it, and consult lists every attempt. */
+  /** Our order number. Never one that was used before: Tilopay refuses it as a duplicate. */
   orderNumber: string;
   amountCents: number;
   currency: string;

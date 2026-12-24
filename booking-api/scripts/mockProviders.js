@@ -428,9 +428,12 @@ function handleTilopayPage(url, res) {
 <p><a href="?page=${pageId}&result=pay">Pay</a> · <a href="?page=${pageId}&result=decline">Decline</a></p>
 </body></html>`);
   }
-  const approved = result === "pay";
+  // Order numbers are "unique forever": a second payment under one is refused.
   const attempts = state.tilopayAttempts.get(page.orderNumber) ?? [];
-  const tpt = String(counters.nextOrderNumber++);
+  const duplicate = attempts.length > 0;
+  const approved = result === "pay" && !duplicate;
+  // Unique across restarts: the database keeps the ids of earlier runs.
+  const tpt = `${RUN_SEED}${String(counters.nextOrderNumber++).padStart(4, "0")}`;
   const auth = approved ? String(100000 + Number(tpt) % 900000) : "";
   attempts.push({
     id_tilopay: Number(tpt),
@@ -439,7 +442,7 @@ function handleTilopayPage(url, res) {
     currency: page.currency,
     code: approved ? "1" : "2",
     auth,
-    response: approved ? "Transacción aprobada" : "Transacción denegada",
+    response: approved ? "Transacción aprobada" : duplicate ? "Duplicate transaction" : "Transacción denegada",
     environment: "Test",
     type: "Payment",
   });
