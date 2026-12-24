@@ -7,6 +7,7 @@
 
 import type { BookingProperty } from "../../propertyCatalog";
 import type { BankAccount, ClientConfig } from "../types";
+import { kalawalaDepositEmailStrings } from "./depositEmailStrings";
 import { kalawalaEmailStrings } from "./emailStrings";
 import { kalawalaTilopayEmailStrings } from "./tilopayEmailStrings";
 import { kalawalaProperties } from "./properties";
@@ -61,8 +62,9 @@ export const kalawalaClient: ClientConfig = {
     defaultContactEmail: "reservas.kalawala@gmail.com",
     defaultContactWhatsAppUrl: "https://wa.me/50684632276",
     templateFallbackContactEmail: "reservations@kalawala.com",
-    // The main copy names PayPal; a Tilopay booking gets card-payment lines.
-    providerStrings: { tilopay: kalawalaTilopayEmailStrings },
+    // The main copy names PayPal; a Tilopay booking gets card-payment lines, and
+    // a SINPE or bank-transfer one its own refund lines.
+    providerStrings: { tilopay: kalawalaTilopayEmailStrings, manual_deposit: kalawalaDepositEmailStrings },
   },
 
   // PayPal stays the main provider. Tilopay is offered beside it, with

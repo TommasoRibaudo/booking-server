@@ -237,7 +237,7 @@ export async function handlePortalCancelBooking(
           status: "cancelled",
           message: strings.bookingCancelled,
           ...buildReservationResponse(session, hold, payment, clientFor(config), catalogFor(config)),
-          refund: buildRefundSummary(payment),
+          refund: buildRefundSummary(session, payment),
         },
         request.responseHeaders
       );
@@ -289,8 +289,11 @@ export async function handlePortalCancelBooking(
 
   // A captured payment is handed to staff for a manual refund. Cancellations
   // inside the no-refund window still cancel the stay, but claim nothing back.
-  const refundExpected = payment?.status === "captured" || payment?.status === "paid";
-  const flaggedPayment = refundExpected
+  // SINPE and bank-transfer bookings have no payments row: staff confirmed the
+  // money by hand, and return it by hand.
+  const capturedPayment = payment?.status === "captured" || payment?.status === "paid";
+  const refundExpected = capturedPayment || isCancelledPaidDeposit(cancelledSession);
+  const flaggedPayment = capturedPayment
     ? await payments.markRefundFlagged({ bookingSessionId: session.id, flaggedAt: cancelledAt })
     : payment;
 
@@ -318,7 +321,7 @@ export async function handlePortalCancelBooking(
     });
   }
 
-  if (refundExpected) {
+  if (capturedPayment) {
     request.observability.recordStateTransition({
       entityType: "payment",
       fromState: payment?.status,
@@ -369,13 +372,27 @@ export async function handlePortalCancelBooking(
       status: "cancelled",
       message: strings.bookingCancelled,
       ...buildReservationResponse(cancelledSession, updatedHold, flaggedPayment, clientFor(config), catalogFor(config)),
-      refund: buildRefundSummary(flaggedPayment),
+      refund: buildRefundSummary(cancelledSession, flaggedPayment),
     },
     request.responseHeaders
   );
 }
 
-function buildRefundSummary(payment: PaymentRecord | undefined) {
+/** A SINPE or bank-transfer booking the guest cancelled after staff confirmed the deposit. */
+function isCancelledPaidDeposit(session: BookingSessionRecord): boolean {
+  return (
+    session.paymentMethod === "manual_deposit" &&
+    session.status === "cancelled" &&
+    session.cancelledBy === "guest" &&
+    Boolean(session.confirmedAt)
+  );
+}
+
+function buildRefundSummary(session: BookingSessionRecord, payment: PaymentRecord | undefined) {
+  if (isCancelledPaidDeposit(session)) {
+    return { status: "manual_review" as const };
+  }
+
   if (!payment || payment.status !== "refund_flagged") {
     return { status: "not_applicable" as const };
   }

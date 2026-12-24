@@ -12,6 +12,7 @@
 
 import { createBookingApiHandler } from "./app";
 import { InMemoryBookingSessionRepository, type BookingRatePlan } from "./bookingSessions";
+import { EmailClient } from "./email";
 import { InMemoryHoldRepository } from "./holds";
 import { InMemoryPaymentRepository } from "./payments";
 import { StaticSecretProvider } from "./secrets";
@@ -94,7 +95,7 @@ async function hashPassword(password: string): Promise<string> {
 
 /** Drives the real state machine to a confirmed, captured booking with a converted hold. */
 async function seedConfirmedBooking(
-  options: { ratePlan?: BookingRatePlan; captured?: boolean } = {}
+  options: { ratePlan?: BookingRatePlan; captured?: boolean; deposit?: boolean } = {}
 ): Promise<{ reservationPublicId: string; bookingSessionId: string }> {
   const ratePlan = options.ratePlan ?? "flexible";
   const captured = options.captured ?? true;
@@ -110,7 +111,7 @@ async function seedConfirmedBooking(
   await bookingSessions.markHoldCreating({
     bookingSessionId: session.id,
     propertyId: PROPERTY_ID,
-    paymentMethod: "paypal",
+    paymentMethod: options.deposit ? "manual_deposit" : "paypal",
     ratePlan,
     price: {
       propertyId: PROPERTY_ID,
@@ -126,8 +127,19 @@ async function seedConfirmedBooking(
     expiresAt,
   });
   await bookingSessions.markHoldActive({ bookingSessionId: session.id, expiresAt });
-  await bookingSessions.markPaypalOrderCreated({ bookingSessionId: session.id, paypalOrderId: "PAYPAL-ORDER-TEST" });
-  await bookingSessions.markBookingConfirmed({ bookingSessionId: session.id, confirmedAt: new Date().toISOString() });
+  if (!options.deposit) {
+    await bookingSessions.markPaypalOrderCreated({ bookingSessionId: session.id, paypalOrderId: "PAYPAL-ORDER-TEST" });
+  }
+  if (options.deposit) {
+    await bookingSessions.markDepositConfirmed({
+      bookingSessionId: session.id,
+      confirmedAt: new Date().toISOString(),
+      confirmedBy: "staff",
+      tokenJti: "deposit-token-test",
+    });
+  } else {
+    await bookingSessions.markBookingConfirmed({ bookingSessionId: session.id, confirmedAt: new Date().toISOString() });
+  }
 
   const hold = await holds.createCreatingHold({
     bookingSessionId: session.id,
@@ -145,6 +157,11 @@ async function seedConfirmedBooking(
     newSmoobuReservationId: SMOOBU_RESERVATION_ID + 1,
     newSmoobuChannelId: 70,
   });
+
+  // Deposits never get a payments row.
+  if (options.deposit) {
+    return { reservationPublicId: session.reservationPublicId, bookingSessionId: session.id };
+  }
 
   await payments.createOrderPayment({
     bookingSessionId: session.id,
@@ -256,6 +273,24 @@ it("reports no refund when the payment was never captured", async () => {
   const body = JSON.parse(response.body);
   expect(body.reservation.status).toBe("cancelled");
   expect(body.refund).toEqual({ status: "not_applicable" });
+});
+
+it("owes a SINPE or transfer guest their money back, and says so in both emails", async () => {
+  const { reservationPublicId } = await seedConfirmedBooking({ deposit: true });
+  stubSmoobuCancel(200);
+  const guestEmail = jest.spyOn(EmailClient.prototype, "sendGuestCancellation").mockResolvedValue();
+  const staffEmail = jest.spyOn(EmailClient.prototype, "sendStaffCancellationAlert").mockResolvedValue();
+  const token = bearerToken(reservationPublicId);
+
+  const first = await handler(cancelRequest(reservationPublicId, token, "cancel-key-0000000001"));
+  expect(first.statusCode).toBe(200);
+  expect(JSON.parse(first.body).refund).toEqual({ status: "manual_review" });
+  expect(guestEmail.mock.calls[0][2]).toEqual({ refundExpected: true });
+  expect(staffEmail.mock.calls[0][2]).toEqual({ refundExpected: true });
+
+  const repeat = await handler(cancelRequest(reservationPublicId, token, "cancel-key-0000000002"));
+  expect(JSON.parse(repeat.body).refund).toEqual({ status: "manual_review" });
+  expect(guestEmail).toHaveBeenCalledTimes(1);
 });
 
 // ── policy refusals ──────────────────────────────────────────────────────────

@@ -489,16 +489,16 @@ function buildTemplateInput(
   };
 }
 
-const paymentCopyCache = new WeakMap<ClientConfig, Map<PaymentProvider, ClientConfig>>();
+const paymentCopyCache = new WeakMap<ClientConfig, Map<PaymentProvider | "manual_deposit", ClientConfig>>();
 
 /**
  * The client as its emails should read for a booking paid through `method`:
  * its own copy, with the lines of `email.providerStrings[method]` in place of
  * the ones written for another provider (Kalawala's copy names PayPal; its
- * Tilopay bookings say "card payment"). Unchanged for a method with none.
+ * Tilopay bookings say "card payment", its deposits SINPE or transfer). Unchanged for a method with none.
  */
 export function clientWithPaymentCopy(client: ClientConfig, method: string | undefined): ClientConfig {
-  if (method !== "paypal" && method !== "tilopay") return client;
+  if (method !== "paypal" && method !== "tilopay" && method !== "manual_deposit") return client;
   const overrides = client.email.providerStrings?.[method];
   if (!overrides) return client;
 

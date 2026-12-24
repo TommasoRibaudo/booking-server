@@ -181,10 +181,10 @@ export interface ClientConfig {
     /** Last-resort contact address inside the deposit handoff template. */
     templateFallbackContactEmail: string;
     /**
-     * Per provider and language, lines that replace `strings` for a booking
-     * paid through that provider (see ProviderEmailStrings).
+     * Per payment method and language, lines that replace `strings` for a
+     * booking paid that way (see ProviderEmailStrings).
      */
-    providerStrings?: Partial<Record<PaymentProvider, Partial<Record<BookingLanguage, ProviderEmailStrings>>>>;
+    providerStrings?: Partial<Record<PaymentProvider | "manual_deposit", Partial<Record<BookingLanguage, ProviderEmailStrings>>>>;
   };
 
   paypal: {
