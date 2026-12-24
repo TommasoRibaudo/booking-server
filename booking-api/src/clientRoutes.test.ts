@@ -470,11 +470,11 @@ describe("a client that takes cards through another provider", () => {
 });
 
 describe("payment methods", () => {
-  it("tells Kalawala's site that cards go through PayPal while its Tilopay is off", async () => {
+  it("tells Kalawala's site that cards go through PayPal or Tilopay", async () => {
     const response = await setup().handler(event("GET", "/api/payment-methods", { origin: KALAWALA_ORIGIN }));
     expect(response.statusCode).toBe(200);
     expect(bodyOf(response)).toEqual({
-      paymentMethods: { card: { enabled: true, provider: "paypal", providers: ["paypal"], installments: { enabled: false } }, bankDeposit: { enabled: true } },
+      paymentMethods: { card: { enabled: true, provider: "paypal", providers: ["paypal", "tilopay"], installments: { enabled: false } }, bankDeposit: { enabled: true } },
     });
   });
 

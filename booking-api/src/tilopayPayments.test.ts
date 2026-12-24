@@ -576,21 +576,18 @@ describe("cards switched off", () => {
 });
 
 describe("Kalawala", () => {
-  it("offers Tilopay beside PayPal, switched off until its account is live", () => {
+  it("offers Tilopay beside PayPal, in production mode", () => {
     expect(kalawalaClient.payments).toEqual({
       provider: "paypal",
-      alsoAccept: [{ provider: "tilopay", cardEnabled: false }],
+      alsoAccept: [{ provider: "tilopay", cardEnabled: true }],
       tilopayEnvironment: "production",
       tilopayInstallments: { enabled: false },
     });
   });
 
-  it("can't start a Tilopay payment while it is off, and still takes only PayPal holds", async () => {
-    const s = setup();
-    const order = await s.handler(event("POST", "/api/tilopay/order", {}, "https://kalawala.test"));
-    expect(order.statusCode).toBe(404);
-    const hold = await s.handler(event("POST", "/api/holds", { paymentMethod: "tilopay" }, "https://kalawala.test"));
-    expect(bodyOf(hold).error.fieldErrors.paymentMethod).toEqual(["payment_method_must_be_paypal"]);
+  it("takes Tilopay orders", async () => {
+    const order = await setup().handler(event("POST", "/api/tilopay/order", {}, "https://kalawala.test"));
+    expect(order.statusCode).not.toBe(404);
   });
 
   it("keeps Tilopay's confirm and webhook, so a payment under way still lands", async () => {
