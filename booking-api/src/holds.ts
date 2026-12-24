@@ -19,7 +19,7 @@ import { BookingProperty, isPetFriendly } from "./propertyCatalog";
 import { createSmoobuClient, SmoobuProviderError } from "./smoobuClient";
 import { ApiResponse, BookingApiConfig, HeadersMap, RouteObservability, RouteRequest } from "./types";
 import { HoldRequest } from "./validation";
-import { reportServerConversion } from "./serverConversions";
+import { conversionContextFromRequest, reportServerConversion } from "./serverConversions";
 import { catalogFor, type PropertyCatalog } from "./propertyCatalogStore";
 
 const HOLD_IDEMPOTENCY_SCOPE = "booking.hold.create";
@@ -1110,6 +1110,17 @@ export interface HoldFlavour {
   /** Whether the #norefundallowed discount applies. Deposit bookings are always flexible. */
   allowNonRefundable: boolean;
   /**
+   * Runs once the quote is known and before anything is created, locally or in
+   * Smoobu. Throws to refuse the hold. It runs after the idempotent replay, so
+   * a retry of a hold that already succeeded still gets its stored answer.
+   */
+  precheck?(context: {
+    session: BookingSessionRecord;
+    holdRequest: HoldRequest;
+    config: BookingApiConfig;
+    request: RouteRequest;
+  }): Promise<void>;
+  /**
    * Runs after the hold is active but before the response is stored for
    * idempotent replay. Returns extra response fields and sends any emails.
    */
@@ -1121,6 +1132,76 @@ export interface HoldFlavour {
     config: BookingApiConfig;
     request: RouteRequest;
   }): Promise<Record<string, unknown>>;
+}
+
+/**
+ * How many card holds may wait for payment at once. A card hold needs no
+ * payment either, and a script can renew one the moment it lapses, so the
+ * timer alone does not stop the calendar being blocked. Sized from production
+ * (Sept to Dec 2026: never more than 1 open at once), with room to grow.
+ * Override with CARD_MAX_OPEN_HOLDS and CARD_MAX_OPEN_HOLDS_PER_EMAIL.
+ */
+export const DEFAULT_MAX_OPEN_CARD_HOLDS = 5;
+export const DEFAULT_MAX_OPEN_CARD_HOLDS_PER_EMAIL = 3;
+
+/**
+ * Refuses a new card hold when too many are already waiting for payment: for
+ * this guest's email, or for the client as a whole. A hold frees its place as
+ * soon as it is paid, cancelled or expired.
+ */
+async function assertCardHoldCapacity(
+  paymentMethod: BookingPaymentMethod,
+  guestEmail: string,
+  config: BookingApiConfig,
+  request: RouteRequest
+): Promise<void> {
+  const sessions = config.bookingSessions;
+  if (!sessions) {
+    return;
+  }
+  const perEmailLimit = config.hold.maxOpenCardHoldsPerEmail ?? DEFAULT_MAX_OPEN_CARD_HOLDS_PER_EMAIL;
+  const clientLimit = config.hold.maxOpenCardHolds ?? DEFAULT_MAX_OPEN_CARD_HOLDS;
+  const now = new Date().toISOString();
+
+  const openForGuest = await sessions.countOpenUnpaidHolds({ paymentMethod, guestEmail, now });
+  if (openForGuest >= perEmailLimit) {
+    request.observability.recordSecurityEvent({
+      name: "card_hold_guest_limit_reached",
+      severity: "warn",
+      route: "/api/holds",
+      errorCode: "too_many_pending_card_bookings",
+    });
+    throw new ApiError(
+      409,
+      "too_many_pending_card_bookings",
+      "You already have bookings waiting for payment. Finish paying for one of them, or contact us.",
+      { fieldErrors: { "guest.email": ["too_many_pending_card_bookings"] } }
+    );
+  }
+
+  const openForClient = await sessions.countOpenUnpaidHolds({ paymentMethod, now });
+  if (openForClient >= clientLimit) {
+    // Either a very busy moment or someone blocking the calendar: staff must look.
+    request.observability.logger.error("operational_alert", {
+      alertName: "card_hold_cap_reached",
+      severity: "warning",
+      route: "/api/holds",
+      openCardHolds: openForClient,
+      limit: clientLimit,
+    });
+    request.observability.recordSecurityEvent({
+      name: "card_hold_client_limit_reached",
+      severity: "error",
+      route: "/api/holds",
+      errorCode: "card_bookings_paused",
+    });
+    throw new ApiError(
+      409,
+      "card_bookings_paused",
+      "Card bookings are briefly unavailable. Please try again in a few minutes, or contact us to book.",
+      { retryable: true }
+    );
+  }
 }
 
 export async function handleCreatePayPalHold(
@@ -1137,6 +1218,8 @@ export async function handleCreatePayPalHold(
       noticePrefix: clientFor(config).smoobuNotices.paypalHoldPrefix,
       noticeCaveat: "Not confirmed until PayPal payment is verified.",
       allowNonRefundable: true,
+      precheck: ({ holdRequest: requested, config: cfg, request: req }) =>
+        assertCardHoldCapacity("paypal", requested.guest.email, cfg, req),
       async finalize({ session, property, config: cfg, request: req }) {
         const emailClient = createEmailClient(cfg.email, req.observability.logger, clientFor(cfg));
         await emailClient.sendHoldCreated(session, property.name);
@@ -1168,6 +1251,8 @@ export async function handleCreateTilopayHold(
       noticePrefix: clientFor(config).smoobuNotices.tilopayHoldPrefix ?? clientFor(config).smoobuNotices.paypalHoldPrefix,
       noticeCaveat: "Not confirmed until the card payment is verified with Tilopay.",
       allowNonRefundable: true,
+      precheck: ({ holdRequest: requested, config: cfg, request: req }) =>
+        assertCardHoldCapacity("tilopay", requested.guest.email, cfg, req),
       async finalize({ session, property, config: cfg, request: req }) {
         const emailClient = createEmailClient(cfg.email, req.observability.logger, clientFor(cfg));
         await emailClient.sendHoldCreated(session, property.name);
@@ -1222,6 +1307,7 @@ export async function createSmoobuBackedHold(
   let createdSmoobuReservationId: number | undefined;
   try {
     const session = await requireQuotedSession(bookingSessions, holdRequest);
+    await flavour.precheck?.({ session, holdRequest, config, request });
     const property = requireProperty(catalogFor(config), holdRequest.propertyId);
     await requireBookable(config, property);
     // The frontend hides non-pet-friendly homes once the guest ticks the pet
@@ -1300,6 +1386,9 @@ export async function createSmoobuBackedHold(
       // between searching and checking out.
       ...(holdRequest.tracking ? { tracking: holdRequest.tracking } : {}),
       marketingConsent: holdRequest.marketingConsent === true,
+      ...(holdRequest.marketingConsent === true
+        ? { conversionContext: conversionContextFromRequest(request, config.allowedOrigins) }
+        : {}),
     });
 
     request.observability.recordStateTransition({

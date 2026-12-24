@@ -3,6 +3,7 @@ import { clientFor, DEFAULT_CLIENT_ID } from "./clients";
 import type { ClientConfig } from "./clients/types";
 import { BookingLanguage } from "./bookingSessions";
 import { ApiError } from "./http/errors";
+import { ConversionRequestContext } from "./bookingSessions";
 import { reportServerConversion } from "./serverConversions";
 import { jsonResponse } from "./http/response";
 import type { BookingProperty } from "./propertyCatalog";
@@ -83,7 +84,8 @@ export async function handleAvailabilitySearch(
   request: SearchRequest,
   config: BookingApiConfig,
   responseHeaders: HeadersMap,
-  observability: RouteObservability
+  observability: RouteObservability,
+  conversionContext: ConversionRequestContext = {}
 ): Promise<ApiResponse> {
   const customerId = config.smoobu.customerId;
   if (!customerId) {
@@ -173,7 +175,13 @@ export async function handleAvailabilitySearch(
 
   // GA4 receives funnel events only from here — the Measurement Protocol cannot
   // deduplicate, so the browser no longer reports them. Best-effort by design.
-  await reportServerConversion("search", bookingSession, config.serverConversions, observability.logger);
+  await reportServerConversion(
+    "search",
+    bookingSession,
+    config.serverConversions,
+    observability.logger,
+    conversionContext
+  );
 
   return jsonResponse(
     200,

@@ -20,6 +20,7 @@ import { handleStaffDepositReviewPage, handleStaffDepositReviewSubmit } from "./
 import { handleCreatePayPalOrder, handleCapturePayPalOrder } from "./paypalOrders";
 import { handlePayPalWebhook } from "./paypalWebhooks";
 import { handleAvailabilitySearch } from "./search";
+import { conversionContextFromRequest } from "./serverConversions";
 import { handleRecordPageview } from "./siteMetrics";
 import { handleSmoobuWebhook } from "./smoobuWebhooks";
 import { BookingApiConfig, RouteRequest } from "./types";
@@ -74,7 +75,13 @@ export function createRouter(config: BookingApiConfig): Router {
     "/api/search",
     async (request) => {
       const searchRequest = validateSearchRequest(request.body);
-      return handleAvailabilitySearch(searchRequest, config, request.responseHeaders, request.observability);
+      return handleAvailabilitySearch(
+        searchRequest,
+        config,
+        request.responseHeaders,
+        request.observability,
+        conversionContextFromRequest(request, config.allowedOrigins)
+      );
     },
     { requireJsonBody: true, abuseProtection: "availabilitySearch" }
   );

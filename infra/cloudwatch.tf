@@ -62,6 +62,19 @@ locals {
       threshold   = 1
       severity    = "critical"
     }
+    # A deposit hold was refused because too many are already waiting for a
+    # transfer (depositHolds.ts): a very busy day, or someone blocking dates.
+    deposit_hold_cap_reached = {
+      metric_name = "DepositHoldCapReachedAlertCount"
+      threshold   = 1
+      severity    = "warning"
+    }
+    # The same for card holds waiting for payment (holds.ts).
+    card_hold_cap_reached = {
+      metric_name = "CardHoldCapReachedAlertCount"
+      threshold   = 1
+      severity    = "warning"
+    }
   }
 
   operational_alert_metric_filters = merge([

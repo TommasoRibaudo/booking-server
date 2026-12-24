@@ -63,7 +63,16 @@ describeIfDb("Tilopay payments (real Postgres)", () => {
     }
 
     // A Kalawala PayPal payment that exists before the migrations, like production's.
-    const kalawalaSession = await session("kalawala", "paypal");
+    // Plain SQL: the repository's queries expect columns that later migrations add.
+    const kalawalaSession = (
+      await pool.query<{ id: string }>(
+        `insert into booking_sessions (reservation_public_id, quote_id, status, language, arrival_date,
+           departure_date, guests, quote_expires_at, payment_method, client_id)
+         values ('KWL-PREMIGR8', 'qt_PREMIGRATION', 'hold_active', 'en', '2032-01-01', '2032-01-04', 2,
+           now() + interval '1 hour', 'paypal', 'kalawala')
+         returning id`
+      )
+    ).rows[0];
     await pool.query(
       `insert into payments (booking_session_id, provider, method, status, amount_cents, currency,
          paypal_order_id, paypal_order_request_id, paypal_capture_request_id)

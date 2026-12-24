@@ -30,8 +30,9 @@
  */
 
 import { createHash } from "crypto";
-import { BookingSessionRecord, BookingTrackingIdentifiers } from "./bookingSessions";
-import { ObservabilityLogger } from "./types";
+import { BookingSessionRecord, BookingTrackingIdentifiers, ConversionRequestContext } from "./bookingSessions";
+import { getHeader } from "./http/request";
+import { ObservabilityLogger, RouteRequest } from "./types";
 
 const GA4_ENDPOINT = "https://www.google-analytics.com/mp/collect";
 const GA4_DEBUG_ENDPOINT = "https://www.google-analytics.com/debug/mp/collect";
@@ -106,12 +107,44 @@ async function withResolvedSecrets(
   }
 }
 
-/** Request-scoped signals Meta uses for attribution and match quality. */
-export interface ConversionRequestContext {
-  clientIpAddress?: string;
-  userAgent?: string;
-  /** Absolute URL of the page that triggered the action, if known. */
-  eventSourceUrl?: string;
+const MAX_CONTEXT_VALUE_LENGTH = 1_024;
+
+/**
+ * The guest's own request, described for Meta. Call it only on requests made by
+ * the guest's browser, never on webhooks or staff pages.
+ *
+ * The page comes from Referer, falling back to Origin, and only counts when it
+ * is one of the client's own sites. Browsers send just the origin cross-site by
+ * default, which is enough for Meta. The query string is always dropped: it can
+ * carry reservation codes or personal details.
+ */
+export function conversionContextFromRequest(
+  request: Pick<RouteRequest, "headers" | "clientIp" | "userAgent">,
+  allowedOrigins: readonly string[]
+): ConversionRequestContext {
+  const eventSourceUrl =
+    ownPageUrl(getHeader(request.headers, "referer"), allowedOrigins) ??
+    ownPageUrl(getHeader(request.headers, "origin"), allowedOrigins);
+  const userAgent = request.userAgent?.trim().slice(0, MAX_CONTEXT_VALUE_LENGTH);
+
+  return {
+    ...(eventSourceUrl ? { eventSourceUrl } : {}),
+    ...(request.clientIp ? { clientIpAddress: request.clientIp } : {}),
+    ...(userAgent ? { userAgent } : {}),
+  };
+}
+
+function ownPageUrl(value: string | undefined, allowedOrigins: readonly string[]): string | undefined {
+  if (!value) {
+    return undefined;
+  }
+  try {
+    const url = new URL(value);
+    const page = `${url.origin}${url.pathname}`;
+    return allowedOrigins.includes(url.origin) && page.length <= MAX_CONTEXT_VALUE_LENGTH ? page : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 export interface ServerConversionReporter {
@@ -369,7 +402,10 @@ export function createServerConversionReporter(
         const url = `https://graph.facebook.com/${META_API_VERSION}/${encodeURIComponent(
           config.metaPixelId as string
         )}/events?access_token=${encodeURIComponent(config.metaCapiAccessToken as string)}`;
-        tasks.push(post(url, buildMetaPayload(spec, session, context), "meta"));
+        // Later steps may run on a staff or webhook request, so they rely on
+        // what was stored at checkout; an explicit context is the live guest's.
+        const metaContext = { ...session.conversionContext, ...context };
+        tasks.push(post(url, buildMetaPayload(spec, session, metaContext), "meta"));
       }
 
       if (tasks.length === 0) {

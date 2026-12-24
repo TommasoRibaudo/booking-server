@@ -44,6 +44,18 @@ export interface BookingTrackingIdentifiers {
   gclid?: string;
 }
 
+/**
+ * The guest's checkout request, as Meta wants it on website events. Stored only
+ * with marketing consent, so a sale confirmed later by staff or a webhook is
+ * reported with the guest's details rather than the caller's.
+ */
+export interface ConversionRequestContext {
+  clientIpAddress?: string;
+  userAgent?: string;
+  /** Absolute URL of the page that triggered the action, if known. */
+  eventSourceUrl?: string;
+}
+
 export interface CreateQuotedBookingSessionInput {
   arrivalDate: string;
   departureDate: string;
@@ -134,6 +146,8 @@ export interface BookingSessionRecord {
    * than an explicit `true` as "no consent", so it fails closed.
    */
   marketingConsent?: boolean;
+  /** Captured at hold creation; absent unless the guest consented. */
+  conversionContext?: ConversionRequestContext;
   createdAt: string;
   updatedAt: string;
 }
@@ -144,6 +158,16 @@ export interface BookingSessionRepository {
   getById(id: string): Promise<BookingSessionRecord | undefined>;
   getByQuoteId(quoteId: string): Promise<BookingSessionRecord | undefined>;
   getByReservationPublicId(reservationPublicId: string): Promise<BookingSessionRecord | undefined>;
+  /**
+   * Holds of one payment method that are still waiting to be paid: created or
+   * active, and not past their expiry. With `guestEmail`, only that guest's.
+   * Counted in the database so every Lambda instance sees the same number.
+   */
+  countOpenUnpaidHolds(input: {
+    paymentMethod: BookingPaymentMethod;
+    guestEmail?: string;
+    now: string;
+  }): Promise<number>;
   markHoldCreating(input: {
     bookingSessionId: string;
     propertyId: string;
@@ -163,6 +187,8 @@ export interface BookingSessionRepository {
      */
     tracking?: BookingTrackingIdentifiers;
     marketingConsent?: boolean;
+    /** Pass only when this request carries marketing consent. */
+    conversionContext?: ConversionRequestContext;
   }): Promise<BookingSessionRecord>;
   markHoldActive(input: { bookingSessionId: string; expiresAt: string }): Promise<BookingSessionRecord>;
   markPaypalOrderCreated(input: { bookingSessionId: string; paypalOrderId: string }): Promise<BookingSessionRecord>;
@@ -271,6 +297,9 @@ interface BookingSessionRow {
   fbc: string | null;
   gclid: string | null;
   marketing_consent: boolean | null;
+  conversion_source_url: string | null;
+  conversion_client_ip: string | null;
+  conversion_user_agent: string | null;
   created_at: string | Date;
   updated_at: string | Date;
 }
@@ -315,6 +344,9 @@ const BOOKING_SESSION_COLUMNS = `
   fbc,
   gclid,
   marketing_consent,
+  conversion_source_url,
+  conversion_client_ip,
+  conversion_user_agent,
   created_at,
   updated_at
 `;
@@ -439,6 +471,26 @@ export class RdsBookingSessionRepository implements BookingSessionRepository {
     return mapOptionalBookingSessionRow(result.rows[0]);
   }
 
+  async countOpenUnpaidHolds(input: {
+    paymentMethod: BookingPaymentMethod;
+    guestEmail?: string;
+    now: string;
+  }): Promise<number> {
+    const result = await this.pool.query<{ open_holds: number | string }>(
+      `
+        select count(*) as open_holds
+        from booking_sessions
+        where client_id = $1
+          and payment_method = $2
+          and status in ('hold_creating', 'hold_active')
+          and (expires_at is null or expires_at > $3)
+          and ($4::text is null or lower(guest_email) = lower($4::text))
+      `,
+      [this.clientId, input.paymentMethod, input.now, input.guestEmail?.trim() || null]
+    );
+    return Number(result.rows[0]?.open_holds ?? 0);
+  }
+
   async markHoldCreating(input: {
     bookingSessionId: string;
     propertyId: string;
@@ -457,6 +509,8 @@ export class RdsBookingSessionRepository implements BookingSessionRepository {
      */
     tracking?: BookingTrackingIdentifiers;
     marketingConsent?: boolean;
+    /** Pass only when this request carries marketing consent. */
+    conversionContext?: ConversionRequestContext;
   }): Promise<BookingSessionRecord> {
     const result = await this.pool.query<BookingSessionRow>(
       `
@@ -484,6 +538,9 @@ export class RdsBookingSessionRepository implements BookingSessionRepository {
           fbc = coalesce($19, fbc),
           gclid = coalesce($20, gclid),
           marketing_consent = coalesce($21, marketing_consent),
+          conversion_source_url = coalesce($23, conversion_source_url),
+          conversion_client_ip = coalesce($24, conversion_client_ip),
+          conversion_user_agent = coalesce($25, conversion_user_agent),
           updated_at = now()
         where id = $1 and status = 'quoted'
           and client_id = $22
@@ -513,6 +570,9 @@ export class RdsBookingSessionRepository implements BookingSessionRepository {
         input.tracking?.gclid ?? null,
         input.marketingConsent === true ? true : null,
         this.clientId,
+        input.conversionContext?.eventSourceUrl ?? null,
+        input.conversionContext?.clientIpAddress ?? null,
+        input.conversionContext?.userAgent ?? null,
       ]
     );
 
@@ -921,6 +981,22 @@ export class InMemoryBookingSessionRepository implements BookingSessionRepositor
     return this.sessionsByPublicId.get(reservationPublicId);
   }
 
+  async countOpenUnpaidHolds(input: {
+    paymentMethod: BookingPaymentMethod;
+    guestEmail?: string;
+    now: string;
+  }): Promise<number> {
+    const nowMs = Date.parse(input.now);
+    const email = input.guestEmail?.trim().toLowerCase();
+    return Array.from(this.sessionsById.values()).filter(
+      (session) =>
+        session.paymentMethod === input.paymentMethod &&
+        (session.status === "hold_creating" || session.status === "hold_active") &&
+        (!session.expiresAt || Date.parse(session.expiresAt) > nowMs) &&
+        (!email || session.guest?.email.trim().toLowerCase() === email)
+    ).length;
+  }
+
   async markHoldCreating(input: {
     bookingSessionId: string;
     propertyId: string;
@@ -939,6 +1015,8 @@ export class InMemoryBookingSessionRepository implements BookingSessionRepositor
      */
     tracking?: BookingTrackingIdentifiers;
     marketingConsent?: boolean;
+    /** Pass only when this request carries marketing consent. */
+    conversionContext?: ConversionRequestContext;
   }): Promise<BookingSessionRecord> {
     const existing = this.sessionsById.get(input.bookingSessionId);
     if (!existing) {
@@ -964,6 +1042,9 @@ export class InMemoryBookingSessionRepository implements BookingSessionRepositor
         ? { tracking: { ...existing.tracking, ...input.tracking } }
         : {}),
       ...(input.marketingConsent === true ? { marketingConsent: true } : {}),
+      ...(input.conversionContext && Object.keys(input.conversionContext).length > 0
+        ? { conversionContext: { ...existing.conversionContext, ...input.conversionContext } }
+        : {}),
       updatedAt: new Date().toISOString(),
     });
   }
@@ -1276,6 +1357,16 @@ function mapTracking(row: BookingSessionRow): BookingTrackingIdentifiers | undef
   return Object.keys(tracking).length > 0 ? tracking : undefined;
 }
 
+function mapConversionContext(row: BookingSessionRow): ConversionRequestContext | undefined {
+  const context: ConversionRequestContext = {
+    ...(row.conversion_source_url ? { eventSourceUrl: row.conversion_source_url } : {}),
+    ...(row.conversion_client_ip ? { clientIpAddress: row.conversion_client_ip } : {}),
+    ...(row.conversion_user_agent ? { userAgent: row.conversion_user_agent } : {}),
+  };
+
+  return Object.keys(context).length > 0 ? context : undefined;
+}
+
 function createQuoteId(): string {
   const timestamp = Date.now().toString(36).toUpperCase();
   const entropy = randomBytes(8).toString("hex").toUpperCase();
@@ -1309,6 +1400,7 @@ function mapOptionalBookingSessionRow(row: BookingSessionRow | undefined): Booki
 function mapBookingSessionRow(row: BookingSessionRow): BookingSessionRecord {
   const guest = mapGuest(row);
   const tracking = mapTracking(row);
+  const conversionContext = mapConversionContext(row);
 
   return {
     id: row.id,
@@ -1341,6 +1433,7 @@ function mapBookingSessionRow(row: BookingSessionRow): BookingSessionRecord {
     ...(row.deposit_receipt_s3_key ? { depositReceiptS3Key: row.deposit_receipt_s3_key } : {}),
     ...(tracking ? { tracking } : {}),
     marketingConsent: row.marketing_consent === true,
+    ...(conversionContext ? { conversionContext } : {}),
     createdAt: toIsoString(row.created_at),
     updatedAt: toIsoString(row.updated_at),
   };
