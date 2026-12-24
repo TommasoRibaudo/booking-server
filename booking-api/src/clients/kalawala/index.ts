@@ -65,13 +65,13 @@ export const kalawalaClient: ClientConfig = {
     providerStrings: { tilopay: kalawalaTilopayEmailStrings },
   },
 
-  // PayPal stays the main provider. Tilopay is offered beside it, off until
-  // Kalawala's Tilopay credentials are in kalawala/prod/booking-api and a live
-  // payment has passed. Turning it on is `cardEnabled: true` below, with
-  // tilopayEnvironment matching the mode of Kalawala's Tilopay account.
+  // PayPal stays the main provider. Tilopay is offered beside it, with
+  // its credentials in kalawala/prod/booking-api. To turn it off, set
+  // `cardEnabled: false` below. tilopayEnvironment must match the mode of
+  // Kalawala's Tilopay account.
   payments: {
     provider: "paypal",
-    alsoAccept: [{ provider: "tilopay", cardEnabled: false }],
+    alsoAccept: [{ provider: "tilopay", cardEnabled: true }],
     tilopayEnvironment: "production",
     // BAC Minicuotas: on once Tilopay has switched instalments on for the
     // account (and Tilopay cards are on above).
