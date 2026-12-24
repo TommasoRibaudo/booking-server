@@ -432,7 +432,8 @@ function handleTilopayPage(url, res) {
   const attempts = state.tilopayAttempts.get(page.orderNumber) ?? [];
   const duplicate = attempts.length > 0;
   const approved = result === "pay" && !duplicate;
-  const tpt = String(counters.nextOrderNumber++);
+  // Unique across restarts: the database keeps the ids of earlier runs.
+  const tpt = `${RUN_SEED}${String(counters.nextOrderNumber++).padStart(4, "0")}`;
   const auth = approved ? String(100000 + Number(tpt) % 900000) : "";
   attempts.push({
     id_tilopay: Number(tpt),
