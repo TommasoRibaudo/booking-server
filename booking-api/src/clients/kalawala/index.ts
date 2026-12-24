@@ -76,16 +76,6 @@ export const kalawalaClient: ClientConfig = {
     // BAC Minicuotas: on once Tilopay has switched instalments on for the
     // account (and Tilopay cards are on above).
     tilopayInstallments: { enabled: false },
-    // Keeps Tilopay's page down to the card fields. The country has to match
-    // the address: with a guest's foreign country the long form comes back.
-    tilopayBillingAddress: {
-      address: "Playa Chiquita",
-      address2: "Puerto Viejo de Talamanca",
-      city: "Puerto Viejo",
-      state: "CR-L",
-      postalCode: "70403",
-      country: "CR",
-    },
   },
 
   paypal: {

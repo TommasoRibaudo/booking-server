@@ -347,6 +347,21 @@ describe("Tilopay card payment", () => {
     });
   });
 
+  it("passes the cardholder's address to Tilopay, and refuses a broken one", async () => {
+    const s = setup();
+    const { bookingSessionId } = await holdDates(s);
+    const billingAddress = { address: " 100 Main St ", city: "Miami", state: "Florida", postalCode: "33101", country: "us" };
+    const order = (billing: unknown) => s.handler(event("POST", "/api/c/tilo/tilopay/order", { bookingSessionId, billingAddress: billing }));
+
+    const refused = await order({ ...billingAddress, city: "", country: "USA" });
+    expect(refused.statusCode).toBe(422);
+    expect(Object.keys(bodyOf(refused).error.fieldErrors)).toEqual(["billingAddress.city", "billingAddress.country"]);
+    expect(s.tilopay.created).toHaveLength(0);
+
+    expect((await order(billingAddress)).statusCode).toBe(200);
+    expect(s.tilopay.created[0].billingAddress).toEqual({ address: "100 Main St", city: "Miami", state: "Florida", postalCode: "33101", country: "US" });
+  });
+
   it("never confirms on the return alone", async () => {
     const s = setup();
     const { bookingSessionId, order } = await startPayment(s);
@@ -567,14 +582,6 @@ describe("Kalawala", () => {
       alsoAccept: [{ provider: "tilopay", cardEnabled: false }],
       tilopayEnvironment: "production",
       tilopayInstallments: { enabled: false },
-      tilopayBillingAddress: {
-        address: "Playa Chiquita",
-        address2: "Puerto Viejo de Talamanca",
-        city: "Puerto Viejo",
-        state: "CR-L",
-        postalCode: "70403",
-        country: "CR",
-      },
     });
   });
 

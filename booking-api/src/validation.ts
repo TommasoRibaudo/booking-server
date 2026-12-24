@@ -3,6 +3,7 @@ import { BOOKING_LANGUAGES, BookingLanguage } from "./bookingSessions";
 import { FieldErrors, JsonBody } from "./types";
 import { DEFAULT_CLIENT_ID } from "./clients";
 import { canonicalRequestSlug, isValidSlugForClient } from "./slugRules";
+import type { TilopayBillingAddress } from "./tilopayClient";
 
 /**
  * Marketing attribution identifiers forwarded from the browser.
@@ -332,6 +333,31 @@ export function validatePayPalCaptureRequest(value: unknown): {
   const paypalOrderId = requireTrimmedString(body, "paypalOrderId", errors, 128);
   assertNoErrors(errors);
   return { bookingSessionId, paypalOrderId };
+}
+
+/**
+ * POST /tilopay/order: the booking, and the cardholder's address when the site
+ * collected it. The address goes to Tilopay and is never stored.
+ */
+export function validateTilopayOrderRequest(value: unknown): { bookingSessionId: string; billingAddress?: TilopayBillingAddress } {
+  const body = assertJsonObject(value);
+  const errors: FieldErrors = {};
+  const bookingSessionId = requireUuid(body, "bookingSessionId", errors);
+  if (body.billingAddress === undefined || body.billingAddress === null) {
+    assertNoErrors(errors);
+    return { bookingSessionId };
+  }
+  const raw = assertJsonObject(body.billingAddress);
+  const address = requireTrimmedString(raw, "address", errors, 200, "billingAddress.address");
+  const city = requireTrimmedString(raw, "city", errors, 100, "billingAddress.city");
+  const state = requireTrimmedString(raw, "state", errors, 100, "billingAddress.state");
+  const postalCode = optionalTrimmedString(raw, "postalCode", errors, 20, "billingAddress.postalCode");
+  const country = requireTrimmedString(raw, "country", errors, 2, "billingAddress.country").toUpperCase();
+  if (country && !/^[A-Z]{2}$/.test(country)) {
+    addError(errors, "billingAddress.country", "country_code_invalid");
+  }
+  assertNoErrors(errors);
+  return { bookingSessionId, billingAddress: { address, city, state, country, ...(postalCode ? { postalCode } : {}) } };
 }
 
 /** POST /tilopay/confirm: the booking, and Tilopay's whole return query string as the site received it. */

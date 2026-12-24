@@ -32,18 +32,6 @@ export type PaymentProvider = "paypal" | "tilopay";
 /** The Tilopay mode a client expects; see ClientRuntimeSettings.tilopay. */
 export type TilopayEnvironment = "test" | "production";
 
-/** Address sent to Tilopay in place of the guest's; see ClientConfig.payments. */
-export interface TilopayBillingAddress {
-  address: string;
-  address2: string;
-  city: string;
-  /** ISO 3166-2, e.g. "CR-L". */
-  state: string;
-  postalCode: string;
-  /** ISO 3166-1 alpha-2. */
-  country: string;
-}
-
 /** One card provider a client offers, and whether it takes new payments now. */
 export interface CardProviderSwitch {
   provider: PaymentProvider;
@@ -249,12 +237,6 @@ export interface ClientConfig {
    * guest picks the term on Tilopay's page with a BAC credit card. So it needs
    * Tilopay taking cards (read it through tilopayInstallmentsFor) and the
    * account set up first. Unset means off.
-   *
-   * `tilopayBillingAddress` is the business's own address, sent as the billing
-   * address because the booking never asks the guest for theirs. With a full
-   * address Tilopay shows only the card fields; without one it makes the guest
-   * type name, phone and address again. A foreign bank that checks the address
-   * may decline more often. Unset sends "N/A" and the guest's country.
    */
   payments?: {
     provider: PaymentProvider;
@@ -262,7 +244,6 @@ export interface ClientConfig {
     alsoAccept?: readonly CardProviderSwitch[];
     tilopayEnvironment?: TilopayEnvironment;
     tilopayInstallments?: { enabled: boolean };
-    tilopayBillingAddress?: TilopayBillingAddress;
   };
 
   /** Prefix of the reservation id guests see: "KWL" gives KWL-7H3K9QPA. */

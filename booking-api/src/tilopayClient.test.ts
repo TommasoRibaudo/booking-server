@@ -82,26 +82,24 @@ describe("HttpTilopayClient", () => {
     }
   });
 
-  it("sends the business's billing address, and opens the page in the guest's language", async () => {
+  it("sends the cardholder's address, and opens the page in the guest's language", async () => {
     const { fetchFn, calls } = fakeFetch((path) =>
       path === "/login"
         ? { body: { access_token: "token-1", expires_in: 86400 } }
         : { body: { type: "100", url: "https://securepayment.tilopay.com/?code=a+b/c==" } }
     );
     const client = new HttpTilopayClient({ credentials: CREDENTIALS, fetchFn });
-    const billingAddress = { address: "Main St", address2: "Center", city: "Puerto Viejo", state: "CR-L", postalCode: "70403", country: "CR" };
-    const customer = { ...PAYMENT.customer, country: "US" };
+    const billingAddress = { address: "100 Main St", city: "Miami", state: "Florida", country: "US" };
 
-    await expect(client.createPayment({ ...PAYMENT, language: "es", customer, billingAddress })).resolves.toEqual({
+    await expect(client.createPayment({ ...PAYMENT, language: "es", billingAddress })).resolves.toEqual({
       paymentUrl: "https://securepayment.tilopay.com/?code=a+b/c==&lng=es",
     });
     expect(calls[1].body).toMatchObject({
-      billToAddress: "Main St",
-      billToAddress2: "Center",
-      billToCity: "Puerto Viejo",
-      billToState: "CR-L",
-      billToZipPostCode: "70403",
-      billToCountry: "CR",
+      billToAddress: "100 Main St",
+      billToCity: "Miami",
+      billToState: "Florida",
+      billToZipPostCode: "N/A",
+      billToCountry: "US",
       billToEmail: "ana@example.com",
     });
   });

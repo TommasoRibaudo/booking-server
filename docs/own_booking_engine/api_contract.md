@@ -771,7 +771,11 @@ The same body as a PayPal hold, with `paymentMethod: "tilopay"`. A value the cli
 
 ### 2. `POST /tilopay/order`
 
-Request `{ "bookingSessionId": "<uuid>" }`. Response `200`:
+Request `{ "bookingSessionId": "<uuid>", "billingAddress": { "address": "100 Main St", "city": "Miami", "state": "Florida", "postalCode": "33101", "country": "US" } }`.
+
+`billingAddress` is optional and is the cardholder's address. It goes to Tilopay and is not stored, so send it again on a retry. `country` is a two-letter ISO code, `state` a name or a code, `postalCode` optional; the rest is required. Without it, or with a state Tilopay doesn't know in that country, Tilopay's page asks the guest for the address. Broken fields answer `422` with `billingAddress.<field>`.
+
+Response `200`:
 
 ```json
 {

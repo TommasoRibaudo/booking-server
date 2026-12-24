@@ -47,6 +47,7 @@ import {
   createTilopayGateway,
   parseTilopayReturn,
   tilopayHashMatches,
+  TilopayBillingAddress,
   TilopayGateway,
   TilopayProviderError,
   TilopayReturn,
@@ -64,7 +65,7 @@ export function tilopayOrderNumber(session: Pick<BookingSessionRecord, "reservat
 // ─── POST /tilopay/order ─────────────────────────────────────────────────────
 
 export async function handleCreateTilopayOrder(
-  body: { bookingSessionId: string },
+  body: { bookingSessionId: string; billingAddress?: TilopayBillingAddress },
   request: RouteRequest,
   config: BookingApiConfig
 ): Promise<ApiResponse> {
@@ -138,7 +139,7 @@ export async function handleCreateTilopayOrder(
         phone: guest.phone ?? "",
         country: guest.country ?? "CR",
       },
-      ...(client.payments?.tilopayBillingAddress ? { billingAddress: client.payments.tilopayBillingAddress } : {}),
+      ...(body.billingAddress ? { billingAddress: body.billingAddress } : {}),
     }));
   } catch (error) {
     request.observability.recordStateTransition({

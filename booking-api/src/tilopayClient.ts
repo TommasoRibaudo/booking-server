@@ -22,7 +22,6 @@
 
 import { createHmac, timingSafeEqual } from "crypto";
 import type { BookingLanguage } from "./bookingSessions";
-import type { TilopayBillingAddress } from "./clients/types";
 import { ApiError } from "./http/errors";
 import type { BookingApiConfig } from "./types";
 
@@ -38,6 +37,18 @@ export interface TilopayCredentials {
   apiKey: string;
   apiUser: string;
   apiPassword: string;
+}
+
+/** The cardholder's address, as the guest typed it in checkout. */
+export interface TilopayBillingAddress {
+  address: string;
+  city: string;
+  /** State, province or region: a name or a code, Tilopay matches both. */
+  state: string;
+  /** Not every country has them. */
+  postalCode?: string;
+  /** ISO 3166-1 alpha-2. */
+  country: string;
 }
 
 export interface TilopayPaymentInput {
@@ -58,7 +69,7 @@ export interface TilopayPaymentInput {
     /** ISO 3166-1 alpha-2. */
     country: string;
   };
-  /** Sent as the billing address, country included. Unset: "N/A" and the guest's country. */
+  /** Unset: "N/A" and the guest's country, and Tilopay's page asks for the address itself. */
   billingAddress?: TilopayBillingAddress;
 }
 
@@ -290,9 +301,10 @@ export function parseTilopayAmountCents(value: string): number {
 
 export function buildProcessPaymentBody(input: TilopayPaymentInput, apiKey: string): Record<string, string> {
   const { customer, billingAddress } = input;
-  // Every billTo field is required by Tilopay. The booking only has name,
-  // email, phone and country. Tilopay accepts "N/A" for the rest, but then asks
-  // the guest for all of it on its page (seen 2026-12-23).
+  // Every billTo field is required by Tilopay. With a real address its page shows
+  // only the card fields. It accepts "N/A", or a state it doesn't know in that
+  // country, but then asks the guest for everything itself (seen 2026-12-23). A
+  // missing second line or postal code is fine.
   const notCollected = "N/A";
   return {
     key: apiKey,
@@ -310,7 +322,7 @@ export function buildProcessPaymentBody(input: TilopayPaymentInput, apiKey: stri
     billToFirstName: customer.firstName,
     billToLastName: customer.lastName,
     billToAddress: billingAddress?.address ?? notCollected,
-    billToAddress2: billingAddress?.address2 ?? notCollected,
+    billToAddress2: notCollected,
     billToCity: billingAddress?.city ?? notCollected,
     billToState: billingAddress?.state ?? notCollected,
     billToZipPostCode: billingAddress?.postalCode ?? notCollected,

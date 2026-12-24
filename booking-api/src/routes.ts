@@ -41,6 +41,7 @@ import {
   validatePayPalCaptureRequest,
   validatePayPalCapturePathRequest,
   validateTilopayConfirmRequest,
+  validateTilopayOrderRequest,
   validateMetricsPageviewRequest,
   validatePortalLogin,
   validatePortalMessage,
@@ -129,7 +130,7 @@ export function createRouter(config: BookingApiConfig): Router {
     router.post(
       "/api/tilopay/order",
       async (request) => {
-        const body = validateBookingSessionRequest(request.body);
+        const body = validateTilopayOrderRequest(request.body);
         return handleCreateTilopayOrder(body, request, config);
       },
       { requireJsonBody: true, requireIdempotencyKey: true, abuseProtection: "paymentCreate" }
