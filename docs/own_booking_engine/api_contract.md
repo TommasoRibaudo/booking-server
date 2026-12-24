@@ -1419,7 +1419,8 @@ Success response (200):
 }
 ```
 
-`refund.status` is `not_applicable` when no payment was ever captured.
+`refund.status` is `not_applicable` when no payment was ever captured. A confirmed SINPE or
+bank-transfer booking returns `manual_review` with no transaction id: staff send the money back by hand.
 
 Policy (see `booking-api/src/cancellationPolicy.ts`):
 

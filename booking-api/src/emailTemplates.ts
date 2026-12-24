@@ -36,7 +36,8 @@ export interface EmailTemplateInput {
   cancellationReason?: string;
   /**
    * Whether a refund is owed for a cancellation. Defaults to true when a capture
-   * id is present; set false for cancellations inside the no-refund window.
+   * id is present; set false for cancellations inside the no-refund window, and
+   * true for a SINPE or bank-transfer booking, which has no capture id.
    */
   refundExpected?: boolean;
   /** Manual deposit flow — SINPE and bank account details shown to the guest. */
@@ -644,7 +645,7 @@ export function renderGuestCancellationEmail(input: EmailTemplateInput): Rendere
   const c = input.client ?? defaultClient;
   const s = c.email.strings[input.language];
   const t = s.guestCancelled;
-  const refundExpected = Boolean(input.paypalCaptureId) && input.refundExpected !== false;
+  const refundExpected = input.refundExpected ?? Boolean(input.paypalCaptureId);
 
   const rows: Array<[string, string]> = [
     [s.reservationId, input.reservationPublicId],
@@ -699,7 +700,7 @@ export function renderStaffCancellationEmail(input: EmailTemplateInput): Rendere
   const c = input.client ?? defaultClient;
   const s = c.email.strings[input.language];
   const t = s.staffCancelled;
-  const refundExpected = Boolean(input.paypalCaptureId) && input.refundExpected !== false;
+  const refundExpected = input.refundExpected ?? Boolean(input.paypalCaptureId);
 
   const rows: Array<[string, string]> = [
     [s.reservationId, input.reservationPublicId],

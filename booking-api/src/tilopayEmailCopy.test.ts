@@ -7,7 +7,12 @@
 import { BOOKING_LANGUAGES } from "./bookingSessions";
 import { kalawalaClient } from "./clients/kalawala";
 import { clientWithPaymentCopy } from "./email";
-import { renderHoldCreatedEmail, renderPaymentPendingEmail } from "./emailTemplates";
+import {
+  renderGuestCancellationEmail,
+  renderHoldCreatedEmail,
+  renderPaymentPendingEmail,
+  renderStaffCancellationEmail,
+} from "./emailTemplates";
 
 const input = {
   language: "en" as const,
@@ -25,9 +30,8 @@ const input = {
 };
 
 describe("email copy by payment method", () => {
-  it("leaves PayPal and deposit bookings on the client's own copy", () => {
+  it("leaves PayPal bookings on the client's own copy", () => {
     expect(clientWithPaymentCopy(kalawalaClient, "paypal")).toBe(kalawalaClient);
-    expect(clientWithPaymentCopy(kalawalaClient, "manual_deposit")).toBe(kalawalaClient);
     expect(clientWithPaymentCopy(kalawalaClient, undefined)).toBe(kalawalaClient);
   });
 
@@ -56,6 +60,25 @@ describe("email copy by payment method", () => {
       ]) {
         expect(line).not.toMatch(/PayPal/);
       }
+    }
+  });
+
+  it("promises deposit guests their money back by SINPE or transfer, in every language", () => {
+    const client = clientWithPaymentCopy(kalawalaClient, "manual_deposit");
+    for (const language of BOOKING_LANGUAGES) {
+      const strings = client.email.strings[language];
+      const cancelled = { ...input, client, language, refundExpected: true };
+
+      const guest = renderGuestCancellationEmail(cancelled);
+      expect(guest.text).toContain(strings.guestCancelled.refundPending);
+      expect(guest.text).toContain("SINPE");
+      expect(guest.text).not.toContain(strings.guestCancelled.noRefund);
+      expect(guest.text).not.toMatch(/PayPal/);
+
+      const staff = renderStaffCancellationEmail(cancelled);
+      expect(staff.text).toContain(strings.staffCancelled.action);
+      expect(staff.text).toContain("SINPE");
+      expect(staff.text).not.toMatch(/PayPal|refund_flagged/);
     }
   });
 
