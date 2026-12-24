@@ -114,7 +114,7 @@ describeIfDb("Tilopay payments (real Postgres)", () => {
 
   it("records, captures and lists a Tilopay payment for Jaco only", async () => {
     const s = await session("jaco", "tilopay");
-    const created = await jacoPayments.createTilopayOrderPayment({
+    const created = await jacoPayments.startTilopayAttempt({
       bookingSessionId: s.id,
       orderNumber: s.reservationPublicId,
       currency: "usd",
@@ -122,18 +122,28 @@ describeIfDb("Tilopay payments (real Postgres)", () => {
     });
     expect(created).toMatchObject({ provider: "tilopay", status: "order_created", currency: "USD", tilopayOrderNumber: s.reservationPublicId });
 
-    // A repeat request for the same order is the same record.
-    const again = await jacoPayments.createTilopayOrderPayment({
+    // A repeat request counts another page on the same record.
+    const again = await jacoPayments.startTilopayAttempt({
       bookingSessionId: s.id,
       orderNumber: s.reservationPublicId,
       currency: "USD",
       totalAmountCents: 51000,
     });
     expect(again.id).toBe(created.id);
+    expect([created.tilopayAttempts, again.tilopayAttempts]).toEqual([1, 2]);
+    // Requests at the same moment never share a count.
+    const attempt = { bookingSessionId: s.id, orderNumber: s.reservationPublicId, currency: "USD", totalAmountCents: 51000 };
+    const raced = await Promise.all([1, 2, 3].map(() => jacoPayments.startTilopayAttempt(attempt)));
+    expect(raced.map((p) => p.tilopayAttempts).sort()).toEqual([3, 4, 5]);
+    await expect(kalawalaPayments.startTilopayAttempt(attempt)).rejects.toThrow();
 
     expect((await jacoPayments.listTilopayByStatus("order_created")).map((p) => p.id)).toContain(created.id);
     expect((await jacoPayments.listByStatus("order_created")).map((p) => p.id)).not.toContain(created.id);
     expect(await kalawalaPayments.getByBookingSessionId(s.id)).toBeUndefined();
+
+    // Given up on after the hold ended: no new page, but money that arrives is still recorded.
+    await jacoPayments.markFailed(s.id);
+    await expect(jacoPayments.startTilopayAttempt(attempt)).rejects.toMatchObject({ code: "payment_already_exists" });
 
     const captured = await jacoPayments.markTilopayCaptured({
       bookingSessionId: s.id,

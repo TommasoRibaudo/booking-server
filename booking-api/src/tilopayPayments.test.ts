@@ -293,13 +293,64 @@ describe("Tilopay card payment", () => {
     expect(s.tilopay.created[0].redirectUrl).toBe("https://www.tilo.test/es/reservar/return/");
   });
 
-  it("gives a usable page again on a repeat call, for the same order", async () => {
+  it("gives a usable page again on a repeat call, under a number never used before", async () => {
     const s = setup();
     const { bookingSessionId, order } = await startPayment(s);
     const again = await s.handler(event("POST", "/api/c/tilo/tilopay/order", { bookingSessionId }));
     expect(again.statusCode).toBe(200);
-    expect(bodyOf(again)).toMatchObject({ paymentUrl: "https://secure.tilopay.test/pay/2", orderId: order.orderId });
-    expect(s.tilopay.created.map((input) => input.orderNumber)).toEqual([order.orderId, order.orderId]);
+    expect(bodyOf(again)).toMatchObject({ paymentUrl: "https://secure.tilopay.test/pay/2", orderId: `${order.orderId}-2` });
+    expect(bodyOf(again).booking.reservationPublicId).toBe(order.orderId);
+    expect(s.tilopay.created.map((input) => input.orderNumber)).toEqual([order.orderId, `${order.orderId}-2`]);
+  });
+
+  it("never repeats a number, for two requests at once or after Tilopay failed", async () => {
+    const s = setup();
+    const { bookingSessionId } = await holdDates(s);
+    const createPayment = s.tilopay.createPayment.bind(s.tilopay);
+    const asked: string[] = [];
+    let fail = true;
+    s.tilopay.createPayment = async (input) => {
+      asked.push(input.orderNumber);
+      if (fail) throw new Error("timeout");
+      return createPayment(input);
+    };
+    const ask = () => s.handler(event("POST", "/api/c/tilo/tilopay/order", { bookingSessionId }));
+    await ask();
+    fail = false;
+    const both = await Promise.all([ask(), ask()]);
+    expect(both.map((response) => response.statusCode)).toEqual([200, 200]);
+    expect(new Set(asked).size).toBe(3);
+  });
+
+  it.each([
+    ["the first page, still open in another tab", ""],
+    ["the second page", "-2"],
+  ])("confirms a booking paid on %s", async (_label, suffix) => {
+    const s = setup();
+    const { bookingSessionId, order } = await startPayment(s);
+    await s.handler(event("POST", "/api/c/tilo/tilopay/order", { bookingSessionId }));
+    const paidOrder = `${order.orderId}${suffix}`;
+    s.tilopay.pay(paidOrder);
+    const response = await confirm(s, bookingSessionId, `code=1&order=${paidOrder}`);
+    expect(response.statusCode).toBe(200);
+    expect(bodyOf(response).booking).toMatchObject({ status: "booking_confirmed", reservationPublicId: order.orderId });
+  });
+
+  it("won't hand out a third page when the second was paid", async () => {
+    const s = setup();
+    const { bookingSessionId, order } = await startPayment(s);
+    const ask = () => s.handler(event("POST", "/api/c/tilo/tilopay/order", { bookingSessionId }));
+    await ask();
+    s.tilopay.pay(`${order.orderId}-2`);
+    expect(bodyOf(await ask()).error.code).toBe("booking_already_confirmed");
+    expect(s.tilopay.created).toHaveLength(2);
+  });
+
+  it("refuses a return for a page this booking never had", async () => {
+    const s = setup();
+    const { bookingSessionId, order } = await startPayment(s);
+    const response = await confirm(s, bookingSessionId, `code=1&order=${order.orderId}-2`);
+    expect(bodyOf(response).error.code).toBe("payment_reference_mismatch");
   });
 
   it("confirms the booking once Tilopay itself reports the payment", async () => {
@@ -439,6 +490,38 @@ describe("Tilopay card payment", () => {
     expect((await s.payments.getByBookingSessionId(bookingSessionId))?.status).toBe("refund_flagged");
   });
 
+  describe("a payment already given up on", () => {
+    async function givenUp(s: Setup) {
+      const started = await startPayment(s);
+      await s.sessions.markHoldExpired({ bookingSessionId: started.bookingSessionId });
+      await s.payments.markFailed(started.bookingSessionId);
+      return started;
+    }
+
+    it("says so while Tilopay shows no payment", async () => {
+      const s = setup();
+      const { bookingSessionId } = await givenUp(s);
+      const response = await confirm(s, bookingSessionId, "");
+      expect(response.statusCode).toBe(409);
+      expect(bodyOf(response).error.code).toBe("payment_already_failed");
+    });
+
+    it("still sees money that arrives afterwards, from the return or the webhook", async () => {
+      const s = setup();
+      const returned = await givenUp(s);
+      s.tilopay.pay(returned.order.orderId);
+      const response = await confirm(s, returned.bookingSessionId, `code=1&order=${returned.order.orderId}`);
+      expect(bodyOf(response).error.code).toBe("payment_received_after_hold_expired");
+      expect((await s.payments.getByBookingSessionId(returned.bookingSessionId))?.status).toBe("refund_flagged");
+
+      const other = setup();
+      const posted = await givenUp(other);
+      other.tilopay.pay(posted.order.orderId);
+      await other.handler(event("POST", "/api/c/tilo/webhooks/tilopay", { code: "1", order: posted.order.orderId, tpt: "4300" }, ""));
+      expect((await other.payments.getByBookingSessionId(posted.bookingSessionId))?.status).toBe("refund_flagged");
+    });
+  });
+
   describe("alerts", () => {
     let errors: jest.SpyInstance;
     beforeEach(() => {
@@ -551,6 +634,15 @@ describe("Tilopay webhook", () => {
     const s = setup();
     const response = await s.handler({ ...event("POST", "/api/c/tilo/webhooks/tilopay", {}, ""), body });
     expect(response.statusCode).toBe(200);
+  });
+
+  it("finds the booking from a later page's order number", async () => {
+    const s = setup();
+    const { bookingSessionId, order } = await startPayment(s);
+    await s.handler(event("POST", "/api/c/tilo/tilopay/order", { bookingSessionId }));
+    s.tilopay.pay(`${order.orderId}-2`);
+    await s.handler(event("POST", "/api/c/tilo/webhooks/tilopay", { code: "1", order: `${order.orderId}-2`, tpt: "4300" }, ""));
+    expect((await s.sessions.getById(bookingSessionId))?.status).toBe("booking_confirmed");
   });
 
   it("does nothing for a claim Tilopay doesn't back", async () => {
