@@ -92,6 +92,13 @@ export interface RouteOptions {
    * a JSON fetch. The handler reads `request.rawBody`.
    */
   allowFormEncodedBody?: boolean;
+  /**
+   * Never refuses a body for its Content-Type or for not being JSON: anything
+   * that isn't JSON reaches the handler as an undefined `request.body`, to be
+   * read from `request.rawBody`. For Tilopay's webhook, which is posted once,
+   * never retried, and not as application/json.
+   */
+  allowAnyBody?: boolean;
   abuseProtection?: AbuseProtectionPolicyName;
 }
 

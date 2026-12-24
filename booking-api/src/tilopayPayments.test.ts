@@ -522,6 +522,37 @@ describe("Tilopay webhook", () => {
     expect(s.tilopay.consultCalls).toBe(consults);
   });
 
+  // The first live payment was posted without application/json and got a 415.
+  it.each([
+    ["a form", "application/x-www-form-urlencoded", (o: string) => `code=1&order=${o}&tpt=4300&auth=123456&OrderHash=x`],
+    ["JSON sent as text", "text/plain", (o: string) => JSON.stringify({ code: "1", order: o, tpt: 4300 })],
+    ["JSON with no Content-Type", undefined, (o: string) => JSON.stringify({ code: 1, order: o, tpt: 4300 })],
+    [
+      "multipart",
+      "multipart/form-data; boundary=X",
+      (o: string) => ["code", "1", "order", o, "tpt", "4300"].reduce(
+        (out, v, i, all) => (i % 2 ? out : `${out}--X\r\nContent-Disposition: form-data; name="${v}"\r\n\r\n${all[i + 1]}\r\n`), ""
+      ) + "--X--\r\n",
+    ],
+  ])("confirms a paid booking from %s", async (_label, contentType, body) => {
+    const s = setup();
+    const { bookingSessionId, order } = await startPayment(s);
+    s.tilopay.pay(order.orderId);
+    const post = event("POST", "/api/c/tilo/webhooks/tilopay", {}, "");
+    const headers: Record<string, string | undefined> = { ...post.headers, "content-type": contentType };
+    if (!contentType) delete headers["content-type"];
+
+    const response = await s.handler({ ...post, headers, body: body(order.orderId) });
+    expect(response.statusCode).toBe(200);
+    expect((await s.sessions.getById(bookingSessionId))?.status).toBe("booking_confirmed");
+  });
+
+  it.each(["", "[]", "null", "garbage"])("answers 200 to a body it can't use (%j)", async (body) => {
+    const s = setup();
+    const response = await s.handler({ ...event("POST", "/api/c/tilo/webhooks/tilopay", {}, ""), body });
+    expect(response.statusCode).toBe(200);
+  });
+
   it("does nothing for a claim Tilopay doesn't back", async () => {
     const s = setup();
     const { bookingSessionId, order } = await startPayment(s);
@@ -581,7 +612,7 @@ describe("Kalawala", () => {
       provider: "paypal",
       alsoAccept: [{ provider: "tilopay", cardEnabled: true }],
       tilopayEnvironment: "production",
-      tilopayInstallments: { enabled: false },
+      tilopayInstallments: { enabled: true },
     });
   });
 

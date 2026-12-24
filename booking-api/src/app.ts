@@ -154,7 +154,8 @@ export function createBookingApiHandler(config?: BookingApiConfig, options: Book
         rawBody,
         headers,
         route.options.requireJsonBody ?? false,
-        route.options.allowFormEncodedBody ?? false
+        route.options.allowFormEncodedBody ?? false,
+        route.options.allowAnyBody ?? false
       );
 
       const request: RouteRequest = {
