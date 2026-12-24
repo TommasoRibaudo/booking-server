@@ -73,9 +73,9 @@ export const kalawalaClient: ClientConfig = {
     provider: "paypal",
     alsoAccept: [{ provider: "tilopay", cardEnabled: true }],
     tilopayEnvironment: "production",
-    // BAC Minicuotas: on once Tilopay has switched instalments on for the
-    // account (and Tilopay cards are on above).
-    tilopayInstallments: { enabled: false },
+    // BAC Minicuotas. The terms (12, 18, 24 and 36 months) are ticked in
+    // Tilopay's panel; turn this off before unticking them there.
+    tilopayInstallments: { enabled: true },
   },
 
   paypal: {

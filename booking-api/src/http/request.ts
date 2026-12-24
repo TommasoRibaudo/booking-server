@@ -85,8 +85,17 @@ export function parseJsonBody(
   rawBody: string,
   headers: HeadersMap,
   required: boolean,
-  allowFormEncodedBody = false
+  allowFormEncodedBody = false,
+  allowAnyBody = false
 ): unknown {
+  if (allowAnyBody) {
+    try {
+      return JSON.parse(rawBody) as unknown;
+    } catch {
+      return undefined;
+    }
+  }
+
   if (!rawBody) {
     if (required) {
       throw new ApiError(400, "invalid_json", "Request body must be valid JSON.");

@@ -305,12 +305,11 @@ export async function tilopayHoldIsUnpaid(
  */
 export async function handleTilopayWebhook(request: RouteRequest, config: BookingApiConfig): Promise<ApiResponse> {
   const logger = request.observability.logger;
-  const body = (request.body ?? {}) as Record<string, unknown>;
-  const returned = parseTilopayReturn(body);
+  const returned = parseTilopayReturn(webhookFields(request));
   const ok = () => jsonResponse(200, { received: true }, request.responseHeaders);
 
   if (!returned.order) {
-    logger.warn("tilopay_webhook_without_order", {});
+    logger.warn("tilopay_webhook_without_order", { contentType: getHeader(request.headers, "content-type") ?? "none" });
     return ok();
   }
 
@@ -321,7 +320,7 @@ export async function handleTilopayWebhook(request: RouteRequest, config: Bookin
       provider: "tilopay",
       externalEventId,
       eventType: returned.code === "1" ? "payment.approved" : "payment.not_approved",
-      payloadHash: createHash("sha256").update(request.rawBody ?? JSON.stringify(body)).digest("hex"),
+      payloadHash: createHash("sha256").update(request.rawBody ?? JSON.stringify(request.body ?? {})).digest("hex"),
       payload: { order: returned.order, tpt: returned.tpt, code: returned.code },
     });
     if (!inserted) {
@@ -364,6 +363,23 @@ export async function handleTilopayWebhook(request: RouteRequest, config: Bookin
     await webhookEvents?.markProcessed("tilopay", externalEventId, "failed").catch(() => undefined);
   }
   return ok();
+}
+
+/**
+ * The webhook's fields. Tilopay's docs show JSON, but the first live payment
+ * (2026-12-23) was posted with another Content-Type and refused with a 415. So
+ * this goes by what the body is, not by its header: JSON, multipart, or a form.
+ */
+function webhookFields(request: RouteRequest): URLSearchParams | Record<string, unknown> {
+  if (request.body && typeof request.body === "object") {
+    return request.body as Record<string, unknown>;
+  }
+  const raw = request.rawBody ?? "";
+  if (/^\s*--/.test(raw)) {
+    const parts = raw.matchAll(/name="([^"]+)"[^\r\n]*\r?\n(?:[^\r\n]+\r?\n)*\r?\n([^\r\n]*)/g);
+    return Object.fromEntries([...parts].map(([, name, value]) => [name, value]));
+  }
+  return new URLSearchParams(raw.trim());
 }
 
 // ─── Reconciliation ──────────────────────────────────────────────────────────

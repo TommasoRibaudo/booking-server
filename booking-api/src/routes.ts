@@ -158,11 +158,8 @@ export function createRouter(config: BookingApiConfig): Router {
     // with Tilopay (tilopayPayments.ts).
     router.post(
       "/api/webhooks/tilopay",
-      async (request) => {
-        assertJsonObject(request.body);
-        return handleTilopayWebhook(request, config);
-      },
-      { requireJsonBody: true, preserveRawBody: true, abuseProtection: "webhook" }
+      async (request) => handleTilopayWebhook(request, config),
+      { allowAnyBody: true, preserveRawBody: true, abuseProtection: "webhook" }
     );
   }
 
