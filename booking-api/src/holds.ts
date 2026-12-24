@@ -1248,7 +1248,7 @@ export async function handleCreateTilopayHold(
       ratePlan: holdRequest.nonRefundable ? "non_refundable" : "flexible",
       idempotencyScope: HOLD_IDEMPOTENCY_SCOPE,
       ttlMsFor: () => config.hold.defaultTtlMinutes * 60_000,
-      noticePrefix: clientFor(config).smoobuNotices.paypalHoldPrefix,
+      noticePrefix: clientFor(config).smoobuNotices.tilopayHoldPrefix ?? clientFor(config).smoobuNotices.paypalHoldPrefix,
       noticeCaveat: "Not confirmed until the card payment is verified with Tilopay.",
       allowNonRefundable: true,
       precheck: ({ holdRequest: requested, config: cfg, request: req }) =>
@@ -1820,6 +1820,9 @@ export function buildHoldResponse(
       },
       hold: {
         status: hold.status,
+        // When the dates were held; the site counts the bank-transfer
+        // "send your receipt within an hour" timer from it.
+        createdAt: hold.createdAt,
         expiresAt: hold.expiresAt,
       },
       payment: {

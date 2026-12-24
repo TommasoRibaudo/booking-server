@@ -1,6 +1,7 @@
 /**
  * Card payments through Tilopay, for clients whose `payments.provider` is
- * "tilopay" (Jaco). The website's side is jaco-vacation-web
+ * "tilopay" (Jaco) or who list it in `payments.alsoAccept` (Kalawala, beside
+ * PayPal). The website's side is jaco-vacation-web
  * docs/TILOPAY_CONTRACT.md; the contract is written down in
  * docs/own_booking_engine/api_contract.md.
  *
@@ -26,7 +27,7 @@
  * is recorded, flagged for a manual refund, and logged as an error for staff.
  */
 
-import { clientFor, cardPaymentProviderFor } from "./clients";
+import { clientFor, cardPaymentProvidersFor, tilopayEnvironmentFor } from "./clients";
 import type { ClientConfig } from "./clients/types";
 import { apiBasePath } from "./clientConfig";
 import { BookingSessionRecord, BookingSessionRepository } from "./bookingSessions";
@@ -46,6 +47,7 @@ import {
   createTilopayGateway,
   parseTilopayReturn,
   tilopayHashMatches,
+  TilopayBillingAddress,
   TilopayGateway,
   TilopayProviderError,
   TilopayReturn,
@@ -63,12 +65,12 @@ export function tilopayOrderNumber(session: Pick<BookingSessionRecord, "reservat
 // ─── POST /tilopay/order ─────────────────────────────────────────────────────
 
 export async function handleCreateTilopayOrder(
-  body: { bookingSessionId: string },
+  body: { bookingSessionId: string; billingAddress?: TilopayBillingAddress },
   request: RouteRequest,
   config: BookingApiConfig
 ): Promise<ApiResponse> {
   const client = clientFor(config);
-  if (cardPaymentProviderFor(client) !== "tilopay") {
+  if (!cardPaymentProvidersFor(client).includes("tilopay")) {
     throw new ApiError(404, "not_found", "Endpoint not found.");
   }
   const { sessions, payments, holds } = repositories(config);
@@ -137,6 +139,7 @@ export async function handleCreateTilopayOrder(
         phone: guest.phone ?? "",
         country: guest.country ?? "CR",
       },
+      ...(body.billingAddress ? { billingAddress: body.billingAddress } : {}),
     }));
   } catch (error) {
     request.observability.recordStateTransition({
@@ -242,6 +245,14 @@ export async function handleConfirmTilopayPayment(
     throw new ApiError(409, "payment_not_verified", "We could not verify this payment. Please contact us before paying again.");
   }
 
+  // Tilopay sent the guest back as approved, but its lookup shows no approval
+  // (yet). The card may have been charged: never offer to pay again, even if the
+  // hold has ended. A reload, the webhook or reconciliation confirms it later.
+  if (returned.code === "1") {
+    logger.warn("tilopay_approved_return_not_found", { bookingSessionId: session.id, orderNumber: payment.tilopayOrderNumber });
+    throw new ApiError(409, "payment_not_verified", "We could not verify this payment. Please contact us before paying again.");
+  }
+
   // Not paid. The dates stay held while the hold lasts, and the site offers to pay again.
   assertHoldStillOpen(session);
   if (returned.cancelled) {
@@ -251,6 +262,37 @@ export async function handleConfirmTilopayPayment(
     throw new ApiError(402, "payment_declined", "The card payment was declined. Nothing was charged.");
   }
   throw new ApiError(409, "payment_not_completed", "The payment was not completed. Nothing was charged.");
+}
+
+/**
+ * Before a guest lets go of a Tilopay hold: has Tilopay taken money for it?
+ * True when no card payment was started or Tilopay reports none approved.
+ * Anything else (paid, an approval we can't match, Tilopay unreachable) keeps
+ * the hold, so a paid booking is never dropped.
+ */
+export async function tilopayHoldIsUnpaid(
+  session: BookingSessionRecord,
+  config: BookingApiConfig,
+  logger: ObservabilityLogger
+): Promise<boolean> {
+  const payment = await config.payments?.getByBookingSessionId(session.id);
+  if (!payment || payment.provider !== "tilopay" || !payment.tilopayOrderNumber) {
+    return true;
+  }
+  if (isSettled(payment)) {
+    return false;
+  }
+  try {
+    const gateway = await createTilopayGateway(config);
+    const verdict = await lookUpPayment(gateway, payment, config, logger);
+    return verdict.kind === "not_paid";
+  } catch (error) {
+    logger.warn("tilopay_release_check_failed", {
+      bookingSessionId: session.id,
+      error: error instanceof Error ? error.message : String(error),
+    });
+    return false;
+  }
 }
 
 // ─── POST /webhooks/tilopay ──────────────────────────────────────────────────
@@ -423,7 +465,7 @@ async function lookUpPayment(
     return { kind: "not_paid" };
   }
 
-  const expectedEnvironment = clientFor(config).settings?.tilopay?.environment ?? "production";
+  const expectedEnvironment = tilopayEnvironmentFor(clientFor(config));
   const matching = approved.filter(
     (transaction) =>
       transaction.environment === expectedEnvironment &&
@@ -679,8 +721,10 @@ function paidTooLateError(): ApiError {
  */
 function returnUrlFor(session: BookingSessionRecord, request: RouteRequest, config: BookingApiConfig): string {
   const origin = getHeader(request.headers, "origin")?.trim().replace(/\/+$/, "");
-  const base =
-    origin && config.allowedOrigins.includes(origin) ? origin : (config.bookingPageBaseUrl ?? "").trim().replace(/\/+$/, "");
+  // Kalawala's Lambda has no BOOKING_PAGE_BASE_URL, so its own site origin
+  // (links.siteOrigin) is the last fallback.
+  const fallback = (config.bookingPageBaseUrl || clientFor(config).links.siteOrigin || "").trim().replace(/\/+$/, "");
+  const base = origin && config.allowedOrigins.includes(origin) ? origin : fallback;
   if (!base) {
     throw new ApiError(503, "booking_page_not_configured", "The booking page address is not configured.", { retryable: false });
   }

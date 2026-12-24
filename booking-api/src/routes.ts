@@ -1,5 +1,5 @@
 import { getHeader } from "./http/request";
-import { cardPaymentProviderFor, clientFor, paymentProviderFor } from "./clients";
+import { cardPaymentProvidersFor, clientFor, paymentProvidersFor } from "./clients";
 import { jsonResponse } from "./http/response";
 import { ApiError } from "./http/errors";
 import { Router } from "./http/router";
@@ -14,6 +14,7 @@ import { handleDepositReceiptUploadUrl, handleDepositReceiptConfirm } from "./de
 import { handleCreatePayPalHold, handleCreateTilopayHold } from "./holds";
 import { handleConfirmTilopayPayment, handleCreateTilopayOrder, handleTilopayWebhook } from "./tilopayPayments";
 import { handleGetHoldState } from "./holdResume";
+import { handleReleaseHold } from "./holdRelease";
 import { handleCreateDepositHold } from "./depositHolds";
 import { handleStaffDepositReviewPage, handleStaffDepositReviewSubmit } from "./depositConfirm";
 import { handleCreatePayPalOrder, handleCapturePayPalOrder } from "./paypalOrders";
@@ -41,6 +42,7 @@ import {
   validatePayPalCaptureRequest,
   validatePayPalCapturePathRequest,
   validateTilopayConfirmRequest,
+  validateTilopayOrderRequest,
   validateMetricsPageviewRequest,
   validatePortalLogin,
   validatePortalMessage,
@@ -54,14 +56,18 @@ export function createRouter(config: BookingApiConfig): Router {
   // all: they 404 like any unknown path, so a PayPal call can never run with
   // that client's settings.
   const client = clientFor(config);
-  const usesPayPal = paymentProviderFor(client) === "paypal";
+  // A client may offer more than one card provider (Kalawala: PayPal and
+  // Tilopay); each provider's routes exist only when the client has it.
+  const providers = paymentProvidersFor(client);
+  const cardProviders = cardPaymentProvidersFor(client);
+  const usesPayPal = providers.includes("paypal");
   // New PayPal payments also need card payments switched on. With them off,
   // the webhook stays, so a payment that was already under way still lands.
-  const takesPayPalCards = cardPaymentProviderFor(client) === "paypal";
+  const takesPayPalCards = cardProviders.includes("paypal");
   // The same split for Tilopay: starting a payment needs cards on; confirming
   // one already made, and Tilopay's webhook, only need the client on Tilopay.
-  const usesTilopay = paymentProviderFor(client) === "tilopay";
-  const takesTilopayCards = cardPaymentProviderFor(client) === "tilopay";
+  const usesTilopay = providers.includes("tilopay");
+  const takesTilopayCards = cardProviders.includes("tilopay");
 
   router.get("/api/health", healthHandler);
 
@@ -112,13 +118,16 @@ export function createRouter(config: BookingApiConfig): Router {
     { requireJsonBody: true, abuseProtection: "metricsIngest" }
   );
 
-  // The card-payment hold. Today only PayPal clients with cards on have one.
-  if (takesPayPalCards) {
+  // The card-payment hold, one route for every card provider the client takes
+  // now. The body's paymentMethod picks the provider.
+  if (cardProviders.length > 0) {
     router.post(
       "/api/holds",
       async (request) => {
-        const holdRequest = validateHoldRequest(request.body);
-        return handleCreatePayPalHold(holdRequest, request, config);
+        const holdRequest = validateHoldRequest(request.body, cardProviders);
+        return holdRequest.paymentMethod === "tilopay"
+          ? handleCreateTilopayHold(holdRequest, request, config)
+          : handleCreatePayPalHold(holdRequest, request, config);
       },
       { requireJsonBody: true, requireIdempotencyKey: true, abuseProtection: "holdCreate" }
     );
@@ -126,18 +135,9 @@ export function createRouter(config: BookingApiConfig): Router {
 
   if (takesTilopayCards) {
     router.post(
-      "/api/holds",
-      async (request) => {
-        const holdRequest = validateHoldRequest(request.body, "tilopay");
-        return handleCreateTilopayHold(holdRequest, request, config);
-      },
-      { requireJsonBody: true, requireIdempotencyKey: true, abuseProtection: "holdCreate" }
-    );
-
-    router.post(
       "/api/tilopay/order",
       async (request) => {
-        const body = validateBookingSessionRequest(request.body);
+        const body = validateTilopayOrderRequest(request.body);
         return handleCreateTilopayOrder(body, request, config);
       },
       { requireJsonBody: true, requireIdempotencyKey: true, abuseProtection: "paymentCreate" }
@@ -172,6 +172,16 @@ export function createRouter(config: BookingApiConfig): Router {
     const { bookingSessionId } = validateBookingSessionPathParams(request.pathParams);
     return handleGetHoldState(bookingSessionId, request, config);
   }, { abuseProtection: "portalRead" });
+
+  // The guest letting go of their own unpaid hold, to switch payment method.
+  router.post(
+    "/api/holds/:bookingSessionId/release",
+    async (request) => {
+      const { bookingSessionId } = validateBookingSessionPathParams(request.pathParams);
+      return handleReleaseHold(bookingSessionId, request, config);
+    },
+    { requireIdempotencyKey: true, abuseProtection: "holdCreate" }
+  );
 
   // PayPal orders, for clients that take cards through PayPal with cards on.
   if (takesPayPalCards) {

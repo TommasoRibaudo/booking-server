@@ -9,6 +9,7 @@ import type { ClientConfig } from "./clients/types";
 import { InMemoryHoldRepository } from "./holds";
 import { runReconciliation } from "./paymentReconciliationHandler";
 import { InMemoryPaymentRepository } from "./payments";
+import { StaticSecretProvider } from "./secrets";
 import type { BookingApiConfig, BookingSecretProvider, ObservabilityLogger } from "./types";
 
 const failingSecrets: BookingSecretProvider = {
@@ -19,6 +20,39 @@ const failingSecrets: BookingSecretProvider = {
 function logger(): ObservabilityLogger {
   return { debug: jest.fn(), info: jest.fn(), warn: jest.fn(), error: jest.fn() };
 }
+
+it("keeps reconciling PayPal when a client's Tilopay lookup fails", async () => {
+  const both: ClientConfig = {
+    ...kalawalaClient,
+    id: "both",
+    payments: { provider: "paypal", alsoAccept: [{ provider: "tilopay" }] },
+  };
+  const payments = new InMemoryPaymentRepository();
+  payments.listTilopayByStatus = () => Promise.reject(new Error("tilopay table unavailable"));
+  const secrets = new StaticSecretProvider({
+    smoobuApiKey: "kalawala-smoobu-api-key",
+    smoobuApiSecret: "kalawala-smoobu-api-secret",
+    smoobuWebhookSecret: "kalawala-smoobu-webhook-secret",
+    paypalClientId: "kalawala-paypal-client-id",
+    paypalClientSecret: "kalawala-paypal-client-secret",
+    paypalWebhookId: "kalawala-paypal-webhook-id",
+    bookingEncryptionKeyBase64: Buffer.alloc(32, 7).toString("base64"),
+    portalSessionSecret: "kalawala-portal-session-secret",
+    rdsConnectionString: "postgres://booking_user:pw@db.example.com:5432/booking",
+  });
+  const config = {
+    client: both,
+    secrets,
+    paypal: { baseUrl: "https://api-m.sandbox.paypal.com", timeoutMs: 10_000, orderReturnUrl: "", orderCancelUrl: "" },
+    bookingSessions: new InMemoryBookingSessionRepository(),
+    payments,
+    holds: new InMemoryHoldRepository(),
+  } as unknown as BookingApiConfig;
+  const log = logger();
+  const result = await runReconciliation(config, log, secrets);
+  expect(result.providerErrors).toBe(1);
+  expect(log.error).toHaveBeenCalledWith("tilopay_reconciliation_failed", { error: "tilopay table unavailable" });
+});
 
 it("reconciles a Tilopay client against Tilopay, without PayPal", async () => {
   const tilo: ClientConfig = { ...kalawalaClient, id: "tilo", payments: { provider: "tilopay" } };

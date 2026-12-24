@@ -157,6 +157,20 @@ describeIfDb("Tilopay payments (real Postgres)", () => {
     );
   });
 
+  it("lets a guest release an unpaid hold, but never one with a receipt or another client's", async () => {
+    const s = await session("jaco", "tilopay");
+    const kalawalaSessions = new RdsBookingSessionRepository(pool, "kalawala");
+    expect(await kalawalaSessions.markReleasedByGuest({ bookingSessionId: s.id, cancelledAt: "2033-01-01T00:00:00.000Z" })).toBeUndefined();
+
+    const released = await jacoSessions.markReleasedByGuest({ bookingSessionId: s.id, cancelledAt: "2033-01-01T00:00:00.000Z" });
+    expect(released).toMatchObject({ status: "cancelled", cancelledBy: "guest", cancellationReason: "guest_released_hold" });
+    expect(await jacoSessions.markReleasedByGuest({ bookingSessionId: s.id, cancelledAt: "2033-01-01T00:00:00.000Z" })).toBeUndefined();
+
+    const withReceipt = await session("jaco", "paypal");
+    await pool.query(`update booking_sessions set payment_method = 'manual_deposit', deposit_receipt_s3_key = 'r.jpg' where id = $1`, [withReceipt.id]);
+    expect(await jacoSessions.markReleasedByGuest({ bookingSessionId: withReceipt.id, cancelledAt: "2033-01-01T00:00:00.000Z" })).toBeUndefined();
+  });
+
   it("won't confirm a PayPal session through the Tilopay transition", async () => {
     const s = await session("jaco", "paypal");
     await expect(jacoSessions.markCardPaymentConfirmed({ bookingSessionId: s.id, confirmedAt: "2033-01-01T00:00:00.000Z" })).rejects.toThrow();

@@ -196,6 +196,11 @@ export function validateBookingSecrets(value: unknown, sourceLabel = "secrets"):
     "captchaSecretKey",
     "ga4ApiSecret",
     "metaCapiAccessToken",
+    // Kalawala's Tilopay credentials, optional until its account exists.
+    // Tilopay calls fail closed (503) while they are missing.
+    "tilopayApiKey",
+    "tilopayApiUser",
+    "tilopayApiPassword",
   ];
 
   for (const field of optionalFields) {
@@ -239,12 +244,18 @@ function readRawEnvSecrets(env: NodeJS.ProcessEnv): Partial<BookingProviderSecre
   const captchaSecretKey = trimOptional(env.CAPTCHA_SECRET_KEY);
   const ga4ApiSecret = trimOptional(env.GA4_API_SECRET);
   const metaCapiAccessToken = trimOptional(env.META_CAPI_ACCESS_TOKEN);
+  const tilopayApiKey = trimOptional(env.TILOPAY_API_KEY);
+  const tilopayApiUser = trimOptional(env.TILOPAY_API_USER);
+  const tilopayApiPassword = trimOptional(env.TILOPAY_API_PASSWORD);
 
   return {
     ...raw,
     ...(captchaSecretKey ? { captchaSecretKey } : {}),
     ...(ga4ApiSecret ? { ga4ApiSecret } : {}),
     ...(metaCapiAccessToken ? { metaCapiAccessToken } : {}),
+    ...(tilopayApiKey ? { tilopayApiKey } : {}),
+    ...(tilopayApiUser ? { tilopayApiUser } : {}),
+    ...(tilopayApiPassword ? { tilopayApiPassword } : {}),
   };
 }
 

@@ -91,6 +91,7 @@ function makeHappyPathFetch(): jest.Mock {
     if (hostname === "login.smoobu.com") {
       if (pathname === "/booking/checkApartmentAvailability") return jsonResp(SMOOBU_AVAILABILITY_RESPONSE);
       if (pathname === "/api/reservations") return jsonResp({ id: 987654 });
+      if (pathname === "/api/reservations/987654") return jsonResp({ id: 987654 });
     }
     return jsonResp({ detail: "unexpected" }, { status: 500 });
   });
@@ -260,5 +261,64 @@ describe("GET /api/holds/:bookingSessionId", () => {
     expect(body.bankInfo).toBeDefined();
     expect(typeof body.depositAccessTokenExpiresInSeconds).toBe("number");
     expect(body.depositAccessTokenExpiresInSeconds).toBeGreaterThan(0);
+  });
+});
+
+function releaseEvent(bookingSessionId: string, authorization?: string): LambdaHttpRequest {
+  const path = `/api/holds/${bookingSessionId}/release`;
+  return {
+    version: "2.0",
+    rawPath: path,
+    headers: {
+      "idempotency-key": `idem-release-${bookingSessionId}-${Math.random()}`,
+      origin: "https://kalawala.test",
+      ...(authorization ? { authorization } : {}),
+    },
+    requestContext: { http: { method: "POST", path, sourceIp: "203.0.113.50" } },
+  };
+}
+
+describe("POST /api/holds/:bookingSessionId/release", () => {
+  it("frees a PayPal hold with no token, and the dates can be held again", async () => {
+    const fetchMock = makeHappyPathFetch();
+    global.fetch = fetchMock as typeof fetch;
+    const handler = createBookingApiHandler(config);
+    const { bookingSessionId } = await setupPayPalHold(handler);
+
+    const response = await handler(releaseEvent(bookingSessionId));
+    expect(response.statusCode).toBe(200);
+    expect((await bookingSessions.getById(bookingSessionId))?.status).toBe("cancelled");
+    expect(
+      fetchMock.mock.calls.some(([url, init]) => String(url).endsWith("/api/reservations/987654") && init?.method === "DELETE")
+    ).toBe(true);
+
+    // The same dates, held again with another method.
+    const again = await setupDepositHold(handler);
+    expect(again.depositAccessToken).toBeTruthy();
+  });
+
+  it("asks a bank-transfer hold for its access token", async () => {
+    global.fetch = makeHappyPathFetch() as typeof fetch;
+    const handler = createBookingApiHandler(config);
+    const { bookingSessionId, depositAccessToken } = await setupDepositHold(handler);
+
+    expect((await handler(releaseEvent(bookingSessionId))).statusCode).toBe(401);
+    expect((await bookingSessions.getById(bookingSessionId))?.status).toBe("hold_active");
+
+    const response = await handler(releaseEvent(bookingSessionId, `Bearer ${depositAccessToken}`));
+    expect(response.statusCode).toBe(200);
+    expect((await bookingSessions.getById(bookingSessionId))?.status).toBe("cancelled");
+  });
+
+  it("keeps a bank-transfer hold once the receipt is uploaded", async () => {
+    global.fetch = makeHappyPathFetch() as typeof fetch;
+    const handler = createBookingApiHandler(config);
+    const { bookingSessionId, depositAccessToken } = await setupDepositHold(handler);
+    await bookingSessions.setDepositReceiptS3Key({ bookingSessionId, s3Key: "receipts/x.jpg" });
+
+    const response = await handler(releaseEvent(bookingSessionId, `Bearer ${depositAccessToken}`));
+    expect(response.statusCode).toBe(409);
+    expect(JSON.parse(response.body).error.code).toBe("deposit_under_review");
+    expect((await bookingSessions.getById(bookingSessionId))?.status).toBe("hold_active");
   });
 });

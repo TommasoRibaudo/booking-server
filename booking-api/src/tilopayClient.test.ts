@@ -51,7 +51,7 @@ describe("HttpTilopayClient", () => {
     );
     const client = new HttpTilopayClient({ credentials: CREDENTIALS, fetchFn });
 
-    await expect(client.createPayment(PAYMENT)).resolves.toEqual({ paymentUrl: "https://secure.tilopay.com/htmls/abc.html" });
+    await expect(client.createPayment(PAYMENT)).resolves.toEqual({ paymentUrl: "https://secure.tilopay.com/htmls/abc.html?lng=en" });
 
     expect(calls[0]).toMatchObject({
       url: "https://app.tilopay.com/api/v1/login",
@@ -80,6 +80,28 @@ describe("HttpTilopayClient", () => {
     for (const field of ["billToAddress", "billToAddress2", "billToCity", "billToState", "billToZipPostCode"]) {
       expect(calls[1].body[field]).toEqual(expect.any(String));
     }
+  });
+
+  it("sends the cardholder's address, and opens the page in the guest's language", async () => {
+    const { fetchFn, calls } = fakeFetch((path) =>
+      path === "/login"
+        ? { body: { access_token: "token-1", expires_in: 86400 } }
+        : { body: { type: "100", url: "https://securepayment.tilopay.com/?code=a+b/c==" } }
+    );
+    const client = new HttpTilopayClient({ credentials: CREDENTIALS, fetchFn });
+    const billingAddress = { address: "100 Main St", city: "Miami", state: "Florida", country: "US" };
+
+    await expect(client.createPayment({ ...PAYMENT, language: "es", billingAddress })).resolves.toEqual({
+      paymentUrl: "https://securepayment.tilopay.com/?code=a+b/c==&lng=es",
+    });
+    expect(calls[1].body).toMatchObject({
+      billToAddress: "100 Main St",
+      billToCity: "Miami",
+      billToState: "Florida",
+      billToZipPostCode: "N/A",
+      billToCountry: "US",
+      billToEmail: "ana@example.com",
+    });
   });
 
   it("reuses the token, and logs in again once when Tilopay says it expired", async () => {
@@ -160,6 +182,30 @@ describe("HttpTilopayClient", () => {
         description: "Transacción aprobada",
       },
       expect.objectContaining({ transactionId: "4299", approved: false, environment: "production" }),
+    ]);
+  });
+
+  it("recognises the order behind the prefix Tilopay adds, and no other order", async () => {
+    const attempt = { amount: "360.00", currency: "USD", code: "1", auth: "123456", environment: "Test" };
+    const { fetchFn } = fakeFetch((path) =>
+      path === "/login"
+        ? { body: { access_token: "t", expires_in: 86400 } }
+        : {
+            body: {
+              type: "200",
+              message: "success",
+              response: [
+                { ...attempt, id_tilopay: 6828113, orderNumber: "PFC033864-KWL-FXM6PQLB" },
+                { ...attempt, id_tilopay: 2, orderNumber: "PFC033864-KWL-FXM6PQLB-2" },
+                { ...attempt, id_tilopay: 3, orderNumber: "PFC033864-XKWL-FXM6PQLB" },
+                { ...attempt, id_tilopay: 4, orderNumber: "PFC033864-JCO-KWL-FXM6PQLB" },
+              ],
+            },
+          }
+    );
+    const transactions = await new HttpTilopayClient({ credentials: CREDENTIALS, fetchFn }).consult("KWL-FXM6PQLB");
+    expect(transactions).toEqual([
+      expect.objectContaining({ transactionId: "6828113", orderNumber: "KWL-FXM6PQLB", approved: true, amountCents: 36000 }),
     ]);
   });
 

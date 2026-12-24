@@ -18,7 +18,7 @@
  * CAPTCHA provider are the server's unless the client sets its own.
  */
 
-import { DEFAULT_CLIENT_ID, paymentProviderFor, registeredClients } from "./clients";
+import { DEFAULT_CLIENT_ID, paymentProvidersFor, registeredClients } from "./clients";
 import type { ClientConfig } from "./clients/types";
 import {
   AwsSdkClientSecretEntry,
@@ -83,7 +83,7 @@ export function configForClient(
     options.secretEntry ??
     (base.clientSecretsIdPrefix
       ? new AwsSdkClientSecretEntry(`${base.clientSecretsIdPrefix}${client.id}`, undefined, undefined, {
-          paypal: paymentProviderFor(client) === "paypal",
+          paypal: paymentProvidersFor(client).includes("paypal"),
         })
       : new MissingClientSecretEntry(client.id));
 

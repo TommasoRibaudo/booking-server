@@ -39,6 +39,18 @@ export interface TilopayCredentials {
   apiPassword: string;
 }
 
+/** The cardholder's address, as the guest typed it in checkout. */
+export interface TilopayBillingAddress {
+  address: string;
+  city: string;
+  /** State, province or region: a name or a code, Tilopay matches both. */
+  state: string;
+  /** Not every country has them. */
+  postalCode?: string;
+  /** ISO 3166-1 alpha-2. */
+  country: string;
+}
+
 export interface TilopayPaymentInput {
   /** Our order number. One per booking: retries reuse it, and consult lists every attempt. */
   orderNumber: string;
@@ -57,6 +69,8 @@ export interface TilopayPaymentInput {
     /** ISO 3166-1 alpha-2. */
     country: string;
   };
+  /** Unset: "N/A" and the guest's country, and Tilopay's page asks for the address itself. */
+  billingAddress?: TilopayBillingAddress;
 }
 
 export type TilopayEnvironment = "test" | "production";
@@ -154,7 +168,7 @@ export class HttpTilopayClient implements TilopayGateway {
     if (!url.startsWith("https://") && !(localMock && url.startsWith("http://localhost"))) {
       throw new TilopayProviderError(502, "provider_invalid_response", "Tilopay returned a payment page that isn't https.");
     }
-    return { paymentUrl: url };
+    return { paymentUrl: withPageLanguage(url, input.language) };
   }
 
   async consult(orderNumber: string): Promise<TilopayTransaction[]> {
@@ -173,7 +187,10 @@ export class HttpTilopayClient implements TilopayGateway {
         providerMessage: message,
       });
     }
-    return (Array.isArray(response) ? response : []).map(parseConsultItem).filter((item) => item.orderNumber === orderNumber);
+    return (Array.isArray(response) ? response : [])
+      .map(parseConsultItem)
+      .filter((item) => isSameTilopayOrder(item.orderNumber, orderNumber))
+      .map((item) => ({ ...item, orderNumber }));
   }
 
   // ── Auth ────────────────────────────────────────────────────────────────
@@ -283,10 +300,11 @@ export function parseTilopayAmountCents(value: string): number {
 }
 
 export function buildProcessPaymentBody(input: TilopayPaymentInput, apiKey: string): Record<string, string> {
-  const { customer } = input;
-  // Every billTo field is required by Tilopay. The booking only has name,
-  // email, phone and country; the address fields carry a neutral value.
-  // UNCONFIRMED: that Tilopay accepts these without a real address.
+  const { customer, billingAddress } = input;
+  // Every billTo field is required by Tilopay. With a real address its page shows
+  // only the card fields. It accepts "N/A", or a state it doesn't know in that
+  // country, but then asks the guest for everything itself (seen 2026-12-23). A
+  // missing second line or postal code is fine.
   const notCollected = "N/A";
   return {
     key: apiKey,
@@ -298,20 +316,41 @@ export function buildProcessPaymentBody(input: TilopayPaymentInput, apiKey: stri
     subscription: "0",
     platform: "api",
     hashVersion: "V2",
-    // Undocumented; the official plugin sends a locale. UNCONFIRMED effect.
+    // Undocumented; the official plugin sends a locale. It does not set the
+    // page's language: withPageLanguage does.
     lang: input.language === "es" ? "es" : "en",
     billToFirstName: customer.firstName,
     billToLastName: customer.lastName,
-    billToAddress: notCollected,
+    billToAddress: billingAddress?.address ?? notCollected,
     billToAddress2: notCollected,
-    billToCity: notCollected,
-    billToState: notCollected,
-    billToZipPostCode: notCollected,
-    billToCountry: customer.country.toUpperCase(),
+    billToCity: billingAddress?.city ?? notCollected,
+    billToState: billingAddress?.state ?? notCollected,
+    billToZipPostCode: billingAddress?.postalCode ?? notCollected,
+    billToCountry: (billingAddress?.country ?? customer.country).toUpperCase(),
     billToTelephone: customer.phone,
     billToEmail: customer.email,
     ...(input.webhookUrl ? { webhook: input.webhookUrl } : {}),
   };
+}
+
+/**
+ * Tilopay's page follows the browser's language unless the URL carries `lng`
+ * (undocumented, seen 2026-12-23). It has Spanish and English only.
+ */
+function withPageLanguage(url: string, language: BookingLanguage): string {
+  return `${url}${url.includes("?") ? "&" : "?"}lng=${language === "es" ? "es" : "en"}`;
+}
+
+/**
+ * Consult reports our order number behind a prefix of Tilopay's own, undocumented
+ * ("PFC033864-KWL-FXM6PQLB", seen on the first test payment, 2026-12-23). Accept
+ * the bare number or that one prefix, never a partial match.
+ */
+function isSameTilopayOrder(reported: string, orderNumber: string): boolean {
+  if (!orderNumber) return false;
+  if (reported === orderNumber) return true;
+  const prefix = reported.endsWith(`-${orderNumber}`) ? reported.slice(0, -(orderNumber.length + 1)) : "";
+  return /^[A-Za-z0-9]+$/.test(prefix);
 }
 
 function parseConsultItem(item: unknown): TilopayTransaction {

@@ -3,6 +3,7 @@ import { BOOKING_LANGUAGES, BookingLanguage } from "./bookingSessions";
 import { FieldErrors, JsonBody } from "./types";
 import { DEFAULT_CLIENT_ID } from "./clients";
 import { canonicalRequestSlug, isValidSlugForClient } from "./slugRules";
+import type { TilopayBillingAddress } from "./tilopayClient";
 
 /**
  * Marketing attribution identifiers forwarded from the browser.
@@ -177,10 +178,16 @@ export function validateMetricsPageviewRequest(value: unknown): MetricsPageviewR
 }
 
 /**
- * `expectedMethod` is the client's card provider. Kalawala's stays "paypal",
- * with the same error as before for anything else.
+ * `accepted` is the card providers the client takes now, main one first.
+ * Anything else is refused with `payment_method_must_be_<provider>` for a
+ * client with one provider (Kalawala's error before Tilopay, unchanged), and
+ * `payment_method_must_be_<a>_or_<b>` for a client with several.
  */
-export function validateHoldRequest(value: unknown, expectedMethod: "paypal" | "tilopay" = "paypal"): HoldRequest {
+export function validateHoldRequest(
+  value: unknown,
+  accepted: "paypal" | "tilopay" | readonly ("paypal" | "tilopay")[] = "paypal"
+): HoldRequest {
+  const acceptedMethods: readonly ("paypal" | "tilopay")[] = typeof accepted === "string" ? [accepted] : accepted;
   const body = assertJsonObject(value);
   const errors: FieldErrors = {};
   const guest = validateGuestDetails(body.guest, errors);
@@ -192,8 +199,9 @@ export function validateHoldRequest(value: unknown, expectedMethod: "paypal" | "
   // Optional: a guest who skips it books normally but cannot sign in to the portal.
   const portalPassword = optionalTrimmedString(body, "portalPassword", errors, 256) || undefined;
 
-  if (paymentMethod !== expectedMethod) {
-    addError(errors, "paymentMethod", `payment_method_must_be_${expectedMethod}`);
+  const chosenMethod = acceptedMethods.find((method) => method === paymentMethod);
+  if (!chosenMethod) {
+    addError(errors, "paymentMethod", `payment_method_must_be_${acceptedMethods.join("_or_")}`);
   }
 
   if (portalPassword && portalPassword.length < 8) {
@@ -210,7 +218,7 @@ export function validateHoldRequest(value: unknown, expectedMethod: "paypal" | "
     quoteId,
     bookingSessionId,
     propertyId,
-    paymentMethod: expectedMethod,
+    paymentMethod: chosenMethod ?? acceptedMethods[0] ?? "paypal",
     guest,
     ...(portalPassword ? { portalPassword } : {}),
     termsAccepted: true,
@@ -325,6 +333,31 @@ export function validatePayPalCaptureRequest(value: unknown): {
   const paypalOrderId = requireTrimmedString(body, "paypalOrderId", errors, 128);
   assertNoErrors(errors);
   return { bookingSessionId, paypalOrderId };
+}
+
+/**
+ * POST /tilopay/order: the booking, and the cardholder's address when the site
+ * collected it. The address goes to Tilopay and is never stored.
+ */
+export function validateTilopayOrderRequest(value: unknown): { bookingSessionId: string; billingAddress?: TilopayBillingAddress } {
+  const body = assertJsonObject(value);
+  const errors: FieldErrors = {};
+  const bookingSessionId = requireUuid(body, "bookingSessionId", errors);
+  if (body.billingAddress === undefined || body.billingAddress === null) {
+    assertNoErrors(errors);
+    return { bookingSessionId };
+  }
+  const raw = assertJsonObject(body.billingAddress);
+  const address = requireTrimmedString(raw, "address", errors, 200, "billingAddress.address");
+  const city = requireTrimmedString(raw, "city", errors, 100, "billingAddress.city");
+  const state = requireTrimmedString(raw, "state", errors, 100, "billingAddress.state");
+  const postalCode = optionalTrimmedString(raw, "postalCode", errors, 20, "billingAddress.postalCode");
+  const country = requireTrimmedString(raw, "country", errors, 2, "billingAddress.country").toUpperCase();
+  if (country && !/^[A-Z]{2}$/.test(country)) {
+    addError(errors, "billingAddress.country", "country_code_invalid");
+  }
+  assertNoErrors(errors);
+  return { bookingSessionId, billingAddress: { address, city, state, country, ...(postalCode ? { postalCode } : {}) } };
 }
 
 /** POST /tilopay/confirm: the booking, and Tilopay's whole return query string as the site received it. */

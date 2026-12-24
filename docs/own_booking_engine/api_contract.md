@@ -59,7 +59,7 @@ Base path:
 Every endpoint in this document exists under both bases, with these differences for a business other than Kalawala:
 
 - Paths are the same after the base: `/api/c/jaco/search`, `/api/c/jaco/portal/login`, and so on.
-- Card-payment endpoints exist only for the business's provider: PayPal's for a PayPal business, Tilopay's for a Tilopay one, and neither while its cards are off. `GET /payment-methods` says which (see "Endpoint: Payment Methods").
+- Card-payment endpoints exist only for the business's providers: PayPal's for a business on PayPal, Tilopay's for one on Tilopay, both for one that offers both (Kalawala, once its Tilopay is on), and neither while its cards are off. `GET /payment-methods` says which (see "Endpoint: Payment Methods").
 - CORS, CAPTCHA, rate limits, hold times, emails and reservation ids (`JCO-…` for Jaco) are the business's own.
 - A business that isn't enabled answers `404 not_found` ("Endpoint not found.") on every path.
 
@@ -381,6 +381,21 @@ Response notes:
 
 `GET /holds/:bookingSessionId`. Reopens a booking still waiting for payment, from the link in the "payment pending" or deposit-instructions email. It returns the same body as hold creation while the hold is active. For a bank-deposit booking it needs the deposit access token from the email as `Authorization: Bearer`, and also returns `bankInfo` and a fresh `depositAccessToken`. Errors: `404 not_found`, `409 hold_expired`, `409 invalid_booking_state`.
 
+## Endpoint: Release A Hold
+
+`POST /holds/:bookingSessionId/release`, with an `Idempotency-Key` and no body. The guest letting go of their own unpaid hold, to pick another payment method (the site then creates a new hold on the same quote) or to leave without the dates staying blocked. Same auth as resuming: a card hold needs only its `bookingSessionId`; a bank-deposit hold needs its deposit access token as `Authorization: Bearer`.
+
+Response `200 { "bookingSessionId", "reservationPublicId", "status": "released" }`. The session becomes `cancelled` (`cancelledBy: "guest"`, reason `guest_released_hold`), the hold `cancelled`, and its Smoobu reservation is removed. A repeat call answers 200 again and finishes a release whose Smoobu step failed.
+
+It never releases a booking that money may have reached:
+
+- `409 payment_may_be_complete`: a Tilopay hold whose order Tilopay reports as paid, or that Tilopay could not be asked about.
+- `409 deposit_under_review`: a bank-deposit hold whose receipt is uploaded.
+- `409 booking_already_confirmed`, `409 hold_not_releasable` (expired or otherwise finished), `404 not_found`, `401`/`403` for a bank-deposit hold without its token.
+- `502 provider_error`: Smoobu didn't remove the reservation; retry.
+
+A PayPal order is captured only by this server, from `paypal_order_created`, so once released a later PayPal approval can't be captured.
+
 ## Endpoint: Payment Methods
 
 `GET /api/payment-methods` (Kalawala) and `GET /api/c/<client>/payment-methods` (other clients).
@@ -392,14 +407,21 @@ Response `200`, `Cache-Control: public, max-age=300`:
 ```json
 {
   "paymentMethods": {
-    "card": { "enabled": true, "provider": "paypal" },
+    "card": {
+      "enabled": true,
+      "provider": "paypal",
+      "providers": ["paypal", "tilopay"],
+      "installments": { "enabled": false }
+    },
     "bankDeposit": { "enabled": true }
   }
 }
 ```
 
-- `card.provider` is `"paypal"` or `"tilopay"`, and `null` when `card.enabled` is false.
-- Cards are off when the client has switched them off (`payments.cardEnabled: false` in its config) or its provider has no payment flow on the server yet. Their hold and order routes then return 404. Capture and webhook routes stay, so a payment already under way still completes.
+- `card.providers` lists every card provider the guest can pick now, the client's main one first. A site offers each as its own option and sends the chosen one as the hold's `paymentMethod`.
+- `card.provider` is the first of `providers` (`"paypal"` or `"tilopay"`), and `null` when `card.enabled` is false. Sites written before `providers` existed keep working from it.
+- Each provider has its own switch: `payments.cardEnabled` for the main one, `payments.alsoAccept[].cardEnabled` for the others. A provider that is off is left out of `providers`, and its hold and order routes return 404 (or, for `POST /holds`, refuse it as `paymentMethod`). Its confirm, capture and webhook routes stay, so a payment already under way still completes.
+- `card.installments.enabled`: offer paying in instalments (BAC Credomatic Minicuotas) as its own option. It is a Tilopay card payment like any other (`paymentMethod: "tilopay"`); Tilopay's API has no instalments field, so Tilopay switches instalments on in the merchant account and the guest picks the term on Tilopay's page with a BAC credit card. True only when `payments.tilopayInstallments.enabled` and Tilopay is taking the client's cards. Kalawala: off.
 - Bank deposit is on for every client.
 - Rate-limited as a public read. No idempotency key or captcha.
 
@@ -737,19 +759,23 @@ Rules:
 
 ## Endpoint: Tilopay Card Payment
 
-For clients whose card provider is Tilopay (Jaco). All paths are under the client's base, `/api/c/<client>`. The website side is `jaco-vacation-web` `docs/TILOPAY_CONTRACT.md`; this section answers its questions. Hold and order routes exist only while the client's cards are on (`GET /payment-methods`). Confirm and the webhook stay as long as the client is on Tilopay, so a payment already made still completes.
+For clients that take cards through Tilopay: Jaco, where it is the only provider, and Kalawala, where it sits beside PayPal (`payments.alsoAccept`). Kalawala's paths are under `/api`, its Tilopay mode is `payments.tilopayEnvironment` in its client config, and its Tilopay credentials are the optional `tilopayApiKey`, `tilopayApiUser` and `tilopayApiPassword` in `kalawala/prod/booking-api`. All paths are under the client's base, `/api/c/<client>`. The website side is `jaco-vacation-web` `docs/TILOPAY_CONTRACT.md`; this section answers its questions. Hold and order routes exist only while the client's cards are on (`GET /payment-methods`). Confirm and the webhook stay as long as the client is on Tilopay, so a payment already made still completes.
 
 Headers as for every write: `Idempotency-Key`, `X-Device-Id`, `X-Correlation-Id`, and `X-Captcha-Token` when retrying after `403 captcha_required`.
 
 ### 1. `POST /holds`
 
-The same body as a PayPal hold, with `paymentMethod: "tilopay"`. Any other value is `422` with `fieldErrors.paymentMethod: ["payment_method_must_be_tilopay"]`. The response is the usual hold response. `booking.payment` is `{ "method": "tilopay", "status": "pending" }` and `nextAction` is `"start_card_payment"`.
+The same body as a PayPal hold, with `paymentMethod: "tilopay"`. A value the client doesn't take now is `422` with `fieldErrors.paymentMethod: ["payment_method_must_be_tilopay"]`, or `["payment_method_must_be_paypal_or_tilopay"]` for a client that takes both. The response is the usual hold response. `booking.payment` is `{ "method": "tilopay", "status": "pending" }` and `nextAction` is `"start_card_payment"`.
 
 `actions.canCreateCardHold` is not sent; search still sends `canCreatePayPalHold` as before. The site's default (absent means allowed) is right. Use `GET /payment-methods` to know whether cards are on.
 
 ### 2. `POST /tilopay/order`
 
-Request `{ "bookingSessionId": "<uuid>" }`. Response `200`:
+Request `{ "bookingSessionId": "<uuid>", "billingAddress": { "address": "100 Main St", "city": "Miami", "state": "Florida", "postalCode": "33101", "country": "US" } }`.
+
+`billingAddress` is optional and is the cardholder's address. It goes to Tilopay and is not stored, so send it again on a retry. `country` is a two-letter ISO code, `state` a name or a code, `postalCode` optional; the rest is required. Without it, or with a state Tilopay doesn't know in that country, Tilopay's page asks the guest for the address. Broken fields answer `422` with `billingAddress.<field>`.
+
+Response `200`:
 
 ```json
 {
@@ -784,11 +810,11 @@ Response `200` (also on every repeat call once confirmed):
 | --- | --- | --- | --- |
 | 402 | `payment_declined` | Tilopay returned a code other than 1 and has no approved payment | Still held |
 | 409 | `payment_cancelled` | The guest cancelled on Tilopay's page | Still held |
-| 409 | `payment_not_completed` | No approved payment at Tilopay (left the page, or the return claimed success that Tilopay doesn't confirm) | Still held |
+| 409 | `payment_not_completed` | No approved payment at Tilopay, and the return doesn't claim one (left the page) | Still held |
 | 409 | `hold_expired` | The hold ended before payment | Gone |
 | 409 | `payment_already_failed` | Reconciliation gave up on this payment | Gone |
 | 409 | `payment_reference_mismatch` | The return is for another order | - |
-| 409 | `payment_not_verified` | Tilopay reports an approval in the wrong mode, amount or currency; staff are alerted | Guest should contact the business, not pay again |
+| 409 | `payment_not_verified` | Tilopay reports an approval in the wrong mode, amount or currency (staff are alerted), or the return says approved and Tilopay's lookup has no approval yet | Guest should contact the business, not pay again |
 | 409 | `payment_received_after_hold_expired` | Paid after the hold ended; recorded and flagged for a full refund | Gone |
 
 ### 4. `POST /webhooks/tilopay`

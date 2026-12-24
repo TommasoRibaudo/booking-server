@@ -8,6 +8,7 @@
 import type { BookingProperty } from "../../propertyCatalog";
 import type { BankAccount, ClientConfig } from "../types";
 import { kalawalaEmailStrings } from "./emailStrings";
+import { kalawalaTilopayEmailStrings } from "./tilopayEmailStrings";
 import { kalawalaProperties } from "./properties";
 
 /** Properties managed under Xelion srl (Geco, Rana, Pappagallo, Tucano). */
@@ -60,6 +61,21 @@ export const kalawalaClient: ClientConfig = {
     defaultContactEmail: "reservas.kalawala@gmail.com",
     defaultContactWhatsAppUrl: "https://wa.me/50684632276",
     templateFallbackContactEmail: "reservations@kalawala.com",
+    // The main copy names PayPal; a Tilopay booking gets card-payment lines.
+    providerStrings: { tilopay: kalawalaTilopayEmailStrings },
+  },
+
+  // PayPal stays the main provider. Tilopay is offered beside it, off until
+  // Kalawala's Tilopay credentials are in kalawala/prod/booking-api and a live
+  // payment has passed. Turning it on is `cardEnabled: true` below, with
+  // tilopayEnvironment matching the mode of Kalawala's Tilopay account.
+  payments: {
+    provider: "paypal",
+    alsoAccept: [{ provider: "tilopay", cardEnabled: false }],
+    tilopayEnvironment: "production",
+    // BAC Minicuotas: on once Tilopay has switched instalments on for the
+    // account (and Tilopay cards are on above).
+    tilopayInstallments: { enabled: false },
   },
 
   paypal: {
@@ -72,6 +88,7 @@ export const kalawalaClient: ClientConfig = {
 
   smoobuNotices: {
     paypalHoldPrefix: "Kalawala PayPal provisional hold.",
+    tilopayHoldPrefix: "Kalawala Tilopay card provisional hold.",
     depositHoldPrefix: "Kalawala manual deposit hold.",
     depositConfirmed: ({ confirmedAt, reservationPublicId }) =>
       `Kalawala manual deposit CONFIRMED by staff on ${confirmedAt}. Reservation ${reservationPublicId}.`,

@@ -470,18 +470,34 @@ describe("a client that takes cards through another provider", () => {
 });
 
 describe("payment methods", () => {
-  it("tells Kalawala's site that cards go through PayPal, as today", async () => {
+  it("tells Kalawala's site that cards go through PayPal while its Tilopay is off", async () => {
     const response = await setup().handler(event("GET", "/api/payment-methods", { origin: KALAWALA_ORIGIN }));
     expect(response.statusCode).toBe(200);
     expect(bodyOf(response)).toEqual({
-      paymentMethods: { card: { enabled: true, provider: "paypal" }, bankDeposit: { enabled: true } },
+      paymentMethods: { card: { enabled: true, provider: "paypal", providers: ["paypal"], installments: { enabled: false } }, bankDeposit: { enabled: true } },
     });
   });
 
   it.each([
-    [{ provider: "tilopay" as const }, { enabled: true, provider: "tilopay" }],
-    [{ provider: "tilopay" as const, cardEnabled: false }, { enabled: false, provider: null }],
-  ])("reports cards for a Tilopay client with %j", async (payments, card) => {
+    [{ provider: "tilopay" as const }, { enabled: true, provider: "tilopay", providers: ["tilopay"], installments: { enabled: false } }],
+    [{ provider: "tilopay" as const, cardEnabled: false }, { enabled: false, provider: null, providers: [], installments: { enabled: false } }],
+    [
+      { provider: "tilopay" as const, tilopayInstallments: { enabled: true } },
+      { enabled: true, provider: "tilopay", providers: ["tilopay"], installments: { enabled: true } },
+    ],
+    [
+      { provider: "paypal" as const, alsoAccept: [{ provider: "tilopay" as const, cardEnabled: false }], tilopayInstallments: { enabled: true } },
+      { enabled: true, provider: "paypal", providers: ["paypal"], installments: { enabled: false } },
+    ],
+    [
+      { provider: "paypal" as const, alsoAccept: [{ provider: "tilopay" as const }] },
+      { enabled: true, provider: "paypal", providers: ["paypal", "tilopay"], installments: { enabled: false } },
+    ],
+    [
+      { provider: "paypal" as const, cardEnabled: false, alsoAccept: [{ provider: "tilopay" as const }] },
+      { enabled: true, provider: "tilopay", providers: ["tilopay"], installments: { enabled: false } },
+    ],
+  ])("reports cards for a client with %j", async (payments, card) => {
     const tilo: ClientConfig = { ...acmeClient, id: "tilo", reservationPrefix: "TIL", payments };
     const handler = createBookingApiHandler(baseConfig(["tilo"]), {
       clients: [...REGISTRY, tilo],
