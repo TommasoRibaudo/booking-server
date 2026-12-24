@@ -230,6 +230,7 @@ function persistenceRepositoriesRequired(routePattern: string, body: unknown): b
     routePattern === "/api/search" ||
     routePattern === "/api/holds" ||
     routePattern === "/api/deposit-holds" ||
+    isExistingHoldRoute(routePattern) ||
     isStaffDepositReviewRoute(routePattern) ||
     isPayPalOrderRoute(routePattern) ||
     isPayPalCaptureRoute(routePattern) ||
@@ -333,6 +334,13 @@ async function ensureCatalogRepository(
   }
 }
 
+/** Reopening a hold from its email link, and giving it up to change payment method. */
+function isExistingHoldRoute(routePattern: string): boolean {
+  return (
+    routePattern === "/api/holds/:bookingSessionId" || routePattern === "/api/holds/:bookingSessionId/release"
+  );
+}
+
 function isStaffDepositReviewRoute(routePattern: string): boolean {
   return (
     routePattern === "/api/staff/deposit-review/:token" || routePattern === "/api/staff/deposit-review"
@@ -347,6 +355,7 @@ function holdRepositoryRequired(routePattern: string, body: unknown): boolean {
   return (
     routePattern === "/api/holds" ||
     routePattern === "/api/deposit-holds" ||
+    isExistingHoldRoute(routePattern) ||
     isStaffDepositReviewRoute(routePattern) ||
     isPayPalOrderRoute(routePattern) ||
     isPayPalCaptureRoute(routePattern) ||
@@ -363,6 +372,7 @@ function holdRepositoryRequired(routePattern: string, body: unknown): boolean {
 
 function paymentRepositoryRequired(routePattern: string): boolean {
   return (
+    routePattern === "/api/holds/:bookingSessionId/release" ||
     isPayPalOrderRoute(routePattern) ||
     isPayPalCaptureRoute(routePattern) ||
     routePattern === "/api/webhooks/paypal" ||
